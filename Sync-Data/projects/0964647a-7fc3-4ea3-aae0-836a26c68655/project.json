@@ -50,5 +50,18 @@
       "solo": false
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "id": "6d38d7c3-4d81-481f-948a-38567cc05ff1",
+      "trackId": "1bd37c36-57a7-4a03-97c7-26d9c57908d4",
+      "start": 0,
+      "duration": 7.86,
+      "offset": 0,
+      "authorId": "60a27814-0bdd-4522-9a17-30edbe19e916",
+      "authorName": "Matthis",
+      "color": "#ff0000",
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/6d38d7c3-4d81-481f-948a-38567cc05ff1.webm"
+    }
+  ]
 }
