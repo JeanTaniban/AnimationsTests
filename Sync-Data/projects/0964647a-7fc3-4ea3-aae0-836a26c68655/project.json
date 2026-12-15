@@ -37,7 +37,7 @@
       "type": "text_note",
       "order": 3,
       "volume": 1,
-      "muted": false,
+      "muted": true,
       "solo": false
     },
     {
