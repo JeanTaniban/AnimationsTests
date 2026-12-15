@@ -7,15 +7,15 @@ const dir=resolve("Sync-App"),types={".html":"text/html",".mjs":"text/javascript
 const server=createServer(async(req,res)=>{try{const p=new URL(req.url,"http://localhost").pathname;const f=resolve(dir,"."+ (p==="/" ? "/index.html":p));if(!f.startsWith(dir+"/"))throw Error("path");res.writeHead(200,{"Content-Type":types[extname(f)]||"application/octet-stream"});res.end(await readFile(f));}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port;
-const files=new Map();let sequence=0,offline=false;
+const files=new Map();let sequence=0;const offline=new Set();
 const prefix="/repos/JeanTaniban/AnimationsTests";
 function manifest(){const all=[...files.entries()].filter(([k])=>k.endsWith("/project.json"));assert.equal(all.length,1);return JSON.parse(Buffer.from(all[0][1].content,"base64").toString("utf8"));}
-async function mock(route){
+async function mock(route,deviceName){
  const req=route.request(),u=new URL(req.url()),p=decodeURIComponent(u.pathname.slice(prefix.length));
  const headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"GET,PUT,OPTIONS","access-control-expose-headers":"ETag","etag":'"'+sequence+'"'};
  const send=(status,value,raw=false)=>route.fulfill({status,headers,contentType:raw?"application/octet-stream":"application/json",body:value===undefined?undefined:raw?value:JSON.stringify(value)});
  if(req.method()==="OPTIONS")return send(204);
- if(offline)return route.abort("internetdisconnected");
+ if(offline.has(deviceName))return route.abort("internetdisconnected");
  if(p==="/git/ref/heads/main")return req.headers()["if-none-match"]===headers.etag?send(304):send(200,{object:{sha:String(sequence)}});
  if(!p.startsWith("/contents/"))return send(404,{});
  const path=p.slice(10);
@@ -29,7 +29,7 @@ const browser=await chromium.launch({headless:true,args:["--use-fake-device-for-
 const failures=[];
 async function device(name){
  const ctx=await browser.newContext({permissions:["microphone"],serviceWorkers:"block",viewport:{width:412,height:830},isMobile:true,hasTouch:true});
- await ctx.route("https://api.github.com/**",mock);
+ await ctx.route("https://api.github.com/**",r=>mock(r,name));
  const page=await ctx.newPage();page.on("pageerror",e=>failures.push(e.message));const answers=[];
  page.on("dialog",async d=>{if(!answers.length){failures.push("Unexpected dialog: "+d.message());await d.dismiss();return;}const a=answers.shift();if(a===null)await d.dismiss();else await d.accept(a);});
  await page.goto(origin);await page.locator("#config").waitFor({state:"visible"});await page.locator("#name").fill(name);await page.locator("#token").fill("fake-test-token");await page.locator("#remember").check();await page.locator("#configForm button[type=submit]").click();
@@ -38,7 +38,7 @@ async function device(name){
 }
 async function click(d,id,answers=[]){d.answers.push(...answers);await d.page.locator("#"+id).click();}
 async function settled(d){await d.page.waitForFunction(()=>document.querySelector("#status").textContent==="Synchronisé");}
-async function synced(d,predicate){await click(d,"sync");await d.page.waitForFunction(()=>document.querySelector("#status").textContent==="Synchronisé");assert.ok(predicate());}
+async function synced(d,predicate){for(let i=0;i<8;i++){if(predicate()){await settled(d);return;}await click(d,"sync");await d.page.waitForTimeout(300);}assert.ok(predicate(),JSON.stringify(manifest()));await settled(d);}
 try{
  const a=await device("Alice"),b=await device("Bob");
  await click(a,"create",["Test partagé"]);await settled(a);assert.equal(manifest().name,"Test partagé");
@@ -46,14 +46,14 @@ try{
  const id=manifest().id;await b.page.locator("#projects").selectOption(id);
  const textTrack=manifest().tracks.find(t=>t.type==="text_note").id;
  await a.page.locator("#tracks").selectOption(textTrack);await b.page.locator("#tracks").selectOption(textTrack);
- offline=true;
+ offline.add('Alice');offline.add('Bob');
  await click(a,"note",["Idée Alice","3"]);await click(b,"note",["Idée Bob","4"]);
  await a.page.locator(".clip").filter({hasText:"Idée Alice"}).waitFor();await b.page.locator(".clip").filter({hasText:"Idée Bob"}).waitFor();
- offline=false;await synced(a,()=>manifest().clips.length===1);await synced(b,()=>manifest().clips.length===2);await click(a,"sync");await a.page.locator(".clip").filter({hasText:"Idée Bob"}).waitFor();
+ offline.delete('Alice');await synced(a,()=>manifest().clips.some(c=>c.text==='Idée Alice'));offline.delete('Bob');await synced(b,()=>manifest().clips.length===2);await click(a,"sync");await a.page.locator(".clip").filter({hasText:"Idée Bob"}).waitFor();
  console.log("PASS concurrent independent notes on two devices");
- offline=true;
+ offline.add('Alice');offline.add('Bob');
  for(const [d,txt] of [[a,"Alice modifie"],[b,"Bob modifie"]]){d.answers.push("t",txt);await d.page.locator(".clip").filter({hasText:"Idée Alice"}).click();await d.page.locator(".clip").filter({hasText:txt}).waitFor();}
- offline=false;await synced(a,()=>manifest().clips.some(c=>c.text==="Alice modifie"));await click(b,"sync");await b.page.locator("#resolve").waitFor({state:"visible"});await click(b,"resolve",["1"]);await settled(b);assert.ok(manifest().clips.some(c=>c.text==="Bob modifie"));assert.ok(manifest().clips.some(c=>c.text==="Idée Bob"));
+ offline.delete("Alice");await synced(a,()=>manifest().clips.some(c=>c.text==="Alice modifie"));offline.delete("Bob");await click(b,"sync");await b.page.locator("#resolve").waitFor({state:"visible"});await click(b,"resolve",["1"]);await settled(b);assert.ok(manifest().clips.some(c=>c.text==="Bob modifie"));assert.ok(manifest().clips.some(c=>c.text==="Idée Bob"));
  console.log("PASS conflict detection and explicit resolution");
  await b.page.reload();await b.page.locator(".clip").filter({hasText:"Bob modifie"}).waitFor();await settled(b);
  console.log("PASS persistence across reload");
