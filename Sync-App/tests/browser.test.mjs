@@ -54,8 +54,8 @@ try{
  console.log("PASS concurrent independent notes on two devices");
  offline.add('Alice');offline.add('Bob');
  for(const [d,txt] of [[a,"Alice modifie"],[b,"Bob modifie"]]){await d.page.locator(".clip").filter({hasText:"Idée Alice"}).click();await d.page.locator("#field-text").fill(txt);await d.page.locator("#editorSubmit").click();await d.page.locator(".clip").filter({hasText:txt}).waitFor();}
- offline.delete("Alice");await synced(a,()=>manifest().clips.some(c=>c.text==="Alice modifie"));offline.delete("Bob");await click(b,"sync");await b.page.locator("#resolve").waitFor({state:"visible"});await click(b,"resolve");await b.page.locator("#field-choice").selectOption("1");await b.page.locator("#editorSubmit").click();await b.page.locator("#resolve").waitFor({state:"hidden"});await synced(b,()=>manifest().clips.some(c=>c.text==="Bob modifie"));assert.ok(manifest().clips.some(c=>c.text==="Bob modifie"));assert.ok(manifest().clips.some(c=>c.text==="Idée Bob"));
- console.log("PASS conflict detection and explicit resolution");
+ offline.delete("Alice");await synced(a,()=>manifest().clips.some(c=>c.text==="Alice modifie"));offline.delete("Bob");await click(b,"sync");await b.page.locator("#resolve").waitFor({state:"visible"});const conflictGate=hold("GET","/git/ref/heads/main");await click(b,"sync");await conflictGate.entered;assert.ok(await b.page.locator("#resolve").isEnabled());await click(b,"resolve");await b.page.locator("#takeLocal").click();conflictGate.release();await b.page.locator("#resolve").waitFor({state:"hidden"});await synced(b,()=>manifest().clips.some(c=>c.text==="Bob modifie"));assert.ok(manifest().clips.some(c=>c.text==="Bob modifie"));assert.ok(manifest().clips.some(c=>c.text==="Idée Bob"));
+ console.log("PASS conflict detection and local version resolution during active polling");
  await b.page.reload();await b.page.locator(".clip").filter({hasText:"Bob modifie"}).waitFor();await settled(b);
  console.log("PASS persistence across reload");
  // Layout is orientation-specific; touch scroll must move the timeline, not the page or cursor.
@@ -83,5 +83,19 @@ try{
  putGate.release();assert.ok(await b.page.locator("#record").isEnabled());await click(b,"record");
  await synced(b,()=>manifest().clips.some(c=>c.text==="Pendant envoi")&&manifest().clips.some(c=>c.text==="Instantané envoyé")&&manifest().clips.filter(c=>c.audioPath).length===3);
  console.log("PASS edit and record during slow upload without losing newer local changes");
+ // Force a structural conflict: remote removes a track that the local version still references.
+ const last=manifest(),remoteOnly={...last,tracks:last.tracks.filter(t=>t.id!==textTrack),clips:last.clips.filter(c=>c.trackId!==textTrack)};
+ const manifestPath="Sync-Data/projects/"+id+"/project.json";
+ offline.add("Bob");await newNote("Brouillon à remplacer");
+ files.set(manifestPath,{content:Buffer.from(JSON.stringify(remoteOnly)).toString("base64"),sha:String(++sequence)});
+ offline.delete("Bob");await click(b,"sync");await b.page.locator("#resolve").waitFor({state:"visible"});
+ await b.page.locator("#projects").selectOption("");assert.ok(await b.page.locator("#resolve").isVisible());await click(b,"resolve");await b.page.locator("#takeRemote").click();await b.page.locator("#resolve").waitFor({state:"hidden"});await settled(b);
+ await b.page.locator("#projects").selectOption(id);assert.equal(await b.page.locator(".clip").filter({hasText:"Brouillon à remplacer"}).count(),0);assert.equal(await b.page.locator("#tracks option").count(),4);assert.deepEqual(manifest(),remoteOnly);
+ console.log("PASS remote choice resolves structural conflict and works when another project is selected");
+ // Deletion uses an archived tombstone, never deletes audio or unrelated files.
+ const audioPaths=[...files.keys()].filter(k=>k.includes("/audio/"));const unrelated="unrelated/file.txt";files.set(unrelated,{content:"YWJj",sha:"preserved"});
+ await b.page.locator(".projectmenu summary").click();await click(b,"archive");await b.page.locator("#editorSubmit").click();await synced(b,()=>manifest().archived===true);assert.equal(await b.page.locator("#projects option").filter({hasText:"Test partagé"}).count(),0);
+ await click(a,"sync");await a.page.waitForFunction(()=>![...document.querySelector("#projects").options].some(o=>o.textContent.includes("Test partagé")));
+ assert.ok(audioPaths.every(k=>files.has(k)));assert.ok(files.has(unrelated));console.log("PASS synchronized project deletion without deleting audio or unrelated resources");
  assert.deepEqual(failures,[]);await a.ctx.close();await b.ctx.close();console.log("All browser tests passed");
 }finally{await browser.close();await new Promise(r=>server.close(r));}

@@ -13,3 +13,5 @@ Exemple :
 - Sauvegarder localement avant réseau ; envoyer blob avant manifeste ; fichier audio immuable. Ne pas supprimer automatiquement un blob. Fusion à trois voies par identité de piste/clip ; conflit explicite si même objet modifié, ou suppression concurrente. Utiliser le SHA du fichier pour détecter les courses. Conserver le brouillon local en cas de conflit. Contrôle distant toutes les 10 s en premier plan.
 - L'auteur indique le créateur du clip et sa couleur, pas un compte GitHub ni un locuteur. Le PAT ne figure dans aucun manifeste.
 - Les agents lisent les ressources à un commit donné et rangent leurs créations dans output/. Aucun format de sortie créative imposé.
+
+- Un projet supprimé dans Sync est marqué archived=true et retiré de la liste active sur tous les clients ; les fichiers et l'historique restent conservés. Une résolution explicite de conflit peut remplacer le manifeste entier par la version choisie (locale ou distante). L'écriture utilise le SHA frais du manifeste et ne réécrit jamais l'historique de la branche.

@@ -46,7 +46,8 @@ async function confirmAction(title,description,submit="Confirmer"){return !!(awa
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
 function button(txt,fn){const b=el("button",txt);b.onclick=e=>{e.stopPropagation();task(fn);};return b;}
 function options(node,items,value){node.replaceChildren(...items.map(([v,n])=>{const o=el("option",n);o.value=v;return o;}));node.value=value;}
-function renderControls(){const p=project(),lock=busy||!!playing||!!recording,has=!!p;for(const id of ["projects","create","rename","archive","sync","play","record","import","note","addTrack","export","tracks","settings"])$(id).disabled=lock||(!has&&["rename","archive","play","record","import","note","addTrack","export","tracks"].includes(id));$("record").disabled=busy||(!recording&&!!playing)||!has;$("record").textContent=recording?"■ Terminer":"● Micro";$("record").classList.toggle("recording",!!recording);$("stop").disabled=!playing||!!recording;$("monitor").disabled=lock;$("monitor").checked=monitorEnabled;$("rewind").disabled=lock||!has;$("resolve").hidden=!records[selected]?.conflict;$("resolve").disabled=lock||polling;$("position").disabled=lock;$("zoom").disabled=lock;}
+function conflictTarget(){const selectedRecord=records[selected];return selectedRecord?.conflict||selectedRecord?.resolution&&selectedRecord.resolution.choice!=="delete"?selectedRecord:Object.values(records).find(r=>r.conflict||r.resolution&&r.resolution.choice!=="delete");}
+function renderControls(){const p=project(),lock=busy||!!playing||!!recording,has=!!p;for(const id of ["projects","create","rename","archive","sync","play","record","import","note","addTrack","export","tracks","settings"])$(id).disabled=lock||(!has&&["rename","archive","play","record","import","note","addTrack","export","tracks"].includes(id));$("record").disabled=busy||(!recording&&!!playing)||!has;$("record").textContent=recording?"■ Terminer":"● Micro";$("record").classList.toggle("recording",!!recording);$("stop").disabled=!playing||!!recording;$("monitor").disabled=lock;$("monitor").checked=monitorEnabled;$("rewind").disabled=lock||!has;const target=conflictTarget();$("resolve").hidden=!target;$("resolve").disabled=lock||!!(target?.resolution&&polling);$("resolve").textContent=target?.resolution?"Résolution en attente":"Résoudre le conflit";$("position").disabled=lock;$("zoom").disabled=lock;}
 function headWidth(){return $("timeline").querySelector(".trackhead")?.offsetWidth||110;}
 function setPosition(n){position=Math.min(86400,Math.max(0,Number(n)||0));$("position").value=position.toFixed(2);const cur=$("timeline").querySelector(".cursor");if(cur)cur.style.left=headWidth()+position*zoom+"px";}
 function refreshNavigation(){
@@ -135,8 +136,22 @@ async function waitToIntegrate(){
 }
 function integrate(results){
  const before=project();let changed=false;
- for(const {id,remote,base,missing} of results){
+ for(const {id,remote,base,missing,operation} of results){
   const live=records[id];
+  if(operation){
+   if(!live||live.resolution?.id!==operation.id)continue;
+   delete live.resolution;
+   if(missing){
+    if(C.eq(live.local,base)){delete records[id];if(selected===id){selected="";trackId="";position=0;changed=true;}}
+    else{live.base=null;live.sha=null;live.conflict="Projet distant absent ; nouvelles modifications locales conservées";live.remote=null;live.dirty=true;}
+    continue;
+   }
+   try{const next=C.eq(live.local,base)?remote.p:C.merge(base,live.local,remote.p);if(!C.eq(next,live.local)){live.local=copy(next);if(id===selected)changed=true;}live.base=copy(remote.p);live.sha=remote.sha;live.dirty=!C.eq(live.local,remote.p);delete live.conflict;delete live.remote;}
+   catch(e){live.base=copy(remote.p);live.sha=remote.sha;live.conflict=e.message;live.remote=copy(remote);live.dirty=true;}
+   continue;
+  }
+  // An older request cannot replace a user-approved resolution queued during that request.
+  if(live?.resolution)continue;
   if(missing){if(live?.sha){live.conflict="Conflit : projet distant disparu";live.remote=null;}continue;}
   if(!remote)continue;
   if(!live){records[id]={local:copy(remote.p),base:copy(remote.p),sha:remote.sha,dirty:false};continue;}
@@ -152,6 +167,7 @@ function integrate(results){
    live.conflict=e.message;live.remote=copy(remote);live.dirty=true;
   }
  }
+ if(project()?.archived&&!records[selected]?.conflict){selected="";trackId="";position=0;changed=true;}
  if(changed||before!==project())render();else{refreshProjectList();renderControls();}
 }
 async function sync(force=false){
@@ -163,7 +179,7 @@ async function sync(force=false){
   await persistChain;
   const ref=await gh("/git/ref/heads/"+branch,{tag:force?"":etag});
   const changed=ref.status!==304;newTag=ref.headers.get("ETag")||etag;
-  if(!changed&&!force&&!Object.values(snapshot).some(r=>r.dirty&&!r.conflict))return;
+  if(!changed&&!force&&!Object.values(snapshot).some(r=>r.resolution||r.dirty&&!r.conflict))return;
   setStatus("Synchronisation…");
   const remotes=new Map();
   if(changed||force){
@@ -178,10 +194,27 @@ async function sync(force=false){
    for(const [id,r] of Object.entries(snapshot))if(r.sha&&!ids.has(id)){results.set(id,{id,missing:true});remotes.set(id,null);nextFolders.delete(id);}
   }
   for(const [id,r] of Object.entries(snapshot)){
-   if(!r.dirty||r.conflict)continue;
+   if(!r.resolution&&(!r.dirty||r.conflict))continue;
    try{
     if(config.token!==token)throw Error("Configuration modifiée");
-    const remote=remotes.has(id)?remotes.get(id):await manifest(id);
+    const remote=r.resolution?await manifest(id):remotes.has(id)?remotes.get(id):await manifest(id);
+    if(r.resolution){
+     const operation=copy(r.resolution),base=copy(r.local);
+     if(operation.choice==="remote"){
+      results.set(id,remote?{id,remote,base,operation}:{id,missing:true,base,operation});
+     }else{
+      // Delete is a synchronized tombstone, not destructive Git history rewriting.
+      const draft=C.validate(operation.choice==="delete"?{...copy(remote?.p||r.local),archived:true}:copy(r.local));
+      if(remote&&C.eq(draft,remote.p)){results.set(id,{id,remote,base,operation});}
+      else{
+       await uploadAudio(draft,remote?.p);
+       if(config.token!==token)throw Error("Configuration modifiée");
+       const sha=await writeFile(path(draft,"project.json"),enc(JSON.stringify(draft,null,2)+"\n"),remote?.sha);
+       results.set(id,{id,remote:{p:copy(draft),sha},base,operation});
+      }
+     }
+     nextFolders.delete(id);continue;
+    }
     if(remote)results.set(id,{id,remote});
     if(!remote&&r.sha){results.set(id,{id,missing:true});continue;}
     let draft;
@@ -201,29 +234,33 @@ async function sync(force=false){
    else{etag="";folderShas.clear();syncAgain=true;}
   }catch(e){issues.push(e.message);etag="";folderShas.clear();}
   polling=false;renderControls();
-  const conflicts=Object.values(records).filter(r=>r.conflict),dirty=Object.values(records).some(r=>r.dirty&&!r.conflict);
-  setStatus(!navigator.onLine?"Hors connexion":conflicts.length?"Conflit · brouillon conservé":issues.length?"Erreur · réessai":dirty?"Modifications en attente":config.token?"Synchronisé":"Local · token absent");
+  const conflicts=Object.values(records).filter(r=>r.conflict),pending=Object.values(records).some(r=>r.resolution),dirty=Object.values(records).some(r=>r.resolution||r.dirty&&!r.conflict);
+  setStatus(!navigator.onLine?"Hors connexion":issues.length?"Erreur · réessai":pending?"Résolution en attente":conflicts.length?"Conflit · brouillon conservé":dirty?"Modifications en attente":config.token?"Synchronisé":"Local · token absent");
   if(conflicts.length||issues.length)msg([...conflicts.map(r=>r.local.name+" — "+r.conflict),...issues].join("\n"));
   if(syncAgain||(!issues.length&&dirty)){const forceNext=syncAgain;syncAgain=false;clearTimeout(timer);timer=setTimeout(()=>sync(forceNext),2000);}
  }
 }
+async function queueResolution(r,choice){
+ const id=r.local.id,old=copy(r);
+ // Preserve manifest, base and conflict details locally before any destructive choice.
+ await put("meta","backup-"+id+"-"+uid(),old);
+ try{
+  r.resolution={id:uid(),choice};r.dirty=true;
+  if(choice==="delete"){r.local={...copy(r.local),archived:true};delete r.conflict;delete r.remote;}
+  await persist();
+ }catch(e){records[id]=old;throw e;}
+ if(choice==="delete"&&selected===id){choose("");await persist();}
+ etag="";folderShas.delete(id);if(polling)syncAgain=true;
+ schedule();setStatus(choice==="delete"?"Suppression en attente":"Résolution en attente");
+ msg(choice==="delete"?"Projet retiré de la liste ; synchronisation en attente.":"Choix enregistré. La prochaine synchronisation appliquera cette version.");
+}
+function askResolution(r){
+ const dialog=$("conflictDialog");$("conflictProject").textContent=r.local.name;
+ return new Promise(resolve=>{let choice=null;const finish=v=>{choice=v;dialog.close();};$("takeRemote").onclick=()=>finish("remote");$("takeLocal").onclick=()=>finish("local");$("cancelConflict").onclick=()=>finish(null);dialog.onclose=()=>resolve(choice);dialog.showModal();});
+}
 async function resolveConflict(){
- if(polling)return;
- const r=records[selected];if(!r?.conflict)return;
- const response=await ask("Résoudre le conflit",[{key:"choice",label:"Choisir une résolution",kind:"select",value:"1",options:[["1","Mes modifications"],["2","Modifications distantes"],["3","Copie indépendante"]]}],{description:"Les ajouts indépendants sont conservés. Une sauvegarde du brouillon sera créée.",submit:"Résoudre"});const choice=response?.choice;
- if(!["1","2","3"].includes(choice))return;
- const remote=await manifest(r.local.id);if(!remote)throw Error("Projet distant absent ; exportez le brouillon JSON.");
- await put("meta","backup-"+r.local.id+"-"+uid(),copy(r));
- if(choice==="3"){
-  const p=copy(r.local);const oldId=p.id;p.id=uid();p.name+=" (copie locale)";p.archived=false;
-  for(const c of p.clips.filter(x=>x.audioPath)){const b=await audioBlob(r.local,c);await put("audio",p.id+"/"+c.audioPath,b);}
-  records[p.id]={local:p,base:null,sha:null,dirty:true};
-  records[oldId]={local:remote.p,base:copy(remote.p),sha:remote.sha,dirty:false};choose(p.id);
- }else{
-  const merged=C.merge(r.base,r.local,remote.p,choice==="1"?"local":"remote");
-  r.local=merged;r.base=copy(remote.p);r.sha=remote.sha;r.dirty=!C.eq(merged,remote.p);delete r.conflict;delete r.remote;
- }
- await persist();schedule();msg("Conflit résolu ; sauvegarde locale de l'état précédent conservée.");
+ const r=conflictTarget();if(!r||r.resolution&&polling)return;
+ const choice=await askResolution(r);if(choice)await queueResolution(r,choice);
 }
 function extension(file,type){const m=(file?.name||"").match(/\.(webm|ogg|wav|mp3|m4a|aac|flac|mp4)$/i);if(m)return m[1].toLowerCase();if(type.includes("webm"))return "webm";if(type.includes("ogg"))return "ogg";if(type.includes("mp4"))return "m4a";if(type.includes("wav"))return "wav";if(type.includes("mpeg"))return "mp3";throw Error("Format audio non pris en charge");}
 async function durationOf(blob){const ac=new AudioContext();try{return (await ac.decodeAudioData(await blob.arrayBuffer())).duration;}finally{await ac.close();}}
@@ -294,7 +331,7 @@ $("settings").onclick=()=>{$("name").value=config.name;$("color").value=config.c
 $("projects").onchange=()=>task(async()=>{choose($("projects").value);await persist();});
 $("create").onclick=()=>task(async()=>{const v=await ask("Nouveau projet",[{key:"name",label:"Nom du projet",value:""}],{submit:"Créer"});if(!v?.name.trim())return;const p=makeProject(v.name.trim());records[p.id]={local:p,base:null,sha:null,dirty:true};choose(p.id);await persist();schedule();});
 $("rename").onclick=()=>task(async()=>{const v=await ask("Renommer le projet",[{key:"name",label:"Nom du projet",value:project().name}]);if(v?.name.trim())await edit(p=>p.name=v.name.trim());});
-$("archive").onclick=()=>task(async()=>{if(await confirmAction("Archiver ce projet ?","Les données restent conservées.","Archiver")){await edit(p=>p.archived=true);choose("");await persist();}});
+$("archive").onclick=()=>task(async()=>{const r=records[selected];if(!r)return;document.querySelector(".projectmenu").open=false;if(await confirmAction("Supprimer le projet ?","« "+r.local.name+" » disparaîtra de Sync sur tous les appareils après synchronisation. Les audios et l’historique Git seront conservés.","Supprimer"))await queueResolution(r,"delete");});
 $("sync").onclick=()=>sync(true);$("resolve").onclick=()=>task(resolveConflict);$("rewind").onclick=()=>{setPosition(0);navigateTo(0);lastPan=0;};
 $("tracks").onchange=()=>{trackId=$("tracks").value;render();};$("position").onchange=()=>{setPosition(Number($("position").value));render();followCursor(true);};$("zoom").oninput=()=>{const main=$("timeline"),w=Math.max(0,main.clientWidth-headWidth()),center=(main.scrollLeft+w/2)/zoom;zoom=Number($("zoom").value);render();navigateTo(Math.max(0,center*zoom-w/2));};
 $("addTrack").onclick=()=>task(async()=>{const v=await ask("Ajouter une piste",[{key:"type",label:"Type",kind:"select",value:"dialogue",options:Object.entries(labels)},{key:"name",label:"Nom (facultatif)",required:false,value:""}],{submit:"Ajouter"});if(!v)return;const id=uid();await edit(p=>p.tracks.push({id,type:v.type,name:v.name.trim()||labels[v.type],order:Math.max(-1,...p.tracks.map(t=>t.order))+1,volume:1,muted:false,solo:false}));trackId=id;});

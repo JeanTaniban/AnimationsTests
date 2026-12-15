@@ -77,3 +77,5 @@ footer{grid-area:controls;position:relative;min-width:0;padding:8px 10px max(8px
  .monitor small{display:none}
 }
 @media (orientation:portrait) and (max-width:360px){body{--track-width:100px}.timelinebar{gap:3px}.timelinebar label{gap:3px}.timelinebar button{padding:5px}.timelinebar input[type=number]{width:56px}.timelinebar input[type=range]{width:45px}.monitor small{display:none}}
+
+.delete-project{color:#ffb5b5;border-color:#82434a}.conflict-name{font-weight:700;color:#f1f5f9}.conflict-actions{display:grid;gap:6px}.conflict-actions button{width:100%;min-height:44px;white-space:normal}.conflict-actions small{color:var(--muted);font-size:12px;margin-bottom:8px}.conflict-actions .danger{margin:0}
