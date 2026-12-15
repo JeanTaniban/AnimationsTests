@@ -17,7 +17,7 @@ function saveConfig(){const local={...config,token:config.remember?config.token:
 function schedule(){if(config.token&&navigator.onLine)setStatus("Modifications en attente");clearTimeout(timer);timer=setTimeout(()=>sync(),2000);}
 function idle(){return !busy&&!recording&&!playing;}
 async function task(fn){if(!idle())return;busy=true;renderControls();try{await fn();}catch(e){msg(e.message||String(e));}finally{busy=false;render();}}
-async function edit(fn){if(!project())throw Error("Créez un projet.");const old=copy(records[selected]);try{fn(records[selected].local);C.validate(project());records[selected].dirty=true;await persist();}catch(e){records[selected]=old;throw e;}schedule();}
+async function edit(fn){if(!project())throw Error("Créez un projet.");const old=copy(records[selected]);try{const draft=copy(old.local);fn(draft);C.validate(draft);records[selected].local=draft;records[selected].dirty=true;await persist();}catch(e){records[selected]=old;throw e;}schedule();}
 function makeProject(name){const id=uid();return {schemaVersion:1,id,name,archived:false,tracks:Object.keys(labels).map((type,order)=>({id:uid(),name:labels[type],type,order,volume:1,muted:false,solo:false})),clips:[]};}
 function choose(id){selected=id;trackId="";position=0;render();}
 function track(){return project()?.tracks.find(t=>t.id===trackId);}
@@ -75,9 +75,9 @@ try{
   for(const d of list.filter(x=>x.type==="dir"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x.name))){
    try{
     const r=await manifest(d.name);if(!r)continue;const old=records[d.name];
-    if(!old)records[d.name]={local:r.p,base:r.p,sha:r.sha,dirty:false};
-    else if(!old.dirty&&old.sha!==r.sha){old.local=r.p;old.base=r.p;old.sha=r.sha;delete old.conflict;delete old.remote;}
-    else if(old.dirty&&old.sha!==r.sha){try{old.local=C.merge(old.base,old.local,r.p);old.base=r.p;old.sha=r.sha;delete old.conflict;delete old.remote;}catch(e){old.conflict=e.message;old.remote=r;}}
+    if(!old)records[d.name]={local:r.p,base:copy(r.p),sha:r.sha,dirty:false};
+    else if(!old.dirty&&old.sha!==r.sha){old.local=r.p;old.base=copy(r.p);old.sha=r.sha;delete old.conflict;delete old.remote;}
+    else if(old.dirty&&old.sha!==r.sha){try{old.local=C.merge(old.base,old.local,r.p);old.base=copy(r.p);old.sha=r.sha;delete old.conflict;delete old.remote;}catch(e){old.conflict=e.message;old.remote=r;}}
    }catch(e){issues.push(d.name+": "+e.message);}
   }
  }
@@ -85,7 +85,7 @@ try{
   if(!r.dirty||r.conflict)continue;
   try{
    const remote=await manifest(r.local.id);
-   try{if(remote&&remote.sha!==r.sha){r.local=C.merge(r.base,r.local,remote.p);r.base=remote.p;r.sha=remote.sha;}else if(!remote&&r.sha)throw Error("Conflit : projet distant disparu");}catch(e){r.conflict=e.message;r.remote=remote;await persist();continue;}
+   try{if(remote&&remote.sha!==r.sha){r.local=C.merge(r.base,r.local,remote.p);r.base=copy(remote.p);r.sha=remote.sha;}else if(!remote&&r.sha)throw Error("Conflit : projet distant disparu");}catch(e){r.conflict=e.message;r.remote=remote;await persist();continue;}
    await uploadAudio(r.local,remote?.p);
    const sha=await writeFile(path(r.local,"project.json"),enc(JSON.stringify(r.local,null,2)+"\n"),r.sha);
    r.base=copy(r.local);r.sha=sha;r.dirty=false;delete r.remote;await persist();
@@ -109,10 +109,10 @@ async function resolveConflict(){
   const p=copy(r.local);const oldId=p.id;p.id=uid();p.name+=" (copie locale)";p.archived=false;
   for(const c of p.clips.filter(x=>x.audioPath)){const b=await audioBlob(r.local,c);await put("audio",p.id+"/"+c.audioPath,b);}
   records[p.id]={local:p,base:null,sha:null,dirty:true};
-  records[oldId]={local:remote.p,base:remote.p,sha:remote.sha,dirty:false};choose(p.id);
+  records[oldId]={local:remote.p,base:copy(remote.p),sha:remote.sha,dirty:false};choose(p.id);
  }else{
   const merged=C.merge(r.base,r.local,remote.p,choice==="1"?"local":"remote");
-  r.local=merged;r.base=remote.p;r.sha=remote.sha;r.dirty=!C.eq(merged,remote.p);delete r.conflict;delete r.remote;
+  r.local=merged;r.base=copy(remote.p);r.sha=remote.sha;r.dirty=!C.eq(merged,remote.p);delete r.conflict;delete r.remote;
  }
  await persist();schedule();msg("Conflit résolu ; sauvegarde locale de l'état précédent conservée.");
 }
