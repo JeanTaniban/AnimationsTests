@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import {chromium} from "playwright";
+import {createServer} from "node:http";
+import {readFile} from "node:fs/promises";
+import {resolve,extname} from "node:path";
+const dir=resolve("Sync-App"),types={".html":"text/html",".mjs":"text/javascript",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".webmanifest":"application/manifest+json"};
+const server=createServer(async(req,res)=>{try{const p=new URL(req.url,"http://localhost").pathname;const f=resolve(dir,"."+ (p==="/" ? "/index.html":p));if(!f.startsWith(dir+"/"))throw Error("path");res.writeHead(200,{"Content-Type":types[extname(f)]||"application/octet-stream"});res.end(await readFile(f));}catch{res.writeHead(404);res.end();}});
+await new Promise(r=>server.listen(0,"127.0.0.1",r));
+const origin="http://127.0.0.1:"+server.address().port;
+const files=new Map();let sequence=0,offline=false;
+const prefix="/repos/JeanTaniban/AnimationsTests";
+function manifest(){const all=[...files.entries()].filter(([k])=>k.endsWith("/project.json"));assert.equal(all.length,1);return JSON.parse(Buffer.from(all[0][1].content,"base64").toString("utf8"));}
+async function mock(route){
+ const req=route.request(),u=new URL(req.url()),p=decodeURIComponent(u.pathname.slice(prefix.length));
+ const headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"GET,PUT,OPTIONS","access-control-expose-headers":"ETag","etag":'"'+sequence+'"'};
+ const send=(status,value,raw=false)=>route.fulfill({status,headers,contentType:raw?"application/octet-stream":"application/json",body:value===undefined?undefined:raw?value:JSON.stringify(value)});
+ if(req.method()==="OPTIONS")return send(204);
+ if(offline)return route.abort("internetdisconnected");
+ if(p==="/git/ref/heads/main")return req.headers()["if-none-match"]===headers.etag?send(304):send(200,{object:{sha:String(sequence)}});
+ if(!p.startsWith("/contents/"))return send(404,{});
+ const path=p.slice(10);
+ if(req.method()==="PUT"){const b=req.postDataJSON(),old=files.get(path);if((old&&b.sha!==old.sha)||(!old&&b.sha))return send(409,{message:"conflict"});const data={content:b.content,sha:String(++sequence)};files.set(path,data);return send(200,{content:{sha:data.sha}});}
+ if(path==="Sync-Data/projects"){const dirs=new Set([...files.keys()].filter(k=>k.startsWith(path+"/")).map(k=>k.slice(path.length+1).split("/")[0]));return send(200,[...dirs].map(name=>({name,type:"dir"})));}
+ const data=files.get(path);if(!data)return send(404,{});
+ if(req.headers().accept?.includes("raw"))return send(200,Buffer.from(data.content,"base64"),true);
+ return send(200,data);
+}
+const browser=await chromium.launch({headless:true,args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream","--no-sandbox"]});
+const failures=[];
+async function device(name){
+ const ctx=await browser.newContext({permissions:["microphone"],serviceWorkers:"block",viewport:{width:412,height:830},isMobile:true,hasTouch:true});
+ await ctx.route("https://api.github.com/**",mock);
+ const page=await ctx.newPage();page.on("pageerror",e=>failures.push(e.message));const answers=[];
+ page.on("dialog",async d=>{if(!answers.length){failures.push("Unexpected dialog: "+d.message());await d.dismiss();return;}const a=answers.shift();if(a===null)await d.dismiss();else await d.accept(a);});
+ await page.goto(origin);await page.locator("#config").waitFor({state:"visible"});await page.locator("#name").fill(name);await page.locator("#token").fill("fake-test-token");await page.locator("#remember").check();await page.locator("#configForm button[type=submit]").click();
+ await page.waitForFunction(()=>document.querySelector("#status").textContent==="Synchronisé");
+ return {ctx,page,answers};
+}
+async function click(d,id,answers=[]){d.answers.push(...answers);await d.page.locator("#"+id).click();}
+async function settled(d){await d.page.waitForFunction(()=>document.querySelector("#status").textContent==="Synchronisé");}
+async function synced(d,predicate){await click(d,"sync");await d.page.waitForFunction(()=>document.querySelector("#status").textContent==="Synchronisé");assert.ok(predicate());}
+try{
+ const a=await device("Alice"),b=await device("Bob");
+ await click(a,"create",["Test partagé"]);await settled(a);assert.equal(manifest().name,"Test partagé");
+ await click(b,"sync");await b.page.waitForFunction(()=>[...document.querySelector("#projects").options].some(o=>o.textContent==="Test partagé"));
+ const id=manifest().id;await b.page.locator("#projects").selectOption(id);
+ const textTrack=manifest().tracks.find(t=>t.type==="text_note").id;
+ await a.page.locator("#tracks").selectOption(textTrack);await b.page.locator("#tracks").selectOption(textTrack);
+ offline=true;
+ await click(a,"note",["Idée Alice","3"]);await click(b,"note",["Idée Bob","4"]);
+ await a.page.locator(".clip").filter({hasText:"Idée Alice"}).waitFor();await b.page.locator(".clip").filter({hasText:"Idée Bob"}).waitFor();
+ offline=false;await synced(a,()=>manifest().clips.length===1);await synced(b,()=>manifest().clips.length===2);await click(a,"sync");await a.page.locator(".clip").filter({hasText:"Idée Bob"}).waitFor();
+ console.log("PASS concurrent independent notes on two devices");
+ offline=true;
+ for(const [d,txt] of [[a,"Alice modifie"],[b,"Bob modifie"]]){d.answers.push("t",txt);await d.page.locator(".clip").filter({hasText:"Idée Alice"}).click();await d.page.locator(".clip").filter({hasText:txt}).waitFor();}
+ offline=false;await synced(a,()=>manifest().clips.some(c=>c.text==="Alice modifie"));await click(b,"sync");await b.page.locator("#resolve").waitFor({state:"visible"});await click(b,"resolve",["1"]);await settled(b);assert.ok(manifest().clips.some(c=>c.text==="Bob modifie"));assert.ok(manifest().clips.some(c=>c.text==="Idée Bob"));
+ console.log("PASS conflict detection and explicit resolution");
+ await b.page.reload();await b.page.locator(".clip").filter({hasText:"Bob modifie"}).waitFor();await settled(b);
+ console.log("PASS persistence across reload");
+ const dialogue=manifest().tracks.find(t=>t.type==="dialogue").id;await b.page.locator("#tracks").selectOption(dialogue);await click(b,"record");await b.page.locator("#record.recording").waitFor();await b.page.waitForTimeout(1400);await click(b,"record");await b.page.waitForFunction(()=>document.querySelector("#message").textContent.includes("Enregistrement sauvegardé")||document.querySelector(".clip[title*='Audio']"));
+ await settled(b);assert.equal(manifest().clips.filter(c=>c.audioPath).length,1);const c=manifest().clips.find(c=>c.audioPath);assert.ok(files.has("Sync-Data/projects/"+id+"/"+c.audioPath));
+ await click(b,"rewind");await click(b,"play");await b.page.waitForFunction(()=>!document.querySelector("#stop").disabled);await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>0);await click(b,"stop");
+ console.log("PASS microphone capture, remote audio persistence and playback");
+ assert.deepEqual(failures,[]);await a.ctx.close();await b.ctx.close();console.log("All browser tests passed");
+}finally{await browser.close();await new Promise(r=>server.close(r));}
