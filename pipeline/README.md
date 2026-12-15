@@ -1,0 +1,4 @@
+# Outils de production facultatifs
+Le dossier pipeline/ est destiné aux outils communs que les agents jugent utiles. Aucun moteur créatif ni format de résultat imposé.
+Depuis la racine du dépôt, `node pipeline/inspect-project.mjs <UUID>` vérifie le contrat Sync et l'existence des audios, puis produit un inventaire JSON avec empreintes sur stdout. Il ne modifie aucune donnée et ne valide pas le contenu sonore.
+GitHub Actions : un agent peut préparer un workflow adapté à sa mission et le lancer avec les autorisations appropriées. Le workflow Sync — contrôle des ressources est une vérification manuelle et facultative, sans rendu ni modification du dépôt. Les créations et rapports se rangent dans output/<project-id>/<run-id>/ ; utiliser les artifacts pour les fichiers volumineux si nécessaire.
