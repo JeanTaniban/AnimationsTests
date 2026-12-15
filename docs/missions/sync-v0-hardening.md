@@ -1,0 +1,5 @@
+# Mission — fiabilisation de Sync V0
+Objectif : améliorer la PWA existante sans modifier les ressources humaines, la liberté des agents ni les projets historiques.
+Périmètre : core.mjs, app.mjs, interface, cache, tests et déploiement statique optionnel. Résolution explicite des conflits avec sauvegarde du brouillon, comportement réseau borné, protection contre les onglets concurrents, améliorations de lecture et saisie, tests navigateur avec API simulée.
+Critères : tests de fusion (ajouts indépendants, choix de résolution, conflit structurel), vérification syntaxique, test navigateur de création/édition/rechargement, enregistrement et lecture, sync à deux sessions et conflits. Vérifier les résultats réels, ne pas confondre simulation et test du service GitHub. Le déploiement Pages n'est pas obligatoire pour tester localement ; ne pas exposer les audios historiques simplement pour publier l'interface.
+Risques : accès PAT, données publiques si dépôt rendu public, cache obsolète, écritures concurrentes, réseau lent, quota. Tests Android physique et PAT réel à effectuer avant recette. Aucun rendu artistique ou calcul inutile.
