@@ -1,0 +1,29 @@
+name: Sync — contrôle des ressources
+on:
+  workflow_dispatch:
+    inputs:
+      project_id:
+        description: UUID du projet Sync
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node Sync-App/tests/core.test.mjs
+      - name: Inspect project
+        env:
+          PROJECT_ID: ${{ inputs.project_id }}
+        run: node pipeline/inspect-project.mjs "$PROJECT_ID" > inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sync-resource-inventory
+          path: inventory.json
+          retention-days: 7
