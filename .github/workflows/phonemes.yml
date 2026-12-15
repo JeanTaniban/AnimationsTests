@@ -26,9 +26,12 @@ jobs:
         run: python audio/acoustic_phones.py --self-test
       - name: Install CPU packages
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          command -v ffmpeg
           python -m pip install --disable-pip-version-check torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install --disable-pip-version-check "transformers==4.55.4" "huggingface-hub<1" numpy
-          ffmpeg -version | head -n 1
+          ffmpeg -version
       - name: Decode acoustic phonemes
         shell: bash
         run: |
