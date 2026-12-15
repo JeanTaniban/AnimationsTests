@@ -1,0 +1,815 @@
+{
+  "schema": 1,
+  "source_run": 49434286000,
+  "duration": 54.6481875,
+  "source": "VOUS AVEZ DIT QUELQUE CHOSE .mp3",
+  "performance": {
+    "model_load_seconds": 8.65,
+    "elapsed_seconds": 17.29
+  },
+  "speaker_status": "not_diarized",
+  "phoneme_timing": "heuristic",
+  "speaker_hypotheses_status": "inferred_from_dialogue_only",
+  "segments": [
+    {
+      "start": 3.06,
+      "end": 3.62,
+      "text": "Bonjour.",
+      "words": [
+        {
+          "start": 3.06,
+          "end": 3.62,
+          "text": " Bonjour.",
+          "confidence": 0.7993077039718628,
+          "speaker": null,
+          "phones": [
+            "b",
+            "ɔ̃",
+            "ʒ",
+            "u",
+            "ʁ"
+          ]
+        }
+      ],
+      "proposed_speaker": null
+    },
+    {
+      "start": 4.14,
+      "end": 4.92,
+      "text": "Pour Théo, c'est ça ?",
+      "words": [
+        {
+          "start": 4.14,
+          "end": 4.38,
+          "text": " Pour",
+          "confidence": 0.8928985595703125,
+          "speaker": null,
+          "phones": [
+            "p",
+            "u",
+            "ʁ"
+          ]
+        },
+        {
+          "start": 4.38,
+          "end": 4.56,
+          "text": " Théo,",
+          "confidence": 0.7567703425884247,
+          "speaker": null,
+          "phones": [
+            "t",
+            "e",
+            "o"
+          ]
+        },
+        {
+          "start": 4.64,
+          "end": 4.64,
+          "text": " c",
+          "confidence": 0.9937122464179993,
+          "speaker": null,
+          "phones": [
+            "s",
+            "e"
+          ]
+        },
+        {
+          "start": 4.64,
+          "end": 4.7,
+          "text": "'est",
+          "confidence": 0.9993074536323547,
+          "speaker": null,
+          "phones": [
+            "ɛ"
+          ]
+        },
+        {
+          "start": 4.7,
+          "end": 4.78,
+          "text": " ça",
+          "confidence": 0.9942349791526794,
+          "speaker": null,
+          "phones": [
+            "s",
+            "a"
+          ]
+        },
+        {
+          "start": 4.78,
+          "end": 4.92,
+          "text": " ?",
+          "confidence": 0.6768158078193665,
+          "speaker": null,
+          "phones": []
+        }
+      ],
+      "proposed_speaker": "A"
+    },
+    {
+      "start": 4.92,
+      "end": 5.28,
+      "text": "Oui c'est ça.",
+      "words": [
+        {
+          "start": 4.92,
+          "end": 5.02,
+          "text": " Oui",
+          "confidence": 0.9722117781639099,
+          "speaker": null,
+          "phones": [
+            "w",
+            "i"
+          ]
+        },
+        {
+          "start": 5.02,
+          "end": 5.12,
+          "text": " c",
+          "confidence": 0.5139754414558411,
+          "speaker": null,
+          "phones": [
+            "s",
+            "e"
+          ]
+        },
+        {
+          "start": 5.12,
+          "end": 5.14,
+          "text": "'est",
+          "confidence": 0.9995471835136414,
+          "speaker": null,
+          "phones": [
+            "ɛ"
+          ]
+        },
+        {
+          "start": 5.14,
+          "end": 5.28,
+          "text": " ça.",
+          "confidence": 0.9945859909057617,
+          "speaker": null,
+          "phones": [
+            "s",
+            "a"
+          ]
+        }
+      ],
+      "proposed_speaker": "B"
+    },
+    {
+      "start": 14.88,
+      "end": 16.1,
+      "text": "Vous avez dit quelque chose ?",
+      "words": [
+        {
+          "start": 14.88,
+          "end": 15.16,
+          "text": " Vous",
+          "confidence": 0.9614506363868713,
+          "speaker": null,
+          "phones": [
+            "v",
+            "u"
+          ]
+        },
+        {
+          "start": 15.16,
+          "end": 15.26,
+          "text": " avez",
+          "confidence": 0.9107941389083862,
+          "speaker": null,
+          "phones": [
+            "a",
+            "v",
+            "e"
+          ]
+        },
+        {
+          "start": 15.26,
+          "end": 15.36,
+          "text": " dit",
+          "confidence": 0.9843438863754272,
+          "speaker": null,
+          "phones": [
+            "d",
+            "i"
+          ]
+        },
+        {
+          "start": 15.36,
+          "end": 15.46,
+          "text": " quelque",
+          "confidence": 0.978194534778595,
+          "speaker": null,
+          "phones": [
+            "k",
+            "ɛ",
+            "l",
+            "k",
+            "ə"
+          ]
+        },
+        {
+          "start": 15.46,
+          "end": 15.64,
+          "text": " chose",
+          "confidence": 0.997744083404541,
+          "speaker": null,
+          "phones": [
+            "ʃ",
+            "ɔ",
+            "z"
+          ]
+        },
+        {
+          "start": 15.64,
+          "end": 16.1,
+          "text": " ?",
+          "confidence": 0.9799110889434814,
+          "speaker": null,
+          "phones": []
+        }
+      ],
+      "proposed_speaker": "A"
+    },
+    {
+      "start": 16.1,
+      "end": 17,
+      "text": "Non, pas du tout.",
+      "words": [
+        {
+          "start": 16.1,
+          "end": 16.3,
+          "text": " Non,",
+          "confidence": 0.9342427849769592,
+          "speaker": null,
+          "phones": [
+            "n",
+            "ɔ̃"
+          ]
+        },
+        {
+          "start": 16.62,
+          "end": 16.78,
+          "text": " pas",
+          "confidence": 0.9983062744140625,
+          "speaker": null,
+          "phones": [
+            "p",
+            "a"
+          ]
+        },
+        {
+          "start": 16.78,
+          "end": 16.88,
+          "text": " du",
+          "confidence": 0.9989621639251709,
+          "speaker": null,
+          "phones": [
+            "d",
+            "y-"
+          ]
+        },
+        {
+          "start": 16.88,
+          "end": 17,
+          "text": " tout.",
+          "confidence": 0.9987892508506775,
+          "speaker": null,
+          "phones": [
+            "t",
+            "u"
+          ]
+        }
+      ],
+      "proposed_speaker": "B"
+    },
+    {
+      "start": 17.96,
+      "end": 18.24,
+      "text": "Ok.",
+      "words": [
+        {
+          "start": 17.96,
+          "end": 18.24,
+          "text": " Ok.",
+          "confidence": 0.4886200726032257,
+          "speaker": null,
+          "phones": [
+            "o",
+            "k",
+            "e"
+          ]
+        }
+      ],
+      "proposed_speaker": "A"
+    },
+    {
+      "start": 24.04,
+      "end": 24.6,
+      "text": "Quoi ?",
+      "words": [
+        {
+          "start": 24.04,
+          "end": 24.32,
+          "text": " Quoi",
+          "confidence": 0.9714014232158661,
+          "speaker": null,
+          "phones": [
+            "k",
+            "w",
+            "a"
+          ]
+        },
+        {
+          "start": 24.32,
+          "end": 24.6,
+          "text": " ?",
+          "confidence": 0.8063066005706787,
+          "speaker": null,
+          "phones": []
+        }
+      ],
+      "proposed_speaker": "A"
+    },
+    {
+      "start": 24.6,
+      "end": 24.68,
+      "text": "Non.",
+      "words": [
+        {
+          "start": 24.6,
+          "end": 24.68,
+          "text": " Non.",
+          "confidence": 0.30342724919319153,
+          "speaker": null,
+          "phones": [
+            "n",
+            "ɔ̃"
+          ]
+        }
+      ],
+      "proposed_speaker": null
+    },
+    {
+      "start": 24.88,
+      "end": 26.32,
+      "text": "Vous avez dit quelque chose cette fois-ci ?",
+      "words": [
+        {
+          "start": 24.88,
+          "end": 25,
+          "text": " Vous",
+          "confidence": 0.9649991393089294,
+          "speaker": null,
+          "phones": [
+            "v",
+            "u"
+          ]
+        },
+        {
+          "start": 25,
+          "end": 25.12,
+          "text": " avez",
+          "confidence": 0.974379301071167,
+          "speaker": null,
+          "phones": [
+            "a",
+            "v",
+            "e"
+          ]
+        },
+        {
+          "start": 25.12,
+          "end": 25.2,
+          "text": " dit",
+          "confidence": 0.9834977984428406,
+          "speaker": null,
+          "phones": [
+            "d",
+            "i"
+          ]
+        },
+        {
+          "start": 25.2,
+          "end": 25.32,
+          "text": " quelque",
+          "confidence": 0.9965489506721497,
+          "speaker": null,
+          "phones": [
+            "k",
+            "ɛ",
+            "l",
+            "k",
+            "ə"
+          ]
+        },
+        {
+          "start": 25.32,
+          "end": 25.48,
+          "text": " chose",
+          "confidence": 0.9954277276992798,
+          "speaker": null,
+          "phones": [
+            "ʃ",
+            "ɔ",
+            "z"
+          ]
+        },
+        {
+          "start": 25.48,
+          "end": 25.6,
+          "text": " cette",
+          "confidence": 0.9339272975921631,
+          "speaker": null,
+          "phones": [
+            "s",
+            "ɛ",
+            "t"
+          ]
+        },
+        {
+          "start": 25.6,
+          "end": 25.74,
+          "text": " fois",
+          "confidence": 0.9992753863334656,
+          "speaker": null,
+          "phones": [
+            "f",
+            "w",
+            "a"
+          ]
+        },
+        {
+          "start": 25.74,
+          "end": 25.84,
+          "text": "-ci",
+          "confidence": 0.8536169528961182,
+          "speaker": null,
+          "phones": [
+            "s",
+            "i"
+          ]
+        },
+        {
+          "start": 25.84,
+          "end": 26.32,
+          "text": " ?",
+          "confidence": 0.9743940234184265,
+          "speaker": null,
+          "phones": []
+        }
+      ],
+      "proposed_speaker": "A"
+    },
+    {
+      "start": 26.32,
+      "end": 27.06,
+      "text": "Bah non, je n'ai rien dit.",
+      "words": [
+        {
+          "start": 26.32,
+          "end": 26.56,
+          "text": " Bah",
+          "confidence": 0.2112121731042862,
+          "speaker": null,
+          "phones": [
+            "b",
+            "a"
+          ]
+        },
+        {
+          "start": 26.56,
+          "end": 26.68,
+          "text": " non,",
+          "confidence": 0.9572924375534058,
+          "speaker": null,
+          "phones": [
+            "n",
+            "ɔ̃"
+          ]
+        },
+        {
+          "start": 26.72,
+          "end": 26.78,
+          "text": " je",
+          "confidence": 0.7493929266929626,
+          "speaker": null,
+          "phones": [
+            "ʒ",
+            "ə-"
+          ]
+        },
+        {
+          "start": 26.78,
+          "end": 26.84,
+          "text": " n",
+          "confidence": 0.847110390663147,
+          "speaker": null,
+          "phones": [
+            "ɛ",
+            "n"
+          ]
+        },
+        {
+          "start": 26.84,
+          "end": 26.84,
+          "text": "'ai",
+          "confidence": 0.9793912172317505,
+          "speaker": null,
+          "phones": [
+            "e"
+          ]
+        },
+        {
+          "start": 26.84,
+          "end": 26.92,
+          "text": " rien",
+          "confidence": 0.9869546294212341,
+          "speaker": null,
+          "phones": [
+            "ʁ",
+            "i",
+            "ɛ̃"
+          ]
+        },
+        {
+          "start": 26.92,
+          "end": 27.06,
+          "text": " dit.",
+          "confidence": 0.9690656065940857,
+          "speaker": null,
+          "phones": [
+            "d",
+            "i"
+          ]
+        }
+      ],
+      "proposed_speaker": "B"
+    },
+    {
+      "start": 33.44,
+      "end": 34.68,
+      "text": "Là, vous êtes clairement quand même parlé.",
+      "words": [
+        {
+          "start": 33.44,
+          "end": 33.72,
+          "text": " Là,",
+          "confidence": 0.3107476532459259,
+          "speaker": null,
+          "phones": [
+            "l",
+            "a"
+          ]
+        },
+        {
+          "start": 33.8,
+          "end": 33.82,
+          "text": " vous",
+          "confidence": 0.9938640594482422,
+          "speaker": null,
+          "phones": [
+            "v",
+            "u"
+          ]
+        },
+        {
+          "start": 33.82,
+          "end": 33.94,
+          "text": " êtes",
+          "confidence": 0.992213785648346,
+          "speaker": null,
+          "phones": [
+            "ɛ",
+            "t"
+          ]
+        },
+        {
+          "start": 33.94,
+          "end": 34.22,
+          "text": " clairement",
+          "confidence": 0.9913610816001892,
+          "speaker": null,
+          "phones": [
+            "k",
+            "l",
+            "ɛ",
+            "ʁ",
+            "m",
+            "ɑ̃"
+          ]
+        },
+        {
+          "start": 34.22,
+          "end": 34.38,
+          "text": " quand",
+          "confidence": 0.8536719083786011,
+          "speaker": null,
+          "phones": [
+            "k",
+            "ɑ̃"
+          ]
+        },
+        {
+          "start": 34.38,
+          "end": 34.46,
+          "text": " même",
+          "confidence": 0.6572060585021973,
+          "speaker": null,
+          "phones": [
+            "m",
+            "ɛ",
+            "m"
+          ]
+        },
+        {
+          "start": 34.46,
+          "end": 34.68,
+          "text": " parlé.",
+          "confidence": 0.6925604343414307,
+          "speaker": null,
+          "phones": [
+            "p",
+            "a",
+            "ʁ",
+            "l",
+            "e"
+          ]
+        }
+      ],
+      "proposed_speaker": "A"
+    },
+    {
+      "start": 34.84,
+      "end": 36.58,
+      "text": "Ah non, je me suis juste raclé la gorge, désolé.",
+      "words": [
+        {
+          "start": 34.84,
+          "end": 34.94,
+          "text": " Ah",
+          "confidence": 0.7179879546165466,
+          "speaker": null,
+          "phones": [
+            "a"
+          ]
+        },
+        {
+          "start": 34.94,
+          "end": 35.18,
+          "text": " non,",
+          "confidence": 0.8187599778175354,
+          "speaker": null,
+          "phones": [
+            "n",
+            "ɔ̃"
+          ]
+        },
+        {
+          "start": 35.3,
+          "end": 35.32,
+          "text": " je",
+          "confidence": 0.9437701106071472,
+          "speaker": null,
+          "phones": [
+            "ʒ",
+            "ə-"
+          ]
+        },
+        {
+          "start": 35.32,
+          "end": 35.38,
+          "text": " me",
+          "confidence": 0.9849441647529602,
+          "speaker": null,
+          "phones": [
+            "m",
+            "ə-"
+          ]
+        },
+        {
+          "start": 35.38,
+          "end": 35.48,
+          "text": " suis",
+          "confidence": 0.9979806542396545,
+          "speaker": null,
+          "phones": [
+            "s",
+            "y",
+            "i"
+          ]
+        },
+        {
+          "start": 35.48,
+          "end": 35.62,
+          "text": " juste",
+          "confidence": 0.9909177422523499,
+          "speaker": null,
+          "phones": [
+            "ʒ",
+            "y",
+            "s",
+            "t"
+          ]
+        },
+        {
+          "start": 35.62,
+          "end": 35.98,
+          "text": " raclé",
+          "confidence": 0.9466966688632965,
+          "speaker": null,
+          "phones": [
+            "ʁ",
+            "a",
+            "k",
+            "l",
+            "e"
+          ]
+        },
+        {
+          "start": 35.98,
+          "end": 36.1,
+          "text": " la",
+          "confidence": 0.9333407282829285,
+          "speaker": null,
+          "phones": [
+            "l",
+            "a-"
+          ]
+        },
+        {
+          "start": 36.1,
+          "end": 36.3,
+          "text": " gorge,",
+          "confidence": 0.9558598101139069,
+          "speaker": null,
+          "phones": [
+            "ɡ",
+            "ɔ",
+            "ʁ",
+            "ʒ"
+          ]
+        },
+        {
+          "start": 36.32,
+          "end": 36.58,
+          "text": " désolé.",
+          "confidence": 0.9623209238052368,
+          "speaker": null,
+          "phones": [
+            "d",
+            "e",
+            "z",
+            "o",
+            "l",
+            "e"
+          ]
+        }
+      ],
+      "proposed_speaker": "B"
+    },
+    {
+      "start": 44.63,
+      "end": 45.49,
+      "text": "On est arrivés.",
+      "words": [
+        {
+          "start": 44.63,
+          "end": 44.91,
+          "text": " On",
+          "confidence": 0.8316284418106079,
+          "speaker": null,
+          "phones": [
+            "ɔ̃"
+          ]
+        },
+        {
+          "start": 44.91,
+          "end": 45.19,
+          "text": " est",
+          "confidence": 0.9922534823417664,
+          "speaker": null,
+          "phones": [
+            "ɛ"
+          ]
+        },
+        {
+          "start": 45.19,
+          "end": 45.49,
+          "text": " arrivés.",
+          "confidence": 0.7885200679302216,
+          "speaker": null,
+          "phones": [
+            "a",
+            "ʁ",
+            "i",
+            "v",
+            "e"
+          ]
+        }
+      ],
+      "proposed_speaker": "A"
+    }
+  ]
+}
