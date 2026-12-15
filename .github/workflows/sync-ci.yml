@@ -1,0 +1,32 @@
+name: Sync — tests V0
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Sync-App/**'
+      - '.github/workflows/sync-ci.yml'
+permissions:
+  contents: read
+concurrency:
+  group: sync-ci
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Core tests and syntax
+        run: |
+          node Sync-App/tests/core.test.mjs
+          node --check Sync-App/app.mjs
+          node --check Sync-App/sw.js
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install chromium
+      - name: Two-device browser integration
+        run: node Sync-App/tests/browser.test.mjs
