@@ -1,0 +1,53 @@
+name: Analyse audio
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/audio.yml"
+      - "audio/input.mp3"
+permissions:
+  contents: read
+concurrency:
+  group: audio-analysis
+  cancel-in-progress: false
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      OMP_NUM_THREADS: "2"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CPU dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends espeak-ng
+          python -m pip install --disable-pip-version-check faster-whisper==1.1.1
+      - name: Run unit checks
+        run: python audio/analyze.py --self-test
+      - name: Analyze audio (one small model, two threads)
+        shell: bash
+        run: |
+          mkdir -p results
+          if [[ -f audio/input.mp3 ]]; then
+            input=audio/input.mp3
+          else
+            input=results/synthetic_test.wav
+            espeak-ng -v fr -s 145 -w "$input" "Bonjour. Vous avez dit quelque chose ? Mais non, je vous écoute."
+          fi
+          python audio/analyze.py --input "$input" --model small --out results
+      - name: Export JSON and SRT only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audio-analysis
+          path: |
+            results/*.json
+            results/*.srt
+            results/*.txt
+          retention-days: 3
+          if-no-files-found: warn
