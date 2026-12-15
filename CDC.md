@@ -14,3 +14,6 @@ GitHub Actions peut être utilisé à la demande lorsque pertinent. Pas de calcu
 
 ## Validation
 Tests de contrat, conflits, persistance, audio, deux appareils, export, installation Android pour Sync. Pour une création, adapter les tests au résultat attendu et documenter les limites. Voir AGENTS.md.
+
+## Direction artistique — univers des asticots
+[ANIMATION_BIBLE.md](ANIMATION_BIBLE.md) est la référence artistique et technique pour les missions de cet univers, dont Test. Le CDC global reste générique pour les autres projets Sync. En cas de mission explicitement différente, ses contraintes propres priment ; les données Sync originales restent intactes.

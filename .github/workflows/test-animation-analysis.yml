@@ -1,0 +1,37 @@
+name: Test — analyse audio ponctuelle
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/test-animation-analysis.yml'
+permissions:
+  contents: read
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      OMP_NUM_THREADS: "2"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 9a2ea0437c87cb6fab32858b3891b8bae409e9cc
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg
+          python -m pip install --disable-pip-version-check faster-whisper==1.1.1 "huggingface-hub<1"
+      - name: Analyze immutable source
+        run: |
+          mkdir -p test-analysis
+          python audio/analyze.py --input "Sync-Data/projects/0964647a-7fc3-4ea3-aae0-836a26c68655/audio/6d38d7c3-4d81-481f-948a-38567cc05ff1.webm" --model small --out test-analysis > test-analysis/log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-animation-analysis
+          path: test-analysis/
+          retention-days: 3

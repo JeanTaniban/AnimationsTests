@@ -16,3 +16,6 @@ Le dépôt reste privé tant que son propriétaire ne décide pas explicitement 
 
 ## Historique conservé
 Le README initial est archivé dans docs/legacy/README-initial.md. Les deux workflows historiques d'analyse restent inchangés. Ils ne constituent pas une chaîne de rendu vidéo complète.
+
+## Direction artistique — univers des asticots
+[ANIMATION_BIBLE.md](ANIMATION_BIBLE.md) est la référence artistique et technique pour les missions de cet univers, dont Test. Le CDC global reste générique pour les autres projets Sync. En cas de mission explicitement différente, ses contraintes propres priment ; les données Sync originales restent intactes.
