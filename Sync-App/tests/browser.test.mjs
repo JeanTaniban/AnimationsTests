@@ -37,11 +37,11 @@ async function device(name){
  return {ctx,page,answers};
 }
 async function click(d,id,answers=[]){d.answers.push(...answers);await d.page.locator("#"+id).click();}
-async function settled(d){await d.page.waitForFunction(()=>document.querySelector("#status").textContent==="Synchronisé");}
+async function settled(d){await d.page.waitForFunction(()=>document.querySelector("#status").textContent==="Synchronisé"&&!document.querySelector("#projects").disabled&&![...document.querySelector("#projects").options].some(o=>o.textContent.endsWith(" •")));}
 async function synced(d,predicate){for(let i=0;i<8;i++){if(predicate()){await settled(d);return;}await click(d,"sync");await d.page.waitForTimeout(300);}assert.ok(predicate(),JSON.stringify(manifest()));await settled(d);}
 try{
  const a=await device("Alice"),b=await device("Bob");
- await click(a,"create");await a.page.locator("#field-name").fill("Test partagé");await a.page.locator("#editorSubmit").click();await a.page.waitForFunction(()=>document.querySelector("#projects").selectedOptions[0]?.textContent.startsWith("Test partagé"));await settled(a);assert.equal(manifest().name,"Test partagé");
+ await click(a,"create");await a.page.locator("#field-name").fill("Test partagé");await a.page.locator("#editorSubmit").click();await a.page.waitForFunction(()=>document.querySelector("#projects").selectedOptions[0]?.textContent.startsWith("Test partagé"));await synced(a,()=>[...files.keys()].some(k=>k.endsWith("/project.json")));assert.equal(manifest().name,"Test partagé");
  await click(b,"sync");await b.page.waitForFunction(()=>[...document.querySelector("#projects").options].some(o=>o.textContent==="Test partagé"));
  const id=manifest().id;await b.page.locator("#projects").selectOption(id);
  const textTrack=manifest().tracks.find(t=>t.type==="text_note").id;
