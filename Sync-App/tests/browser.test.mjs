@@ -29,7 +29,7 @@ const browser=await chromium.launch({headless:true,args:["--use-fake-device-for-
 const failures=[];
 async function device(name){
  const ctx=await browser.newContext({permissions:["microphone"],serviceWorkers:"block",viewport:{width:412,height:830},isMobile:true,hasTouch:true});
- await ctx.route("https://api.github.com/**",r=>mock(r,name));
+ await ctx.addInitScript(()=>{window.__audioStarts=0;const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){window.__audioStarts++;return start.apply(this,args);};});await ctx.route("https://api.github.com/**",r=>mock(r,name));
  const page=await ctx.newPage();page.on("pageerror",e=>failures.push(e.message));const answers=[];
  page.on("dialog",async d=>{if(!answers.length){failures.push("Unexpected dialog: "+d.message());await d.dismiss();return;}const a=answers.shift();if(a===null)await d.dismiss();else await d.accept(a);});
  await page.goto(origin);await page.locator("#config").waitFor({state:"visible"});await page.locator("#name").fill(name);await page.locator("#token").fill("fake-test-token");await page.locator("#remember").check();await page.locator("#configForm button[type=submit]").click();
@@ -61,6 +61,6 @@ try{
  await settled(b);assert.equal(manifest().clips.filter(c=>c.audioPath).length,1);const c=manifest().clips.find(c=>c.audioPath);assert.ok(files.has("Sync-Data/projects/"+id+"/"+c.audioPath));
  await click(b,"rewind");await click(b,"play");await b.page.waitForFunction(()=>!document.querySelector("#stop").disabled);await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>0);await click(b,"stop");
  console.log("PASS microphone capture, growing clip, remote audio persistence and playback");
- await click(b,"rewind");await b.page.locator("#monitor").check();await click(b,"record");await b.page.locator("[data-live]").waitFor();await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>1.8);await click(b,"record");await synced(b,()=>manifest().clips.filter(c=>c.audioPath).length===2);assert.ok(manifest().clips.filter(c=>c.audioPath).some(c=>c.duration>1.5));console.log("PASS recording with simultaneous playback, continued after existing audio ends");
+ await click(b,"rewind");await b.page.locator("#monitor").check();const started=await b.page.evaluate(()=>window.__audioStarts);await click(b,"record");await b.page.locator("[data-live]").waitFor();await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>1.8);assert.ok(await b.page.evaluate(()=>window.__audioStarts)>started,"Overdub must actually start an audio source");assert.ok(await b.page.locator("#record").isEnabled());await click(b,"record");await synced(b,()=>manifest().clips.filter(c=>c.audioPath).length===2);assert.ok(manifest().clips.filter(c=>c.audioPath).some(c=>c.duration>1.5));console.log("PASS recording with simultaneous playback, continued after existing audio ends");
  assert.deepEqual(failures,[]);await a.ctx.close();await b.ctx.close();console.log("All browser tests passed");
 }finally{await browser.close();await new Promise(r=>server.close(r));}
