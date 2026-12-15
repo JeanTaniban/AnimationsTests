@@ -1,0 +1,23 @@
+name: Test — transfert source pour rendu local
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/test-animation-source.yml'
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 9a2ea0437c87cb6fab32858b3891b8bae409e9cc
+      - name: Verify source
+        run: echo "98aa08120922e9a1bd8d5e30a48263d62fd52aff3999f1913481b6c0eca9c105  Sync-Data/projects/0964647a-7fc3-4ea3-aae0-836a26c68655/audio/6d38d7c3-4d81-481f-948a-38567cc05ff1.webm" | sha256sum -c -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-animation-source
+          path: Sync-Data/projects/0964647a-7fc3-4ea3-aae0-836a26c68655/audio/6d38d7c3-4d81-481f-948a-38567cc05ff1.webm
+          retention-days: 1
