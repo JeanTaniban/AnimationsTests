@@ -11,7 +11,7 @@
       "order": 0,
       "volume": 1,
       "muted": false,
-      "solo": false
+      "solo": true
     },
     {
       "id": "1166cf99-f945-42f0-bbcc-e0af64992d71",
@@ -20,7 +20,7 @@
       "order": 1,
       "volume": 1,
       "muted": false,
-      "solo": false
+      "solo": true
     },
     {
       "id": "a6a4cf07-b869-4bbc-8499-5ccdcbc5e9be",
