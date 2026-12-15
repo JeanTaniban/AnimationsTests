@@ -11,7 +11,7 @@
       "order": 0,
       "volume": 1,
       "muted": false,
-      "solo": true
+      "solo": false
     },
     {
       "id": "1166cf99-f945-42f0-bbcc-e0af64992d71",
@@ -20,7 +20,7 @@
       "order": 1,
       "volume": 1,
       "muted": false,
-      "solo": true
+      "solo": false
     },
     {
       "id": "a6a4cf07-b869-4bbc-8499-5ccdcbc5e9be",
@@ -36,6 +36,15 @@
       "name": "Commentaire écrit",
       "type": "text_note",
       "order": 3,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "5044c5c2-b1ff-4b2c-8eee-9300b1e66ff8",
+      "type": "dialogue",
+      "name": "Test",
+      "order": 4,
       "volume": 1,
       "muted": false,
       "solo": false
