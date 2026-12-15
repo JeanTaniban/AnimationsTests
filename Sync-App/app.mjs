@@ -3,7 +3,7 @@ import {C} from "./core.mjs";
 "use strict";
 const $=id=>document.getElementById(id),copy=x=>structuredClone(x),uid=()=>crypto.randomUUID(),root="Sync-Data/projects",repo="JeanTaniban/AnimationsTests",branch="main",api="https://api.github.com/repos/"+repo;
 const labels={dialogue:"Dialogue",voiceover:"Voix off",vocal_note:"Commentaire vocal",text_note:"Commentaire écrit"};
-let config={name:"",color:"#3885e8",id:uid(),token:"",remember:false},records={},selected="",trackId="",position=0,zoom=45,db,busy=false,polling=false,recording=null,playing=null,timer,etag="",status="Local",persistChain=Promise.resolve(),monitorEnabled=false,lastPan=0,suppressClickUntil=0,gesture=null;
+let config={name:"",color:"#3885e8",id:uid(),token:"",remember:false},records={},selected="",trackId="",position=0,zoom=45,db,busy=false,polling=false,recording=null,playing=null,timer,etag="",status="Local",persistChain=Promise.resolve(),monitorEnabled=false,lastPan=0,suppressClickUntil=0,gesture=null,syncAgain=false,folderShas=new Map();
 function msg(s=""){ $("message").textContent=s;}
 function setStatus(s){status=s;$("status").textContent=s;}
 function project(){return records[selected]?.local;}
@@ -15,11 +15,11 @@ function get(store,key){return req(db.transaction(store).objectStore(store).get(
 function put(store,key,value){return new Promise((ok,no)=>{const t=db.transaction(store,"readwrite");t.objectStore(store).put(value,key);t.oncomplete=ok;t.onerror=()=>no(t.error);t.onabort=()=>no(t.error||Error("Sauvegarde interrompue"));});}
 function persist(){const state=copy({records,selected});persistChain=persistChain.catch(()=>{}).then(()=>put("meta","state",state));return persistChain;}
 function saveConfig(){const local={...config,token:config.remember?config.token:""};localStorage.setItem("sync-profile",JSON.stringify(local));}
-function schedule(){if(config.token&&navigator.onLine)setStatus("Modifications en attente");clearTimeout(timer);timer=setTimeout(()=>sync(),2000);}
+function schedule(){if(!polling&&config.token&&navigator.onLine)setStatus("Modifications en attente");clearTimeout(timer);timer=setTimeout(()=>sync(),2000);}
 function idle(){return !busy&&!recording&&!playing&&!$("config").open&&!$("editor").open;}
 async function task(fn){if(!idle())return;busy=true;renderControls();try{await fn();}catch(e){msg(e.message||String(e));}finally{busy=false;render();}}
 async function edit(fn){if(!project())throw Error("Créez un projet.");const old=copy(records[selected]);try{const draft=copy(old.local);fn(draft);C.validate(draft);records[selected].local=draft;records[selected].dirty=true;await persist();}catch(e){records[selected]=old;throw e;}schedule();}
-function makeProject(name){const id=uid();return {schemaVersion:1,id,name,archived:false,tracks:Object.keys(labels).map((type,order)=>({id:uid(),name:labels[type],type,order,volume:1,muted:false,solo:false})),clips:[]};}
+function makeProject(name){const id=uid();return {schemaVersion:1,id,name,archived:false,tracks:[["dialogue","Dialogue 1"],["dialogue","Dialogue 2"],...Object.entries(labels).filter(([type])=>type!=="dialogue")].map(([type,name],order)=>({id:uid(),name,type,order,volume:1,muted:false,solo:false})),clips:[]};}
 function choose(id){selected=id;trackId="";position=0;render();$("timeline").scrollLeft=0;$("timeline").scrollTop=0;refreshNavigation();}
 function track(){return project()?.tracks.find(t=>t.id===trackId);}
 function needTrack(text){const t=track();if(!t||((t.type==="text_note")!==text))throw Error(text?"Choisissez une piste de commentaires écrits.":"Choisissez une piste audio.");return t;}
@@ -46,7 +46,7 @@ async function confirmAction(title,description,submit="Confirmer"){return !!(awa
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
 function button(txt,fn){const b=el("button",txt);b.onclick=e=>{e.stopPropagation();task(fn);};return b;}
 function options(node,items,value){node.replaceChildren(...items.map(([v,n])=>{const o=el("option",n);o.value=v;return o;}));node.value=value;}
-function renderControls(){const p=project(),lock=busy||!!playing||!!recording,has=!!p;for(const id of ["projects","create","rename","archive","sync","play","record","import","note","addTrack","export","tracks","settings"])$(id).disabled=lock||(!has&&["rename","archive","play","record","import","note","addTrack","export","tracks"].includes(id));$("record").disabled=busy||(!recording&&!!playing)||!has;$("record").textContent=recording?"■ Terminer":"● Micro";$("record").classList.toggle("recording",!!recording);$("stop").disabled=!playing||!!recording;$("monitor").disabled=lock;$("monitor").checked=monitorEnabled;$("rewind").disabled=lock||!has;$("resolve").hidden=!records[selected]?.conflict;$("resolve").disabled=lock;$("position").disabled=lock;$("zoom").disabled=lock;}
+function renderControls(){const p=project(),lock=busy||!!playing||!!recording,has=!!p;for(const id of ["projects","create","rename","archive","sync","play","record","import","note","addTrack","export","tracks","settings"])$(id).disabled=lock||(!has&&["rename","archive","play","record","import","note","addTrack","export","tracks"].includes(id));$("record").disabled=busy||(!recording&&!!playing)||!has;$("record").textContent=recording?"■ Terminer":"● Micro";$("record").classList.toggle("recording",!!recording);$("stop").disabled=!playing||!!recording;$("monitor").disabled=lock;$("monitor").checked=monitorEnabled;$("rewind").disabled=lock||!has;$("resolve").hidden=!records[selected]?.conflict;$("resolve").disabled=lock||polling;$("position").disabled=lock;$("zoom").disabled=lock;}
 function headWidth(){return $("timeline").querySelector(".trackhead")?.offsetWidth||110;}
 function setPosition(n){position=Math.min(86400,Math.max(0,Number(n)||0));$("position").value=position.toFixed(2);const cur=$("timeline").querySelector(".cursor");if(cur)cur.style.left=headWidth()+position*zoom+"px";}
 function refreshNavigation(){
@@ -114,6 +114,7 @@ async function modifyClip(c){
 }
 function path(p,suffix){return root+"/"+p.id+"/"+suffix;}
 function enc(s){return b64(new TextEncoder().encode(s));}
+function blob64(blob){return new Promise((ok,no)=>{const reader=new FileReader();reader.onload=()=>ok(String(reader.result).split(",")[1]);reader.onerror=()=>no(reader.error);reader.readAsDataURL(blob);});}
 function b64(arr){let s="";for(let i=0;i<arr.length;i+=0x6000)s+=String.fromCharCode(...arr.subarray(i,i+0x6000));return btoa(s);}
 function dec(s){return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),x=>x.charCodeAt(0)));}
 async function gh(endpoint,{method="GET",body,accept="application/vnd.github+json",tag="",allow404=false}={}){if(!config.token)throw Error("Token GitHub absent");const h={Accept:accept,Authorization:"Bearer "+config.token,"X-GitHub-Api-Version":"2022-11-28"};if(body)h["Content-Type"]="application/json";if(tag)h["If-None-Match"]=tag;const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);let r;try{r=await fetch(api+endpoint,{method,headers:h,body:body?JSON.stringify(body):undefined,cache:"no-store",signal:controller.signal});}catch(e){if(e.name==="AbortError")throw Error("GitHub : délai de connexion dépassé");throw e;}finally{clearTimeout(timeout);}if(r.status===304||(allow404&&r.status===404))return r;if(!r.ok){const e=Error("GitHub : HTTP "+r.status+(r.status===401?" — token invalide":r.status===403?" — accès ou quota":""));e.code=r.status;throw e;}return r;}
@@ -122,50 +123,92 @@ async function readFile(p,allow404=false){const r=await gh(contents(p)+"?ref="+b
 async function manifest(id){const m=await readFile(root+"/"+id+"/project.json",true);if(!m)return null;const p=C.validate(JSON.parse(dec(m.content)));if(p.id!==id)throw Error("Identifiant de projet distant incohérent");return {p,sha:m.sha};}
 async function writeFile(p,content,sha){const r=await gh(contents(p),{method:"PUT",body:{message:"Sync : "+p,content,branch,...(sha?{sha}:{})}});return (await r.json()).content.sha;}
 async function audioBlob(p,c){let b=await get("audio",p.id+"/"+c.audioPath);if(!b){const r=await gh(contents(path(p,c.audioPath))+"?ref="+branch,{accept:"application/vnd.github.raw+json"});b=await r.blob();await put("audio",p.id+"/"+c.audioPath,b);}return b;}
-async function uploadAudio(p,remote){const known=new Set((remote?.clips||[]).filter(c=>c.audioPath).map(c=>c.audioPath));for(const c of p.clips){if(!c.audioPath||known.has(c.audioPath))continue;const local=await get("audio",p.id+"/"+c.audioPath);const existing=await readFile(path(p,c.audioPath),true);if(existing){if(local){const distant=await (await gh(contents(path(p,c.audioPath))+"?ref="+branch,{accept:"application/vnd.github.raw+json"})).arrayBuffer();const [a,b]=await Promise.all([crypto.subtle.digest("SHA-256",await local.arrayBuffer()),crypto.subtle.digest("SHA-256",distant)]);if(b64(new Uint8Array(a))!==b64(new Uint8Array(b)))throw Error("Conflit : audio différent pour "+c.id);}continue;}if(!local)throw Error("Audio local introuvable : "+c.id);if(local.size>10*1024*1024)throw Error("Audio supérieur à 10 Mio");await writeFile(path(p,c.audioPath),b64(new Uint8Array(await local.arrayBuffer())));}}
-async function sync(force=false){
-if(!idle()||polling)return;if(!config.token){setStatus("Local · token absent");return;}if(!navigator.onLine){setStatus("Hors connexion");return;}
-polling=true;let locked=false;
-try{
- await persistChain;
- const ref=await gh("/git/ref/heads/"+branch,{tag:force?"":etag});
- if(!idle())return;
- const changed=ref.status!==304,newTag=ref.headers.get("ETag")||etag;
- if(!changed&&!force&&!Object.values(records).some(r=>r.dirty)){setStatus(Object.values(records).some(r=>r.conflict)?"Conflit · brouillon conservé":"Synchronisé");return;}
- busy=true;locked=true;renderControls();setStatus("Synchronisation…");
- const issues=[];
- if(changed||force){
-  const dir=await gh(contents(root)+"?ref="+branch,{allow404:true});
-  const list=dir.status===404?[]:await dir.json();
-  if(!Array.isArray(list))throw Error("Liste des projets invalide");
-  for(const d of list.filter(x=>x.type==="dir"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x.name))){
-   try{
-    const r=await manifest(d.name);if(!r)continue;const old=records[d.name];
-    if(!old)records[d.name]={local:r.p,base:copy(r.p),sha:r.sha,dirty:false};
-    else if(!old.dirty&&old.sha!==r.sha){old.local=r.p;old.base=copy(r.p);old.sha=r.sha;delete old.conflict;delete old.remote;}
-    else if(old.dirty&&old.sha!==r.sha){try{old.local=C.merge(old.base,old.local,r.p);old.base=copy(r.p);old.sha=r.sha;delete old.conflict;delete old.remote;}catch(e){old.conflict=e.message;old.remote=r;}}
-   }catch(e){issues.push(d.name+": "+e.message);}
+async function uploadAudio(p,remote){const known=new Set((remote?.clips||[]).filter(c=>c.audioPath).map(c=>c.audioPath));for(const c of p.clips){if(!c.audioPath||known.has(c.audioPath))continue;const local=await get("audio",p.id+"/"+c.audioPath);const existing=await readFile(path(p,c.audioPath),true);if(existing){if(local){const distant=await (await gh(contents(path(p,c.audioPath))+"?ref="+branch,{accept:"application/vnd.github.raw+json"})).arrayBuffer();const [a,b]=await Promise.all([crypto.subtle.digest("SHA-256",await local.arrayBuffer()),crypto.subtle.digest("SHA-256",distant)]);if(b64(new Uint8Array(a))!==b64(new Uint8Array(b)))throw Error("Conflit : audio différent pour "+c.id);}continue;}if(!local)throw Error("Audio local introuvable : "+c.id);if(local.size>10*1024*1024)throw Error("Audio supérieur à 10 Mio");await writeFile(path(p,c.audioPath),await blob64(local));}}
+function refreshProjectList(){
+ const items=Object.values(records).filter(r=>!r.local.archived||r.local.id===selected||r.conflict).sort((a,b)=>a.local.name.localeCompare(b.local.name));
+ const entries=[["","Choisir un projet"],...items.map(r=>[r.local.id,r.local.name+(r.local.archived?" (archivé)":"")+(r.conflict?" ⚠":r.dirty?" •":"")])];
+ const node=$("projects");if(!C.eq([...node.options].map(o=>[o.value,o.textContent]),entries))options(node,entries,selected);
+}
+async function waitToIntegrate(){
+ // Do not touch the live model during editing, playback, recording or a gesture.
+ while(!idle()||gesture||performance.now()-lastPan<350)await new Promise(r=>setTimeout(r,100));
+}
+function integrate(results){
+ const before=project();let changed=false;
+ for(const {id,remote,base,missing} of results){
+  const live=records[id];
+  if(missing){if(live?.sha){live.conflict="Conflit : projet distant disparu";live.remote=null;}continue;}
+  if(!remote)continue;
+  if(!live){records[id]={local:copy(remote.p),base:copy(remote.p),sha:remote.sha,dirty:false};continue;}
+  if(!base&&live.sha===remote.sha)continue;
+  const ancestor=base||live.base;
+  try{
+   const next=live.dirty||base?C.merge(ancestor,live.local,remote.p):remote.p;
+   if(!C.eq(next,live.local)){live.local=copy(next);if(id===selected)changed=true;}
+   live.base=copy(remote.p);live.sha=remote.sha;live.dirty=!C.eq(live.local,remote.p);delete live.conflict;delete live.remote;
+  }catch(e){
+   // A successful upload is the new remote baseline; preserve later local edits.
+   if(base){live.base=copy(base);live.sha=remote.sha;}
+   live.conflict=e.message;live.remote=copy(remote);live.dirty=true;
   }
  }
- for(const r of Object.values(records)){
-  if(!r.dirty||r.conflict)continue;
+ if(changed||before!==project())render();else{refreshProjectList();renderControls();}
+}
+async function sync(force=false){
+ if(polling){if(force)syncAgain=true;return;}
+ if(!idle())return;
+ if(!config.token){setStatus("Local · token absent");return;}if(!navigator.onLine){setStatus("Hors connexion");return;}
+ polling=true;renderControls();const token=config.token,snapshot=copy(records),results=new Map(),issues=[],nextFolders=new Map(folderShas);let newTag=etag;
+ try{
+  await persistChain;
+  const ref=await gh("/git/ref/heads/"+branch,{tag:force?"":etag});
+  const changed=ref.status!==304;newTag=ref.headers.get("ETag")||etag;
+  if(!changed&&!force&&!Object.values(snapshot).some(r=>r.dirty&&!r.conflict))return;
+  setStatus("Synchronisation…");
+  const remotes=new Map();
+  if(changed||force){
+   const dir=await gh(contents(root)+"?ref="+branch,{allow404:true}),list=dir.status===404?[]:await dir.json();
+   if(!Array.isArray(list))throw Error("Liste des projets invalide");
+   const ids=new Set();
+   for(const d of list.filter(x=>x.type==="dir"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x.name))){
+    ids.add(d.name);
+    if(!force&&d.sha&&folderShas.get(d.name)===d.sha&&snapshot[d.name]&&!snapshot[d.name].dirty)continue;
+    try{const r=await manifest(d.name);remotes.set(d.name,r);if(r){results.set(d.name,{id:d.name,remote:r});if(d.sha)nextFolders.set(d.name,d.sha);}else if(snapshot[d.name]?.sha)results.set(d.name,{id:d.name,missing:true});}catch(e){issues.push(d.name+": "+e.message);nextFolders.delete(d.name);}
+   }
+   for(const [id,r] of Object.entries(snapshot))if(r.sha&&!ids.has(id)){results.set(id,{id,missing:true});remotes.set(id,null);nextFolders.delete(id);}
+  }
+  for(const [id,r] of Object.entries(snapshot)){
+   if(!r.dirty||r.conflict)continue;
+   try{
+    if(config.token!==token)throw Error("Configuration modifiée");
+    const remote=remotes.has(id)?remotes.get(id):await manifest(id);
+    if(remote)results.set(id,{id,remote});
+    if(!remote&&r.sha){results.set(id,{id,missing:true});continue;}
+    let draft;
+    try{draft=remote&&remote.sha!==r.sha?C.merge(r.base,r.local,remote.p):r.local;}catch(e){continue;}
+    if(remote&&C.eq(draft,remote.p))continue;
+    await uploadAudio(draft,remote?.p);
+    const sha=await writeFile(path(draft,"project.json"),enc(JSON.stringify(draft,null,2)+"\n"),remote?.sha||r.sha);
+    // Rebase edits made while this immutable snapshot was being sent.
+    results.set(id,{id,remote:{p:copy(draft),sha},base:copy(r.local)});nextFolders.delete(id);
+   }catch(e){issues.push(r.local.name+": "+e.message);nextFolders.delete(id);}
+  }
+ }catch(e){issues.push(e.message);}
+ finally{
   try{
-   const remote=await manifest(r.local.id);
-   try{if(remote&&remote.sha!==r.sha){r.local=C.merge(r.base,r.local,remote.p);r.base=copy(remote.p);r.sha=remote.sha;}else if(!remote&&r.sha)throw Error("Conflit : projet distant disparu");}catch(e){r.conflict=e.message;r.remote=remote;await persist();continue;}
-   await uploadAudio(r.local,remote?.p);
-   const sha=await writeFile(path(r.local,"project.json"),enc(JSON.stringify(r.local,null,2)+"\n"),r.sha);
-   r.base=copy(r.local);r.sha=sha;r.dirty=false;delete r.remote;await persist();
-  }catch(e){issues.push(r.local.name+": "+e.message);}
+   if(results.size){await waitToIntegrate();if(config.token===token){integrate([...results.values()]);await persist();}}
+   if(config.token===token){etag=issues.length?"":newTag;folderShas=issues.length?new Map():nextFolders;}
+   else{etag="";folderShas.clear();syncAgain=true;}
+  }catch(e){issues.push(e.message);etag="";folderShas.clear();}
+  polling=false;renderControls();
+  const conflicts=Object.values(records).filter(r=>r.conflict),dirty=Object.values(records).some(r=>r.dirty&&!r.conflict);
+  setStatus(!navigator.onLine?"Hors connexion":conflicts.length?"Conflit · brouillon conservé":issues.length?"Erreur · réessai":dirty?"Modifications en attente":config.token?"Synchronisé":"Local · token absent");
+  if(conflicts.length||issues.length)msg([...conflicts.map(r=>r.local.name+" — "+r.conflict),...issues].join("\n"));
+  if(syncAgain||(!issues.length&&dirty)){const forceNext=syncAgain;syncAgain=false;clearTimeout(timer);timer=setTimeout(()=>sync(forceNext),2000);}
  }
- await persist();etag=issues.length?"":newTag;
- const conflicts=Object.values(records).filter(r=>r.conflict);
- setStatus(conflicts.length?"Conflit · brouillon conservé":issues.length?"Erreur · réessai":Object.values(records).some(r=>r.dirty)?"En attente":"Synchronisé");
- if(conflicts.length||issues.length)msg([...conflicts.map(r=>r.local.name+" — "+r.conflict),...issues].join("\n"));
- else msg("");
-}catch(e){setStatus(navigator.onLine?"Erreur de synchronisation":"Hors connexion");msg(e.message);if(locked)try{await persist();}catch(_){}}
-finally{polling=false;if(locked){busy=false;render();}}
 }
 async function resolveConflict(){
+ if(polling)return;
  const r=records[selected];if(!r?.conflict)return;
  const response=await ask("Résoudre le conflit",[{key:"choice",label:"Choisir une résolution",kind:"select",value:"1",options:[["1","Mes modifications"],["2","Modifications distantes"],["3","Copie indépendante"]]}],{description:"Les ajouts indépendants sont conservés. Une sauvegarde du brouillon sera créée.",submit:"Résoudre"});const choice=response?.choice;
  if(!["1","2","3"].includes(choice))return;
@@ -247,7 +290,7 @@ function download(name,data){const a=el("a");const url=URL.createObjectURL(data 
 async function init(){
 if(navigator.locks){let ready;const acquired=new Promise(resolve=>ready=resolve);navigator.locks.request("sync-animations-v1",{ifAvailable:true},async lock=>{ready(!!lock);if(lock)await new Promise(()=>{});}).catch(()=>ready(true));if(!await acquired){document.querySelectorAll("button,input,select").forEach(e=>e.disabled=true);setStatus("Autre onglet actif");msg("Fermez l’autre onglet Sync puis rechargez cette page.");return;}}
 db=await openDB();try{const c=JSON.parse(localStorage.getItem("sync-profile")||"null");if(c)config={...config,...c};monitorEnabled=localStorage.getItem("sync-monitor")==="true";}catch(_){}const state=await get("meta","state");if(state){records=state.records||{};selected=state.selected||"";}if(!records[selected])selected=Object.keys(records).find(k=>!records[k].local.archived)||"";
-$("settings").onclick=()=>{$("name").value=config.name;$("color").value=config.color;$("token").value=config.token;$("remember").checked=config.remember;$("config").showModal();};$("closeConfig").onclick=()=>$("config").close();$("configForm").onsubmit=e=>{e.preventDefault();config={...config,name:$("name").value.trim(),color:$("color").value,token:$("token").value.trim(),remember:$("remember").checked};saveConfig();etag="";$("config").close();sync(true);};
+$("settings").onclick=()=>{$("name").value=config.name;$("color").value=config.color;$("token").value=config.token;$("remember").checked=config.remember;$("config").showModal();};$("closeConfig").onclick=()=>$("config").close();$("configForm").onsubmit=e=>{e.preventDefault();config={...config,name:$("name").value.trim(),color:$("color").value,token:$("token").value.trim(),remember:$("remember").checked};saveConfig();etag="";folderShas.clear();$("config").close();sync(true);};
 $("projects").onchange=()=>task(async()=>{choose($("projects").value);await persist();});
 $("create").onclick=()=>task(async()=>{const v=await ask("Nouveau projet",[{key:"name",label:"Nom du projet",value:""}],{submit:"Créer"});if(!v?.name.trim())return;const p=makeProject(v.name.trim());records[p.id]={local:p,base:null,sha:null,dirty:true};choose(p.id);await persist();schedule();});
 $("rename").onclick=()=>task(async()=>{const v=await ask("Renommer le projet",[{key:"name",label:"Nom du projet",value:project().name}]);if(v?.name.trim())await edit(p=>p.name=v.name.trim());});

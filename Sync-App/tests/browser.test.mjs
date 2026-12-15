@@ -7,7 +7,7 @@ const dir=resolve("Sync-App"),types={".html":"text/html",".mjs":"text/javascript
 const server=createServer(async(req,res)=>{try{const p=new URL(req.url,"http://localhost").pathname;const f=resolve(dir,"."+ (p==="/" ? "/index.html":p));if(!f.startsWith(dir+"/"))throw Error("path");res.writeHead(200,{"Content-Type":types[extname(f)]||"application/octet-stream"});res.end(await readFile(f));}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port;
-const files=new Map();let sequence=0;const offline=new Set();
+const files=new Map();let sequence=0;const offline=new Set();let gate=null;
 const prefix="/repos/JeanTaniban/AnimationsTests";
 function manifest(){const all=[...files.entries()].filter(([k])=>k.endsWith("/project.json"));assert.equal(all.length,1);return JSON.parse(Buffer.from(all[0][1].content,"base64").toString("utf8"));}
 async function mock(route,deviceName){
@@ -16,6 +16,7 @@ async function mock(route,deviceName){
  const send=(status,value,raw=false)=>route.fulfill({status,headers,contentType:raw?"application/octet-stream":"application/json",body:value===undefined?undefined:raw?value:JSON.stringify(value)});
  if(req.method()==="OPTIONS")return send(204);
  if(offline.has(deviceName))return route.abort("internetdisconnected");
+ if(gate&&gate.name===deviceName&&gate.method===req.method()&&p.includes(gate.path)){const g=gate;gate=null;g.enter();await g.release;}
  if(p==="/git/ref/heads/main")return req.headers()["if-none-match"]===headers.etag?send(304):send(200,{object:{sha:String(sequence)}});
  if(!p.startsWith("/contents/"))return send(404,{});
  const path=p.slice(10);
@@ -41,7 +42,7 @@ async function settled(d){await d.page.waitForFunction(()=>document.querySelecto
 async function synced(d,predicate){for(let i=0;i<8;i++){if(predicate()){await settled(d);return;}await click(d,"sync");await d.page.waitForTimeout(300);}assert.ok(predicate(),JSON.stringify(manifest()));await settled(d);}
 try{
  const a=await device("Alice"),b=await device("Bob");
- await click(a,"create");await a.page.locator("#field-name").fill("Test partagé");await a.page.locator("#editorSubmit").click();await a.page.waitForFunction(()=>document.querySelector("#projects").selectedOptions[0]?.textContent.startsWith("Test partagé"));await synced(a,()=>[...files.keys()].some(k=>k.endsWith("/project.json")));assert.equal(manifest().name,"Test partagé");
+ await click(a,"create");await a.page.locator("#field-name").fill("Test partagé");await a.page.locator("#editorSubmit").click();await a.page.waitForFunction(()=>document.querySelector("#projects").selectedOptions[0]?.textContent.startsWith("Test partagé"));await synced(a,()=>[...files.keys()].some(k=>k.endsWith("/project.json")));assert.equal(manifest().name,"Test partagé");assert.deepEqual(manifest().tracks.filter(t=>t.type==="dialogue").map(t=>t.name),["Dialogue 1","Dialogue 2"]);assert.equal(manifest().tracks.length,5);console.log("PASS new project has two dialogue tracks");
  await click(b,"sync");await b.page.waitForFunction(()=>[...document.querySelector("#projects").options].some(o=>o.textContent==="Test partagé"));
  const id=manifest().id;await b.page.locator("#projects").selectOption(id);
  const textTrack=manifest().tracks.find(t=>t.type==="text_note").id;
@@ -71,5 +72,16 @@ try{
  await click(b,"rewind");await click(b,"play");await b.page.waitForFunction(()=>!document.querySelector("#stop").disabled);await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>0);await click(b,"stop");
  console.log("PASS microphone capture, growing clip, remote audio persistence and playback");
  await click(b,"rewind");await b.page.locator("#monitor").check();const started=await b.page.evaluate(()=>window.__audioStarts);await click(b,"record");await b.page.locator("[data-live]").waitFor();await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>1.8);assert.ok(await b.page.evaluate(()=>window.__audioStarts)>started,"Overdub must actually start an audio source");assert.ok(await b.page.locator("#record").isEnabled());await click(b,"record");await synced(b,()=>manifest().clips.filter(c=>c.audioPath).length===2);assert.ok(manifest().clips.filter(c=>c.audioPath).some(c=>c.duration>1.5));console.log("PASS recording with simultaneous playback, continued after existing audio ends");
+ // Hold a real asynchronous GET and PUT open while the UI remains usable.
+ function hold(method,path){let enter,release;const entered=new Promise(r=>enter=r),released=new Promise(r=>release=r);gate={name:"Bob",method,path,enter,release:released};return {entered,release};}
+ async function newNote(text){await b.page.locator("#tracks").selectOption(textTrack);await click(b,"note");await b.page.locator("#field-text").fill(text);await b.page.locator("#editorSubmit").click();await b.page.locator(".clip").filter({hasText:text}).waitFor();}
+ const getGate=hold("GET","/git/ref/heads/main");await click(b,"sync");await getGate.entered;
+ await newNote("Pendant téléchargement");assert.ok(await b.page.locator("#play").isEnabled());getGate.release();
+ await synced(b,()=>manifest().clips.some(c=>c.text==="Pendant téléchargement"));console.log("PASS edit during slow GitHub read");
+ const putGate=hold("PUT","/project.json");await newNote("Instantané envoyé");await click(b,"sync");await putGate.entered;
+ await newNote("Pendant envoi");await b.page.locator("#tracks").selectOption(dialogue);await click(b,"record");await b.page.locator("[data-live]").waitFor();await b.page.waitForTimeout(800);
+ putGate.release();assert.ok(await b.page.locator("#record").isEnabled());await click(b,"record");
+ await synced(b,()=>manifest().clips.some(c=>c.text==="Pendant envoi")&&manifest().clips.some(c=>c.text==="Instantané envoyé")&&manifest().clips.filter(c=>c.audioPath).length===3);
+ console.log("PASS edit and record during slow upload without losing newer local changes");
  assert.deepEqual(failures,[]);await a.ctx.close();await b.ctx.close();console.log("All browser tests passed");
 }finally{await browser.close();await new Promise(r=>server.close(r));}
