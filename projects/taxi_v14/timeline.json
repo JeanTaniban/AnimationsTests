@@ -1,0 +1,464 @@
+{
+  "schema": 1,
+  "status": "preproduction_not_rendered",
+  "title": "Vous avez dit quelque chose ? — Taxi V14",
+  "audio": {
+    "filename": "VOUS AVEZ DIT QUELQUE CHOSE .mp3",
+    "sha256": "d6bd2f6b4a22bd54f1456f0b8c7744c30b1d4fb099970876861ae6ad0cdcaa2a",
+    "duration": 54.6481875,
+    "asr": "results/test01/asr.json",
+    "acoustic_phones": "results/test01/phonemes_acoustic.json",
+    "raw_subtitles": "results/test01/subtitles_raw.srt"
+  },
+  "render": {
+    "fps": 30,
+    "width": 1920,
+    "height": 1080,
+    "frames": 1640,
+    "environment": "local Python",
+    "audio_clock": "decoded original audio, t=frame_index/fps"
+  },
+  "cast": {
+    "A": {
+      "name": "Voss",
+      "role": "chauffeur",
+      "assignment": "dialogue inference, provisional"
+    },
+    "B": {
+      "name": "Pistache",
+      "role": "passager",
+      "assignment": "dialogue inference, provisional"
+    }
+  },
+  "shots": [
+    {
+      "id": 1,
+      "start": 0,
+      "end": 2.85,
+      "view": "street_wide",
+      "action": "Extérieur, taxi arrêté au bord du trottoir, Pistache arrive. Panoramique lent."
+    },
+    {
+      "id": 2,
+      "start": 2.85,
+      "end": 5.75,
+      "view": "door_two",
+      "action": "Plan moyen depuis la portière arrière. Salutation, confirmation de la course, installation."
+    },
+    {
+      "id": 3,
+      "start": 5.75,
+      "end": 10.05,
+      "view": "cabin_two",
+      "action": "Habitacle en trois-quarts depuis l'avant droit. Voss conduit, Pistache s'installe. Défilement par les vitres."
+    },
+    {
+      "id": 4,
+      "start": 10.05,
+      "end": 14.65,
+      "view": "mirror",
+      "action": "Rétroviseur, yeux de Voss. Première montée du doute ; mouvement discret des yeux, sans parole inventée."
+    },
+    {
+      "id": 5,
+      "start": 14.65,
+      "end": 17.35,
+      "view": "cabin_two",
+      "action": "Premier échange : le conducteur interroge le passager, retour de regard et dénégation. Garder les deux visages lisibles."
+    },
+    {
+      "id": 6,
+      "start": 17.35,
+      "end": 18.75,
+      "view": "driver",
+      "action": "Voss revient à la route, petit acquiescement sur « Ok »."
+    },
+    {
+      "id": 7,
+      "start": 18.75,
+      "end": 23.75,
+      "view": "passenger",
+      "action": "Pistache essaie de rester parfaitement immobile ; petits bruits et regards gênés."
+    },
+    {
+      "id": 8,
+      "start": 23.75,
+      "end": 27.45,
+      "view": "cabin_two",
+      "action": "Deuxième malentendu. Voss lève un sourcil ; Pistache répond avec paumes ouvertes. Pas de champ-contrechamp sur une syllabe."
+    },
+    {
+      "id": 9,
+      "start": 27.45,
+      "end": 29.2,
+      "view": "street_tracking",
+      "action": "Plan extérieur latéral du taxi qui roule. Raccord de vitesse et même direction."
+    },
+    {
+      "id": 10,
+      "start": 29.2,
+      "end": 33.18,
+      "view": "passenger",
+      "action": "Pistache se retient, avale sa salive puis rapproche brièvement la main de la gorge. Action comique proposée, non identifiée acoustiquement."
+    },
+    {
+      "id": 11,
+      "start": 33.18,
+      "end": 36.9,
+      "view": "cabin_two",
+      "action": "Climax du dialogue : conducteur soupçonneux, passager gêné, geste vers la gorge calé sur les mots. Les deux restent visibles."
+    },
+    {
+      "id": 12,
+      "start": 36.9,
+      "end": 40.8,
+      "view": "mirror",
+      "action": "Long silence embarrassé. Regard alterné route/rétroviseur ; Pistache figé dans le reflet."
+    },
+    {
+      "id": 13,
+      "start": 40.8,
+      "end": 44.35,
+      "view": "windshield",
+      "action": "La destination approche. Décélération progressive, décor et suspension cohérents."
+    },
+    {
+      "id": 14,
+      "start": 44.35,
+      "end": 45.85,
+      "view": "driver",
+      "action": "Voss annonce l'arrivée, l'air soulagé. Le taxi est immobilisé avant la réplique."
+    },
+    {
+      "id": 15,
+      "start": 45.85,
+      "end": 50.05,
+      "view": "door_two",
+      "action": "Pistache descend. Portière, poignée et main synchronisées ; Voss le suit des yeux."
+    },
+    {
+      "id": 16,
+      "start": 50.05,
+      "end": 54.6481875,
+      "view": "street_wide",
+      "action": "Chute visuelle : Voss seul dans le taxi reste excessivement à l'écoute. Pistache s'éloigne. Fin sur un regard, pas de réplique inventée."
+    }
+  ],
+  "cues": [
+    {
+      "segment": 0,
+      "start": 3.06,
+      "end": 3.62,
+      "text_raw": "Bonjour.",
+      "speaker_provisional": "A",
+      "emotion": "courtoisie prudente",
+      "acting": "Salutation; petite inclinaison de tête",
+      "needs_review": true,
+      "review_reason": "ASR « Bonjour » et détections CTC divergent; contrôler l'écoute.",
+      "phone_count": 8
+    },
+    {
+      "segment": 1,
+      "start": 4.14,
+      "end": 4.92,
+      "text_raw": "Pour Théo, c'est ça ?",
+      "speaker_provisional": "A",
+      "emotion": "professionnel",
+      "acting": "Regard vers le passager, légère demande de confirmation",
+      "needs_review": true,
+      "review_reason": "Nom propre Théo à contrôler.",
+      "phone_count": 10
+    },
+    {
+      "segment": 2,
+      "start": 4.92,
+      "end": 5.28,
+      "text_raw": "Oui c'est ça.",
+      "speaker_provisional": "B",
+      "emotion": "détendu",
+      "acting": "Signe de tête affirmatif, sourire discret",
+      "needs_review": false,
+      "review_reason": "",
+      "phone_count": 6
+    },
+    {
+      "segment": 3,
+      "start": 14.88,
+      "end": 16.1,
+      "text_raw": "Vous avez dit quelque chose ?",
+      "speaker_provisional": "A",
+      "emotion": "intrigué",
+      "acting": "Micro-arrêt du regard, sourcil relevé, retour route",
+      "needs_review": false,
+      "review_reason": "",
+      "phone_count": 16
+    },
+    {
+      "segment": 4,
+      "start": 16.1,
+      "end": 17,
+      "text_raw": "Non, pas du tout.",
+      "speaker_provisional": "B",
+      "emotion": "surpris",
+      "acting": "Dénégation de la tête, main ouverte, puis mains au repos",
+      "needs_review": false,
+      "review_reason": "",
+      "phone_count": 8
+    },
+    {
+      "segment": 5,
+      "start": 17.96,
+      "end": 18.24,
+      "text_raw": "Ok.",
+      "speaker_provisional": "A",
+      "emotion": "fausse assurance",
+      "acting": "Hochement bref; relâche les sourcils",
+      "needs_review": false,
+      "review_reason": "",
+      "phone_count": 3
+    },
+    {
+      "segment": 6,
+      "start": 24.04,
+      "end": 24.6,
+      "text_raw": "Quoi ?",
+      "speaker_provisional": "A",
+      "emotion": "surpris",
+      "acting": "Regard au miroir, tête légèrement redressée",
+      "needs_review": false,
+      "review_reason": "",
+      "phone_count": 3
+    },
+    {
+      "segment": 7,
+      "start": 24.6,
+      "end": 24.68,
+      "text_raw": "Non.",
+      "speaker_provisional": null,
+      "emotion": "incertain",
+      "acting": "Réaction seulement en attendant confirmation",
+      "needs_review": true,
+      "review_reason": "Durée 80 ms, confiance ASR 0,303, aucune détection CTC.",
+      "phone_count": 0
+    },
+    {
+      "segment": 8,
+      "start": 24.88,
+      "end": 26.32,
+      "text_raw": "Vous avez dit quelque chose cette fois-ci ?",
+      "speaker_provisional": "A",
+      "emotion": "méfiant",
+      "acting": "Sourcils asymétriques, insistance sur cette fois-ci",
+      "needs_review": false,
+      "review_reason": "",
+      "phone_count": 24
+    },
+    {
+      "segment": 9,
+      "start": 26.32,
+      "end": 27.06,
+      "text_raw": "Bah non, je n'ai rien dit.",
+      "speaker_provisional": "B",
+      "emotion": "perplexe",
+      "acting": "Haussement d'épaules puis dénégation",
+      "needs_review": false,
+      "review_reason": "",
+      "phone_count": 11
+    },
+    {
+      "segment": 10,
+      "start": 33.44,
+      "end": 34.68,
+      "text_raw": "Là, vous êtes clairement quand même parlé.",
+      "speaker_provisional": "A",
+      "emotion": "exaspération contenue",
+      "acting": "Regard appuyé au miroir, crispation du volant",
+      "needs_review": true,
+      "review_reason": "Phrase ASR grammaticalement suspecte, contrôler l'écoute.",
+      "phone_count": 26
+    },
+    {
+      "segment": 11,
+      "start": 34.84,
+      "end": 36.58,
+      "text_raw": "Ah non, je me suis juste raclé la gorge, désolé.",
+      "speaker_provisional": "B",
+      "emotion": "gêné",
+      "acting": "Main vers gorge sur « raclé la gorge », petit sourire d'excuse",
+      "needs_review": false,
+      "review_reason": "",
+      "phone_count": 30
+    },
+    {
+      "segment": 12,
+      "start": 44.63,
+      "end": 45.49,
+      "text_raw": "On est arrivés.",
+      "speaker_provisional": "A",
+      "emotion": "soulagement",
+      "acting": "Relâche les épaules, annonce la destination",
+      "needs_review": false,
+      "review_reason": "",
+      "phone_count": 9
+    }
+  ],
+  "nonverbal_candidates": [
+    {
+      "time": 6.68,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 8.48,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 9.43,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 11.82,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 19.38,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 20.72,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 23.08,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 29.38,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 31.78,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 39.68,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 41.53,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 43.82,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 46.72,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 47.58,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 48.28,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 49.68,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 50.48,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 51.18,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 52.03,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 53.32,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    },
+    {
+      "time": 54.08,
+      "kind": "unclassified_acoustic_peak",
+      "method": "local 50ms bandpass RMS 350-3500Hz vs running median",
+      "actor": null
+    }
+  ],
+  "constraints": {
+    "lip_sync": "CTC activations with coarticulation; word timing and local energy as supplementary tracks; do not treat CTC spikes as full phone intervals",
+    "speaker": "No voice identity asserted; unknown stays unknown",
+    "subtitles": "Raw track preserved, separate editorial display track to validate for legibility and accuracy",
+    "camera": "Stable screen direction, mirror reflections correctly flipped, avoid cuts inside a word; prefer two-shot for rapid exchanges",
+    "continuity": "Seat contact, hands remain attached to steering wheel or seat/door; road speed consistent across exterior/interior",
+    "sound": "Original unmodified sound; no new dialogue"
+  },
+  "review": [
+    "ASR segment 0, 1, 7, 10",
+    "Speaker attribution acoustically",
+    "Unclassified sound events",
+    "Mouth coarticulation and closures",
+    "Subtitle display reading duration",
+    "No rendered MP4 yet"
+  ],
+  "validation": {
+    "method": "deterministic structural checks on retrieved ASR and acoustic data; not a visual or listening test",
+    "tests": {
+      "source_name": true,
+      "duration": true,
+      "frame_count": true,
+      "shot_coverage": true,
+      "no_cut_inside_spoken_word": true,
+      "cues_count": true,
+      "cues_in_bounds": true,
+      "unknown_preserved": true,
+      "phoneme_count": true,
+      "peaks_outside_speech": true
+    }
+  }
+}
