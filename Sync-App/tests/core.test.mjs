@@ -7,5 +7,7 @@ const at={...t,type:"dialogue"},vt={...t,id:id(5),type:"vocal_note",solo:true},a
 test("remote resolution preserves independent local additions",()=>{const l={...a,clips:[{...clip(3),text:"local"},clip(4)]},r={...a,clips:[{...clip(3),text:"remote"}]},m=C.merge(a,l,r,"remote");return m.clips.length===2&&m.clips.find(x=>x.id===id(3)).text==="remote";});
 test("resolution cannot create orphan clips",()=>throws(()=>C.merge(p,{...p,tracks:[]},a,"local")));
 test("unknown preference rejected",()=>throws(()=>C.merge(p,a,b,"invalid")));
+test("overlapping clips remain independently accessible",()=>{const l=C.layout([clip(3),clip(4),{...clip(5),start:1}]);return l.levels===2&&l.rows[0].level!==l.rows[1].level&&l.rows[2].level===0;});
+test("minimum visual width avoids overlapping short clips",()=>C.layout([{...clip(3),duration:.1},{...clip(4),start:.2}],.5).levels===2);
 return out;};
 for(const name of tests(C))console.log("PASS",name);
