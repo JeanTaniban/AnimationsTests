@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "8af73e5c-5522-431b-8bee-02a4fcead10d",
   "name": "Test",
-  "archived": false,
+  "archived": true,
   "tracks": [
     {
       "id": "836665bf-8a2e-4681-8f03-3a6b7c9a80d6",
