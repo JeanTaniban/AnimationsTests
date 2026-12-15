@@ -37,7 +37,7 @@
       "type": "text_note",
       "order": 3,
       "volume": 1,
-      "muted": true,
+      "muted": false,
       "solo": false
     },
     {
@@ -50,18 +50,5 @@
       "solo": false
     }
   ],
-  "clips": [
-    {
-      "id": "bf2fea23-6cb2-4011-9507-16997754c4c9",
-      "trackId": "1bd37c36-57a7-4a03-97c7-26d9c57908d4",
-      "start": 0,
-      "duration": 3.78,
-      "offset": 0,
-      "authorId": "60a27814-0bdd-4522-9a17-30edbe19e916",
-      "authorName": "Matthis",
-      "color": "#ff0000",
-      "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/bf2fea23-6cb2-4011-9507-16997754c4c9.webm"
-    }
-  ]
+  "clips": []
 }
