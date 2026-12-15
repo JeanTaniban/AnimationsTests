@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "id": "8af73e5c-5522-431b-8bee-02a4fcead10d",
+  "name": "Test",
+  "archived": false,
+  "tracks": [
+    {
+      "id": "836665bf-8a2e-4681-8f03-3a6b7c9a80d6",
+      "name": "Dialogue 1",
+      "type": "dialogue",
+      "order": 0,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "166817a0-3244-49f8-a603-0e330c065a9d",
+      "name": "Dialogue 2",
+      "type": "dialogue",
+      "order": 1,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "d698fa64-b85c-47bf-b528-08cd1bed675d",
+      "name": "Voix off",
+      "type": "voiceover",
+      "order": 2,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "b357f4f0-5b02-461c-ba20-f7307d61d438",
+      "name": "Commentaire vocal",
+      "type": "vocal_note",
+      "order": 3,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "51cd93fe-30f2-4969-8217-c2521181b552",
+      "name": "Commentaire écrit",
+      "type": "text_note",
+      "order": 4,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    }
+  ],
+  "clips": [
+    {
+      "id": "369c15e9-5ad0-4114-a971-9f861f3d12ff",
+      "trackId": "836665bf-8a2e-4681-8f03-3a6b7c9a80d6",
+      "start": 0.12345679012345678,
+      "duration": 2.76,
+      "offset": 0,
+      "authorId": "4eeee0dc-a31d-46cd-9292-1c76fd418623",
+      "authorName": "Articulation boisée",
+      "color": "#00ff00",
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/369c15e9-5ad0-4114-a971-9f861f3d12ff.webm"
+    }
+  ]
+}
