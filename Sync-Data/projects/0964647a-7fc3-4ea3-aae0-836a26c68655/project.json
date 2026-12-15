@@ -96,6 +96,17 @@
       "color": "#00ff00",
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/4b631f1f-276c-4e9f-b290-f05687061ee9.webm"
+    },
+    {
+      "id": "f7de8ac6-f883-4dcc-9db6-88ed8d74497d",
+      "trackId": "b0ca32b9-69af-485b-af5a-35f9ea2c9073",
+      "start": 11.466666666666667,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "4eeee0dc-a31d-46cd-9292-1c76fd418623",
+      "authorName": "Articulation boisée",
+      "color": "#00ff00",
+      "text": "Le vertige n'est pas forcément solitaire car le vert nous permet d'être solidaire, choisissiez votre vote avec parcimonie"
     }
   ]
 }
