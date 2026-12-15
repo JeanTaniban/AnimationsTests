@@ -41,25 +41,26 @@ async function settled(d){await d.page.waitForFunction(()=>document.querySelecto
 async function synced(d,predicate){for(let i=0;i<8;i++){if(predicate()){await settled(d);return;}await click(d,"sync");await d.page.waitForTimeout(300);}assert.ok(predicate(),JSON.stringify(manifest()));await settled(d);}
 try{
  const a=await device("Alice"),b=await device("Bob");
- await click(a,"create",["Test partagé"]);await settled(a);assert.equal(manifest().name,"Test partagé");
+ await click(a,"create");await a.page.locator("#field-name").fill("Test partagé");await a.page.locator("#editorSubmit").click();await settled(a);assert.equal(manifest().name,"Test partagé");
  await click(b,"sync");await b.page.waitForFunction(()=>[...document.querySelector("#projects").options].some(o=>o.textContent==="Test partagé"));
  const id=manifest().id;await b.page.locator("#projects").selectOption(id);
  const textTrack=manifest().tracks.find(t=>t.type==="text_note").id;
  await a.page.locator("#tracks").selectOption(textTrack);await b.page.locator("#tracks").selectOption(textTrack);
  offline.add('Alice');offline.add('Bob');
- await click(a,"note",["Idée Alice","3"]);await click(b,"note",["Idée Bob","4"]);
+ for(const [d,txt,dur] of [[a,"Idée Alice","3"],[b,"Idée Bob","4"]]){await click(d,"note");await d.page.locator("#field-text").fill(txt);await d.page.locator("#field-duration").fill(dur);await d.page.locator("#editorSubmit").click();}
  await a.page.locator(".clip").filter({hasText:"Idée Alice"}).waitFor();await b.page.locator(".clip").filter({hasText:"Idée Bob"}).waitFor();
  offline.delete('Alice');await synced(a,()=>manifest().clips.some(c=>c.text==='Idée Alice'));offline.delete('Bob');await synced(b,()=>manifest().clips.length===2);await click(a,"sync");await a.page.locator(".clip").filter({hasText:"Idée Bob"}).waitFor();
  console.log("PASS concurrent independent notes on two devices");
  offline.add('Alice');offline.add('Bob');
- for(const [d,txt] of [[a,"Alice modifie"],[b,"Bob modifie"]]){d.answers.push("t",txt);await d.page.locator(".clip").filter({hasText:"Idée Alice"}).click();await d.page.locator(".clip").filter({hasText:txt}).waitFor();}
- offline.delete("Alice");await synced(a,()=>manifest().clips.some(c=>c.text==="Alice modifie"));offline.delete("Bob");await click(b,"sync");await b.page.locator("#resolve").waitFor({state:"visible"});await click(b,"resolve",["1"]);await settled(b);assert.ok(manifest().clips.some(c=>c.text==="Bob modifie"));assert.ok(manifest().clips.some(c=>c.text==="Idée Bob"));
+ for(const [d,txt] of [[a,"Alice modifie"],[b,"Bob modifie"]]){await d.page.locator(".clip").filter({hasText:"Idée Alice"}).click();await d.page.locator("#field-text").fill(txt);await d.page.locator("#editorSubmit").click();await d.page.locator(".clip").filter({hasText:txt}).waitFor();}
+ offline.delete("Alice");await synced(a,()=>manifest().clips.some(c=>c.text==="Alice modifie"));offline.delete("Bob");await click(b,"sync");await b.page.locator("#resolve").waitFor({state:"visible"});await click(b,"resolve");await b.page.locator("#field-choice").selectOption("1");await b.page.locator("#editorSubmit").click();await settled(b);assert.ok(manifest().clips.some(c=>c.text==="Bob modifie"));assert.ok(manifest().clips.some(c=>c.text==="Idée Bob"));
  console.log("PASS conflict detection and explicit resolution");
  await b.page.reload();await b.page.locator(".clip").filter({hasText:"Bob modifie"}).waitFor();await settled(b);
  console.log("PASS persistence across reload");
- const dialogue=manifest().tracks.find(t=>t.type==="dialogue").id;await b.page.locator("#tracks").selectOption(dialogue);await click(b,"record");await b.page.locator("#record.recording").waitFor();await b.page.waitForTimeout(1400);await click(b,"record");await b.page.waitForFunction(()=>document.querySelector("#message").textContent.includes("Enregistrement sauvegardé")||document.querySelector(".clip[title*='Audio']"));
+ const dialogue=manifest().tracks.find(t=>t.type==="dialogue").id;await b.page.locator("#tracks").selectOption(dialogue);await click(b,"record");await b.page.locator("#record.recording").waitFor();await b.page.locator("[data-live]").waitFor();await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>.4);const w=await b.page.locator("[data-live]").evaluate(e=>e.offsetWidth);await b.page.waitForTimeout(900);assert.ok(await b.page.locator("[data-live]").evaluate(e=>e.offsetWidth)>w);await click(b,"record");await b.page.waitForFunction(()=>document.querySelector("#message").textContent.includes("Enregistrement sauvegardé")||document.querySelector(".clip[title*='Audio']"));
  await settled(b);assert.equal(manifest().clips.filter(c=>c.audioPath).length,1);const c=manifest().clips.find(c=>c.audioPath);assert.ok(files.has("Sync-Data/projects/"+id+"/"+c.audioPath));
  await click(b,"rewind");await click(b,"play");await b.page.waitForFunction(()=>!document.querySelector("#stop").disabled);await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>0);await click(b,"stop");
- console.log("PASS microphone capture, remote audio persistence and playback");
+ console.log("PASS microphone capture, growing clip, remote audio persistence and playback");
+ await click(b,"rewind");await b.page.locator("#monitor").check();await click(b,"record");await b.page.locator("[data-live]").waitFor();await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>1.8);await click(b,"record");await synced(b,()=>manifest().clips.filter(c=>c.audioPath).length===2);assert.ok(manifest().clips.filter(c=>c.audioPath).some(c=>c.duration>1.5));console.log("PASS recording with simultaneous playback, continued after existing audio ends");
  assert.deepEqual(failures,[]);await a.ctx.close();await b.ctx.close();console.log("All browser tests passed");
 }finally{await browser.close();await new Promise(r=>server.close(r));}
