@@ -41,7 +41,7 @@ async function settled(d){await d.page.waitForFunction(()=>document.querySelecto
 async function synced(d,predicate){for(let i=0;i<8;i++){if(predicate()){await settled(d);return;}await click(d,"sync");await d.page.waitForTimeout(300);}assert.ok(predicate(),JSON.stringify(manifest()));await settled(d);}
 try{
  const a=await device("Alice"),b=await device("Bob");
- await click(a,"create");await a.page.locator("#field-name").fill("Test partagé");await a.page.locator("#editorSubmit").click();await settled(a);assert.equal(manifest().name,"Test partagé");
+ await click(a,"create");await a.page.locator("#field-name").fill("Test partagé");await a.page.locator("#editorSubmit").click();await a.page.waitForFunction(()=>document.querySelector("#projects").selectedOptions[0]?.textContent.startsWith("Test partagé"));await settled(a);assert.equal(manifest().name,"Test partagé");
  await click(b,"sync");await b.page.waitForFunction(()=>[...document.querySelector("#projects").options].some(o=>o.textContent==="Test partagé"));
  const id=manifest().id;await b.page.locator("#projects").selectOption(id);
  const textTrack=manifest().tracks.find(t=>t.type==="text_note").id;
@@ -53,7 +53,7 @@ try{
  console.log("PASS concurrent independent notes on two devices");
  offline.add('Alice');offline.add('Bob');
  for(const [d,txt] of [[a,"Alice modifie"],[b,"Bob modifie"]]){await d.page.locator(".clip").filter({hasText:"Idée Alice"}).click();await d.page.locator("#field-text").fill(txt);await d.page.locator("#editorSubmit").click();await d.page.locator(".clip").filter({hasText:txt}).waitFor();}
- offline.delete("Alice");await synced(a,()=>manifest().clips.some(c=>c.text==="Alice modifie"));offline.delete("Bob");await click(b,"sync");await b.page.locator("#resolve").waitFor({state:"visible"});await click(b,"resolve");await b.page.locator("#field-choice").selectOption("1");await b.page.locator("#editorSubmit").click();await settled(b);assert.ok(manifest().clips.some(c=>c.text==="Bob modifie"));assert.ok(manifest().clips.some(c=>c.text==="Idée Bob"));
+ offline.delete("Alice");await synced(a,()=>manifest().clips.some(c=>c.text==="Alice modifie"));offline.delete("Bob");await click(b,"sync");await b.page.locator("#resolve").waitFor({state:"visible"});await click(b,"resolve");await b.page.locator("#field-choice").selectOption("1");await b.page.locator("#editorSubmit").click();await b.page.locator("#resolve").waitFor({state:"hidden"});await synced(b,()=>manifest().clips.some(c=>c.text==="Bob modifie"));assert.ok(manifest().clips.some(c=>c.text==="Bob modifie"));assert.ok(manifest().clips.some(c=>c.text==="Idée Bob"));
  console.log("PASS conflict detection and explicit resolution");
  await b.page.reload();await b.page.locator(".clip").filter({hasText:"Bob modifie"}).waitFor();await settled(b);
  console.log("PASS persistence across reload");
