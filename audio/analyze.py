@@ -122,6 +122,8 @@ def main():
     print("Words:",len(data["words"]),"Visemes:",len(data["visemes"]))
     for s in data["segments"]:
         print(f'{s["start"]:.2f}-{s["end"]:.2f} {s["text"]}')
+        print("TIMED_SEGMENT "+json.dumps({k:s[k] for k in ("start","end","text","words")}, ensure_ascii=False,separators=(",",":")))
+
 
 if __name__=="__main__":
     main()
