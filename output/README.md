@@ -1,2 +1,3 @@
-# Sorties agents
-Structure : output/<project-id>/<run-id>/ (run-id unique). source.json indique le commit source et les empreintes des fichiers. MISSION.md définit le travail ; plan.json contient le montage proposé ; rapport de tests et limites obligatoires. Les fichiers vidéo dépassant les limites GitHub doivent rester en artifact ou autre stockage approuvé, avec lien dans le rapport. Pas d'écrasement de runs, pas de déclenchement automatique. Les anciens résultats restent dans results/.
+# Réalisations des agents
+Un dossier par projet puis par réalisation : output/<project-id>/<run-id>/.
+L'agent choisit librement les fichiers et sous-dossiers nécessaires. Ajouter un README ou rapport décrivant le commit source, le contenu, les commandes de reproduction si pertinentes et les limites. Ne pas écraser une réalisation existante. Les gros fichiers peuvent être conservés dans un artifact avec référence et rétention. Les résultats historiques restent dans results/.

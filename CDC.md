@@ -1,16 +1,16 @@
 # CDC global — Animation 2.5D et Sync
 
 ## Objectif
-Passer rapidement de propositions humaines (dialogues, voix off, intentions vocales et texte) à des scènes animées 2.5D reproductibles. Sync constitue l'entrée humaine ; un agent prépare et réalise la scène ; GitHub sauvegarde les sources et fournit des runners à la demande ; output contient les livrables. Plusieurs projets indépendants sont possibles.
+Faciliter la transformation d'idées partagées (audio et texte) en projets créatifs. Sync collecte et organise les ressources humaines ; un agent peut s'en servir librement pour concevoir et réaliser une scène. GitHub assure la sauvegarde et peut fournir du calcul. Plusieurs projets indépendants sont possibles.
 
 ## Sync V0
-PWA installable Android, utilisable sur ordinateur, HTTPS, stockage local IndexedDB, API REST GitHub, pas de serveur ni abonnement dédié. Une timeline partagée, couleur par auteur, quatre catégories : dialogue, voiceover, vocal_note, text_note. Pistes ajoutables/supprimables, enregistrement micro, import, placement, lecture commune, mute/solo, volume, zoom, commentaires. Gestion des projets par UUID, création/renommage/choix ; archivage plutôt que suppression destructive. Sauvegarde locale puis synchronisation après 2 s d'inactivité, contrôle distant toutes les 10 s au premier plan, ETag, synchronisation manuelle et à l'ouverture, reprise après reconnexion. Conflits explicites sans perte silencieuse. Les améliorations découpage graphique, undo/redo et ZIP restent des critères du CDC détaillé, pas des fonctionnalités déclarées avant test.
+PWA installable Android, utilisable sur ordinateur, HTTPS, stockage local IndexedDB, API REST GitHub, sans serveur dédié. Une timeline partagée, couleur par auteur, quatre catégories : dialogue, voiceover, vocal_note, text_note. Pistes ajoutables/supprimables, enregistrement micro, import, placement, lecture commune, mute/solo, volume, zoom, commentaires. Gestion des projets par UUID, création/renommage/choix ; archivage plutôt que suppression destructive. Sauvegarde locale puis synchronisation après 2 s d'inactivité, contrôle distant toutes les 10 s au premier plan, ETag, synchronisation manuelle et à l'ouverture, reprise après reconnexion. Conflits explicites sans perte silencieuse. Les améliorations découpage graphique, undo/redo et ZIP restent des objectifs à tester.
 
-## Animation
-Style cartoon doux 2.5D, asticots humanisés, décors cohérents, caméra dynamique motivée, jeu d'acteur, locomotion et costumes articulés, sous-titres, 1920×1080 à 30 FPS par défaut. Les notes ne deviennent pas du dialogue. Préserver les voix sources, distinguer hypothèses et mesures. L'analyse ASR et phonèmes existante est réutilisable ; l'alignement précis, la diarisation et le moteur de rendu complet ne sont pas présumés disponibles. Valider démos des états, synchronisation, caméra et transitions avant film final.
+## Production créative
+Aucun style, format de vidéo, méthode de traitement du son, moteur, résolution ou procédé de rendu imposé globalement. Chaque mission définit ses propres objectifs et contraintes. L'agent dispose librement des ressources pertinentes et choisit ses outils. Les projets historiques sont des exemples, pas des modèles obligatoires. Les réalisations sont rangées dans output/<project-id>/<run-id>/ avec une trace de leur source et de leur état.
 
-## Calcul GitHub
-Runner uniquement sur demande explicite (pas à chaque édition Sync). Préproduction bornée à 8 minutes par défaut ; vidéo sur runner uniquement si mission explicitement autorisée et budget défini, après petit test. Pas de GPU, service payant ou relance automatique par défaut. Ne pas considérer le rendu distant comme déjà implémenté. Stocker les gros livrables en artifacts, ne versionner que les résultats raisonnables et approuvés.
+## Calcul
+GitHub Actions peut être utilisé à la demande lorsque pertinent. Pas de calcul automatique à chaque modification de Sync. Tenir compte des quotas, du coût et des limites de taille des fichiers. Les agents peuvent ajouter les outils nécessaires dans une zone clairement documentée.
 
 ## Validation
-Tests de contrat, conflits, persistance, audio, deux appareils, export, installation Android ; pipeline : validation, provenance du commit source, traitement des notes distinct, contrôles de durée et rapport. Ne déclarer une brique fonctionnelle qu'après test approprié. Voir AGENTS.md.
+Tests de contrat, conflits, persistance, audio, deux appareils, export, installation Android pour Sync. Pour une création, adapter les tests au résultat attendu et documenter les limites. Voir AGENTS.md.
