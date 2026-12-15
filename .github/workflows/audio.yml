@@ -18,15 +18,15 @@ jobs:
       OMP_NUM_THREADS: "2"
       HF_HUB_DISABLE_TELEMETRY: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - name: Install CPU dependencies
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends espeak-ng
-          python -m pip install --disable-pip-version-check faster-whisper==1.1.1
+          python -m pip install --disable-pip-version-check faster-whisper==1.1.1 "huggingface-hub<1"
       - name: Run unit checks
         run: python audio/analyze.py --self-test
       - name: Analyze audio (one small model, two threads)
