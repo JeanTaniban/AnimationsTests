@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "0964647a-7fc3-4ea3-aae0-836a26c68655",
+  "name": "Test",
+  "archived": false,
+  "tracks": [
+    {
+      "id": "1bd37c36-57a7-4a03-97c7-26d9c57908d4",
+      "name": "Dialogue",
+      "type": "dialogue",
+      "order": 0,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "1166cf99-f945-42f0-bbcc-e0af64992d71",
+      "name": "Voix off",
+      "type": "voiceover",
+      "order": 1,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "a6a4cf07-b869-4bbc-8499-5ccdcbc5e9be",
+      "name": "Commentaire vocal",
+      "type": "vocal_note",
+      "order": 2,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "b0ca32b9-69af-485b-af5a-35f9ea2c9073",
+      "name": "Commentaire écrit",
+      "type": "text_note",
+      "order": 3,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    }
+  ],
+  "clips": []
+}
