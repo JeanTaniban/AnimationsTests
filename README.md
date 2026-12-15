@@ -1,18 +1,18 @@
-# AnimationsTests — moteur d'animation 2.5D
+# AnimationsTests — production d'animation 2.5D
 
-## CDC global
-Produire des courts métrages d'asticots humanisés en Python, avec décor procédural, caméra dynamique, jeu d'acteur, locomotion continue, costumes articulés, sous-titres et export local 1920×1080/30 FPS. GitHub sert de sauvegarde et de calcul auxiliaire exclusivement pour les dépendances indisponibles dans l'environnement de rendu. Aucun rendu vidéo distant par défaut.
+Deux fonctions complémentaires : **Sync**, carnet collaboratif audio/texte sur une timeline commune, et la chaîne de production de scènes 2.5D. Lire [CDC.md](CDC.md), [AGENTS.md](AGENTS.md) et [contrat des données](docs/SYNC_DATA.md) avant toute modification.
 
-## Mission 01 — analyse de parole
-- Entrée : audio/input.mp3 (français, dialogue).
-- Sorties : JSON segments/mots horodatés et confiance, sous-titres SRT, phonèmes et visèmes estimés, rapport de performance.
-- Faster-Whisper CPU int8 modèle small, eSpeak NG pour la prononciation. Pas de GPU, pas de token, pas de service payant.
-- Le timing des phonèmes est estimé à l'intérieur des mots, pas un alignement phonétique acoustique. La diarisation n'est pas implémentée ; ne pas inventer les locuteurs.
-- Test de bout en bout sur un court échantillon de voix synthétique si l'audio original n'est pas fourni.
-- Limite : un seul job de 8 min, sans matrice ni relance automatique. Rétention des artifacts 3 jours. Pas de vidéo sur le runner.
-- Critères : sorties JSON valides, mots non vides et horaires valides, sous-titres lisibles, rapport et logs disponibles. Validation humaine de la transcription réelle nécessaire avant intégration au film V13.
+| Dossier | Responsabilité |
+|---|---|
+| Sync-App/ | PWA, documentation et tests |
+| Sync-Data/projects/ | Un dossier par projet Sync ; entrées humaines |
+| output/ | Livrables versionnés par projet et par exécution |
+| pipeline/ | Outils de validation et préproduction |
+| audio/ | Scripts historiques ASR et phonèmes |
+| projects/ | Préproductions historiques (dont taxi_v14), à conserver |
+| results/ | Résultats historiques, à conserver |
 
-## Workflow
-Déposer le MP3 original sous audio/input.mp3 dans ce dépôt privé (ou utiliser le test synthétique), puis Actions > Analyse audio > Run workflow. Un push de l'audio ou de la définition initiale du workflow déclenche également un test. Ne pas déclencher deux fois. Les résultats se trouvent dans l'artifact audio-analysis du run. Aucun résultat n'est commité automatiquement.
+Le dépôt reste privé tant que son propriétaire ne décide pas explicitement de changer sa visibilité. Ne pas publier des voix sans autorisation. L'application doit être servie via HTTPS (localhost pour développement). Voir Sync-App/README.md pour le déploiement.
 
-Le rendu MP4 et les captures restent dans l'environnement Python local de ChatGPT. Le modèle ASR n'est pas stocké dans Git. Ne pas ajouter de secret ou de token à ce dépôt.
+## Historique conservé
+Le README initial est archivé dans docs/legacy/README-initial.md. Les deux workflows historiques d'analyse restent inchangés. Ils ne constituent pas une chaîne de rendu vidéo complète.

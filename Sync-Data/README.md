@@ -1,0 +1,2 @@
+# Entrées humaines Sync
+Un sous-dossier par projet dans projects/<UUID>/. Créés par la PWA. Voir ../docs/SYNC_DATA.md. Ne jamais ajouter de secret ni de contenu vocal non autorisé. Les agents n'écrivent pas dans cette zone. Les données restent privées tant que le dépôt est privé ; les anciennes versions restent dans Git.
