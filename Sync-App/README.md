@@ -7,7 +7,7 @@ Depuis la racine du dépôt :
 ```sh
 python3 -m http.server 8000
 ```
-Ouvrir http://localhost:8000/Sync-App/ dans Chrome sur l'ordinateur. Pour Android, déployer les fichiers de Sync-App/ sur un hébergement HTTPS approuvé (GitHub Pages si disponible). Une URL HTTP sur le réseau local n'est pas suffisante pour les API sécurisées du micro et de la PWA. La publication Pages n'est pas activée par ce commit. Le dépôt privé peut nécessiter un plan GitHub compatible avec Pages ; ne pas le rendre public sans accord du propriétaire.
+Ouvrir http://localhost:8000/Sync-App/ dans Chrome sur l'ordinateur. Pour Android, déployer les fichiers de Sync-App/ sur un hébergement HTTPS approuvé (GitHub Pages si disponible). Une URL HTTP sur le réseau local n'est pas suffisante pour les API sécurisées du micro et de la PWA. La publication Pages est préparée mais n'est pas activée. Voir [le guide de déploiement](../docs/SYNC_DEPLOYMENT.md). Le dépôt privé peut nécessiter un plan GitHub compatible avec Pages ; ne pas le rendre public sans accord du propriétaire.
 
 ## Configuration
 1. Ouvrir Configuration, définir prénom et couleur.
@@ -16,14 +16,14 @@ Ouvrir http://localhost:8000/Sync-App/ dans Chrome sur l'ordinateur. Pour Androi
 
 ## Utilisation
 Créer/choisir un projet, sélectionner une piste, placer le curseur, enregistrer/importer ou ajouter un commentaire écrit. Lecture simultanée des pistes audio actives, mute/solo/volume. Cliquer sur un clip pour modifier ses propriétés (prototype par dialogues natifs). Renommer ou archiver un projet sans effacer ses fichiers. Le JSON est exportable. Le dépôt contient les fichiers sources audio.
-Enregistrement et édition locale avant synchronisation. Poll toutes les 10 s au premier plan, tentative après 2 s d'inactivité, et à l'ouverture/reconnexion. Les contrôles sont momentanément bloqués pendant les opérations réseau, l'enregistrement ou la lecture ; le polling est différé pendant ces opérations. Un audio est envoyé avant le manifeste. Limite provisoire : 10 Mio par clip. Les clips téléchargés ou enregistrés restent en IndexedDB, sous réserve de la politique de stockage du navigateur.
+Enregistrement et édition locale avant synchronisation. Poll toutes les 10 s au premier plan, tentative après 2 s d'inactivité, et à l'ouverture/reconnexion. La vérification légère de la branche ne bloque pas l'interface ; les opérations de fusion/écriture et l'enregistrement/lecture verrouillent temporairement les modifications. Le polling est différé pendant ces opérations. Les requêtes expirent après 30 s si la connexion ne répond pas. Un verrou navigateur évite l'édition dans deux onglets du même profil lorsque Web Locks est disponible. Les clips superposés sont répartis sur des rangées distinctes. Un audio est envoyé avant le manifeste. Limite provisoire : 10 Mio par clip. Les clips téléchargés ou enregistrés restent en IndexedDB, sous réserve de la politique de stockage du navigateur.
 
 ## Conflits
-La fusion à trois voies combine les objets modifiés indépendamment. Si le même objet est modifié de deux côtés, le projet reste en conflit et le brouillon est conservé. Exporter le JSON (local/base/distant) pour préparer une résolution manuelle ; aucune résolution automatique destructive. La V0 n'a pas encore d'écran de résolution interactive.
+La fusion à trois voies combine les objets modifiés indépendamment. Si le même objet est modifié de deux côtés, le projet reste en conflit et le brouillon est conservé. Le bouton Résoudre le conflit propose de privilégier la version locale ou distante des seuls éléments conflictuels, ou de conserver le brouillon dans un nouveau projet indépendant. Les ajouts non conflictuels sont conservés ; un instantané précédent est sauvegardé localement. Un conflit structurel invalide n'est pas fusionné silencieusement. Export JSON local/base/distant disponible.
 
 ## Validation et limites
 ```sh
 node Sync-App/tests/core.test.mjs
 node --check Sync-App/app.mjs
 ```
-Tests de validation/fusion/filtrage audio du noyau : 10 scénarios. Le navigateur, l'installation Android, le PAT, le réseau GitHub, la capture et la lecture réelle doivent être testés sur deux appareils avant recette. Le prototype ne comprend pas encore le découpage graphique, les formes d'onde, glisser-déposer, undo/redo ou import/export ZIP complet. Les commentaires, les fichiers et les anciens commits restent visibles à toute personne ayant accès au dépôt. Le token donne accès à l'ensemble du dépôt, pas à un seul dossier.
+16 tests du noyau et quatre scénarios Chromium à deux sessions (API simulée, microphone virtuel) réussis sur [GitHub Actions](https://github.com/JeanTaniban/AnimationsTests/actions/runs/49559869753), commit 434e21b. Les tests navigateur sont dans tests/browser.test.mjs et s'exécutent via le workflow Sync — tests V0. L'installation Android, le PAT réel, les échanges avec l'API GitHub réelle et le mixage sur appareils physiques restent à valider. Le prototype ne comprend pas encore le découpage graphique, les formes d'onde, glisser-déposer, undo/redo ou import/export ZIP complet. Les commentaires, les fichiers et les anciens commits restent visibles à toute personne ayant accès au dépôt. Le token donne accès à l'ensemble du dépôt, pas à un seul dossier.
