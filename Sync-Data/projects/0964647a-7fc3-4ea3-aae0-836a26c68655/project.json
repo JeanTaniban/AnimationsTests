@@ -74,6 +74,18 @@
       "color": "#ff0000",
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/7df41781-ab89-4b4d-bed7-e34ed5e06597.webm"
+    },
+    {
+      "id": "c7ce68a3-7a1f-4b3e-a8a8-70afcc9dc7e6",
+      "trackId": "1bd37c36-57a7-4a03-97c7-26d9c57908d4",
+      "start": 0,
+      "duration": 11.82,
+      "offset": 0,
+      "authorId": "60a27814-0bdd-4522-9a17-30edbe19e916",
+      "authorName": "Matthis",
+      "color": "#ff0000",
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/c7ce68a3-7a1f-4b3e-a8a8-70afcc9dc7e6.webm"
     }
   ]
 }
