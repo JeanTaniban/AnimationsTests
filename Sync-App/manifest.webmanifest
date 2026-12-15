@@ -1,0 +1,19 @@
+{
+  "name": "Sync — AnimationsTests",
+  "short_name": "Sync",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#141b26",
+  "theme_color": "#141b26",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
