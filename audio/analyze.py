@@ -35,7 +35,7 @@ def phonemes(text):
     if not text:
         return []
     raw = subprocess.check_output(
-        [engine, "-q", "-v", "fr", "--ipa=3", "--stdin"],
+        [engine, "-q", "-v", "fr", "--ipa", "--sep=_", "--stdin"],
         input=text, text=True, timeout=5)
     return [p.strip("ˈˌ") for p in re.split(r"[_\s]+", raw.strip())
             if p.strip("ˈˌ")]
