@@ -1,6 +1,10 @@
 name: Sync — publier la PWA
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ['Sync — tests V0']
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
   pages: write
@@ -10,6 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment:
@@ -17,6 +22,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
