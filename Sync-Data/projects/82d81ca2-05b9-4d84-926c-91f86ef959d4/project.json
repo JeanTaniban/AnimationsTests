@@ -148,6 +148,17 @@
       "sourceDuration": 3.3535,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/8bf43752-7e02-46fc-b639-2850a4cdcc0f.webm"
+    },
+    {
+      "id": "62f46c64-24fb-4b2d-ba21-411762942265",
+      "trackId": "6ae42d98-0c44-470c-98d8-925b552f1fd7",
+      "start": 38.96875,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Il \"marche\" dans une merde."
     }
   ]
 }
