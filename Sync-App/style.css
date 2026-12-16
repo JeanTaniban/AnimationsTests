@@ -107,3 +107,10 @@ footer{grid-area:controls;position:relative;min-width:0;padding:8px 10px max(8px
 .waveform[data-state=pending]{display:none}
 .trim-grip{z-index:1}
 .clip.dragging .waveform{opacity:.55}
+
+/* Scrub only on the ruler; ordinary lanes retain touch scrolling. */
+.ruler .lane,.ruler .tick{user-select:none;-webkit-user-select:none;touch-action:none;cursor:ew-resize}
+.ruler .tick{pointer-events:none}
+#timeline.scrubbing{user-select:none;-webkit-user-select:none}
+.lane.drop-target{box-shadow:inset 0 0 0 2px #8bd5bf;background-color:#25463f!important}
+#record.preparing{background:#79562d;border-color:#bb985b;opacity:1}
