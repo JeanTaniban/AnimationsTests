@@ -68,7 +68,7 @@
       "id": "3b04a728-7d32-4a82-82d9-0cd6d63e03d9",
       "trackId": "41edb1c6-5dc4-4582-adf2-c5e6d5dc0bcb",
       "start": 16.930277506510418,
-      "duration": 29.03822249348958,
+      "duration": 21.83847249348958,
       "offset": 18.155277506510416,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
       "authorName": "MatthisPC",
@@ -109,6 +109,32 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "Zoom sur sa montre ou il est simplement écrit 5 minutes en dure."
+    },
+    {
+      "id": "19251848-2297-4310-ba9d-8e41ab981722",
+      "trackId": "41edb1c6-5dc4-4582-adf2-c5e6d5dc0bcb",
+      "start": 40.11875,
+      "duration": 0.8666666666666671,
+      "offset": 39.99374999999999,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 47.1935,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/19251848-2297-4310-ba9d-8e41ab981722.webm"
+    },
+    {
+      "id": "1e40a616-86f2-4aff-97ed-b0eb59dced5e",
+      "trackId": "41edb1c6-5dc4-4582-adf2-c5e6d5dc0bcb",
+      "start": 41.99375,
+      "duration": 6.3330833333333345,
+      "offset": 40.86041666666666,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 47.1935,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/1e40a616-86f2-4aff-97ed-b0eb59dced5e.webm"
     }
   ]
 }
