@@ -569,6 +569,17 @@
       "sourceDuration": 4.7335,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/7e35033f-17de-4ae8-bcb6-27766d33a0e7.webm"
+    },
+    {
+      "id": "4ce615e4-f56b-496f-924b-7323fad59953",
+      "trackId": "70cd69ed-71be-432c-9b36-57241a7cc337",
+      "start": 58.8421052631579,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "On revoit le plan initiale se la scène et on voit Marc qui s'est endormi au milieu de la scène, il est au sol. On voit pablo qui est stupéfait. Léandre derrière les rideaux qui se tape la main sur la tete car elle est exaspérée."
     }
   ]
 }
