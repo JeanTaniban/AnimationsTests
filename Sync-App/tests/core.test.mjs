@@ -9,5 +9,13 @@ test("resolution cannot create orphan clips",()=>throws(()=>C.merge(p,{...p,trac
 test("unknown preference rejected",()=>throws(()=>C.merge(p,a,b,"invalid")));
 test("overlapping clips remain independently accessible",()=>{const l=C.layout([clip(3),clip(4),{...clip(5),start:1}]);return l.levels===2&&l.rows[0].level!==l.rows[1].level&&l.rows[2].level===0;});
 test("minimum visual width avoids overlapping short clips",()=>C.layout([{...clip(3),duration:.1},{...clip(4),start:.2}],.5).levels===2);
+const long={...ac,start:2,offset:1,duration:3,sourceDuration:5};
+const near=(x,y)=>Math.abs(x-y)<1e-8;
+test("left trim preserves end and advances source offset",()=>{const x=C.trim(long,"left",.5);return near(x.start,2.5)&&near(x.offset,1.5)&&near(x.duration,2.5);});
+test("left extension bounded by source and timeline",()=>{const x=C.trim(long,"left",-100);return near(x.start,1)&&near(x.offset,0)&&near(x.duration,4);});
+test("right trim and extension bounded by source",()=>{const x=C.trim(long,"right",100),y=C.trim(long,"right",-100);return near(x.duration,4)&&near(y.duration,.05);});
+test("split preserves source ranges and distinct compatible paths",()=>{const [l,r]=C.split(long,3.2,id(6));return near(l.duration,1.2)&&near(r.offset,2.2)&&near(r.duration,1.8)&&r.audioPath==="audio/"+id(6)+".webm"&&C.validate({...mix,clips:[l,r]}).clips.length===2;});
+test("split rejects endpoints",()=>throws(()=>C.split(long,2,id(6)))&&throws(()=>C.split(long,5,id(6))));
+test("move keeps audio region and clamps start",()=>{const x=C.move(long,-1,vt.id);return x.start===0&&x.trackId===vt.id&&x.offset===long.offset&&x.duration===long.duration;});
 return out;};
 for(const name of tests(C))console.log("PASS",name);

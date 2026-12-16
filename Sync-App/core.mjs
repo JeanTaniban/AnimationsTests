@@ -9,5 +9,20 @@ return p;}
 function merge(base,local,remote,preference){if(preference!==undefined&&!['local','remote'].includes(preference))throw Error('Préférence invalide');validate(local);validate(remote);if(base)validate(base);if(local.id!==remote.id||(base&&base.id!==local.id))throw Error("Conflit : projet différent");if(!base){if(eq(local,remote))return local;throw Error("Conflit : création");}function pick(b,l,r,label){if(eq(l,r))return l;if(eq(b,l))return r;if(eq(b,r))return l;if(preference==="local")return l;if(preference==="remote")return r;throw Error("Conflit : "+label);}function list(key){const maps=[base,local,remote].map(p=>new Map(p[key].map(x=>[x.id,x])));return [...new Set(maps.flatMap(m=>[...m.keys()]))].map(id=>pick(...maps.map(m=>m.get(id)),key+"/"+id)).filter(x=>x!==undefined);}try{return validate({...base,name:pick(base.name,local.name,remote.name,"nom"),archived:pick(base.archived,local.archived,remote.archived,"archivage"),tracks:list("tracks"),clips:list("clips")});}catch(e){throw Error("Conflit : "+e.message);}}
 function active(p){const ts=p.tracks.filter(t=>t.type!=="text_note");const solo=ts.some(t=>t.solo&&!t.muted);return p.clips.filter(c=>ts.some(t=>t.id===c.trackId&&!t.muted&&(!solo||t.solo)));}
 function layout(clips,minDuration=0){const ends=[],rows=[];for(const clip of [...clips].sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id))){let level=ends.findIndex(e=>e<=clip.start+1e-9);if(level<0)level=ends.length;ends[level]=clip.start+Math.max(clip.duration,minDuration);rows.push({clip,level});}return {rows,levels:Math.max(1,ends.length)};}
-return {types,validate,merge,active,eq,layout};};
+const minClip=.05;
+function trim(c,edge,delta){
+ if(!finite(delta)||!["left","right"].includes(edge)||!c.audioPath)throw Error("Rognage invalide");
+ const minimum=Math.min(minClip,c.duration),end=c.start+c.duration,source=Math.max(c.offset+c.duration,finite(c.sourceDuration)?c.sourceDuration:0);
+ if(edge==="left"){const d=Math.max(-Math.min(c.start,c.offset),Math.min(c.duration-minimum,delta));return {...c,start:c.start+d,offset:c.offset+d,duration:end-(c.start+d),sourceDuration:source};}
+ return {...c,duration:Math.max(minimum,Math.min(source-c.offset,c.duration+delta)),sourceDuration:source};
+}
+function move(c,start,trackId){if(!finite(start)||!uuid.test(trackId))throw Error("Déplacement invalide");return {...c,start:Math.max(0,Math.min(86400,start)),trackId};}
+function split(c,time,id){
+ if(!uuid.test(id)||id===c.id||!finite(time)||time-c.start<minClip-1e-9||c.start+c.duration-time<minClip-1e-9)throw Error("Placez le curseur à l'intérieur du clip (50 ms minimum de chaque côté).");
+ const d=time-c.start,source=Math.max(c.offset+c.duration,finite(c.sourceDuration)?c.sourceDuration:0);
+ const left={...c,duration:d},right={...c,id,start:time,duration:c.duration-d,offset:c.offset+d};
+ if(c.audioPath){left.sourceDuration=right.sourceDuration=source;right.audioPath="audio/"+id+c.audioPath.slice(c.audioPath.lastIndexOf("."));}
+ return [left,right];
+}
+return {types,validate,merge,active,eq,layout,trim,move,split,minClip};};
 export const C=core();
