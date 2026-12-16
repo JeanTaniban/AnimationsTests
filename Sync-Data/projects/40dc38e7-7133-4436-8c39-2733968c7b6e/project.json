@@ -332,7 +332,7 @@
     {
       "id": "ec56fdb1-183d-43b6-8917-46c2e4bf4333",
       "trackId": "9072ef03-e5ff-44ca-82a6-fb8c87778d0e",
-      "start": 20.322580645161292,
+      "start": 30.548387096774196,
       "duration": 9.4135,
       "offset": 1.2,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -351,7 +351,7 @@
     {
       "id": "897d42e6-8cb1-4fe2-bfe8-62cf9a0f15b0",
       "trackId": "9072ef03-e5ff-44ca-82a6-fb8c87778d0e",
-      "start": 20.161290322580644,
+      "start": 31.161290322580644,
       "duration": 8.3325,
       "offset": 1.201,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -372,7 +372,13 @@
       "color": "#3885e8",
       "sourceDuration": 12.2735,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/961c2d60-c38a-42f8-b7c6-237ff3001afa.webm"
+      "audioPath": "audio/961c2d60-c38a-42f8-b7c6-237ff3001afa.webm",
+      "effects": {
+        "volume": 1,
+        "compressor": false,
+        "threshold": -24,
+        "ratio": 8
+      }
     }
   ]
 }
