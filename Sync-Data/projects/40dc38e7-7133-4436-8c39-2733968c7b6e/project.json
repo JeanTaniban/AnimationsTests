@@ -328,19 +328,6 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "Pablo fait son entrée et la foule de tait pour l'écouter."
-    },
-    {
-      "id": "e6f1b0c9-bba5-4c99-96a1-fd1c892ff91f",
-      "trackId": "9072ef03-e5ff-44ca-82a6-fb8c87778d0e",
-      "start": 19.93548387096774,
-      "duration": 4.532500000000001,
-      "offset": 1.201,
-      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
-      "authorName": "MatthisPC",
-      "color": "#3885e8",
-      "sourceDuration": 5.7335,
-      "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/e6f1b0c9-bba5-4c99-96a1-fd1c892ff91f.webm"
     }
   ]
 }
