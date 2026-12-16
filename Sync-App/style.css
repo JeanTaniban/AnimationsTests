@@ -79,3 +79,21 @@ footer{grid-area:controls;position:relative;min-width:0;padding:8px 10px max(8px
 @media (orientation:portrait) and (max-width:360px){body{--track-width:100px}.timelinebar{gap:3px}.timelinebar label{gap:3px}.timelinebar button{padding:5px}.timelinebar input[type=number]{width:56px}.timelinebar input[type=range]{width:45px}.monitor small{display:none}}
 
 .delete-project{color:#ffb5b5;border-color:#82434a}.conflict-name{font-weight:700;color:#f1f5f9}.conflict-actions{display:grid;gap:6px}.conflict-actions button{width:100%;min-height:44px;white-space:normal}.conflict-actions small{color:var(--muted);font-size:12px;margin-bottom:8px}.conflict-actions .danger{margin:0}
+
+/* Editing workspace and desktop profile */
+.workspace{grid-template-rows:auto auto minmax(0,1fr) auto auto auto}
+.editbar{display:flex;align-items:center;gap:6px;min-width:0;padding:0 0 5px}
+.editbar button{min-height:32px;font-size:12px;padding:5px 8px}
+#editMode[aria-pressed=true]{background:#8bd5bf;color:#132b28;border-color:#8bd5bf;font-weight:700}
+#editActions{display:flex;gap:4px}#editActions[hidden],#contextMenu[hidden]{display:none}
+#selectionInfo{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.edit-mode .clip:not(.live){touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden;padding-left:9px;padding-right:9px}
+.edit-mode .clip-selected{outline:2px solid #fff;outline-offset:1px;z-index:2}
+.edit-mode .clip.dragging{z-index:2;opacity:.85;cursor:grabbing;box-shadow:0 3px 12px #0009}
+.trim-grip{position:absolute;top:0;bottom:0;width:10px;display:block;background:#ffffff30;cursor:ew-resize;touch-action:none}
+.trim-grip:after{content:"";position:absolute;top:30%;bottom:30%;width:2px;background:#fff9;left:4px;border-radius:1px}
+.trim-grip.left{left:0}.trim-grip.right{right:0}
+.context-menu{position:fixed;z-index:30;background:#1d2b3d;border:1px solid #40546b;border-radius:10px;padding:5px;min-width:185px;box-shadow:0 12px 30px #0009;display:grid;gap:3px}
+.context-menu button{text-align:left;background:transparent;border:0;min-height:35px}.context-menu button:hover:not(:disabled){background:#2c4056}
+@media (pointer:coarse){.trim-grip{width:14px}.trim-grip:after{left:6px}.edit-mode .clip:not(.live){padding-left:15px;padding-right:15px}}
+@media (pointer:fine) and (min-width:950px){body{--track-width:190px;grid-template-columns:minmax(0,1fr) 248px;grid-template-rows:58px minmax(0,1fr);grid-template-areas:"header project" "workspace controls"}.workspace{padding:0 14px 12px}.timelinebar{padding:8px 0}.editbar{padding-bottom:8px}.trackhead{padding:10px 12px}.trackhead strong{font-size:14px}.tracktools{gap:6px}.trackhead button{min-width:34px}.brand strong{font-size:27px}.brand small{font-size:10px}.projectbar{padding:8px}.editbar button{min-height:36px;font-size:13px}#selectionInfo{font-size:12px}.sourcebar button,.transport button{min-height:42px}.monitor small{display:block}footer{padding:14px;gap:14px}.clip{font-size:13px}}
