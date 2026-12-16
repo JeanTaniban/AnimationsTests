@@ -189,7 +189,7 @@
     {
       "id": "512c6da7-09d8-494f-8e4d-ca1aa39a2933",
       "trackId": "77973276-6a12-4a7a-9f75-58719b9258e2",
-      "start": 58.97051357256356,
+      "start": 58.43479928684928,
       "duration": 4.1535,
       "offset": 1.26,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -202,7 +202,7 @@
     {
       "id": "6466bd4f-d088-4419-8bd3-a7cd1cc0d1d4",
       "trackId": "acfb5ed3-90ce-4bdc-b3fc-d6ff403657b4",
-      "start": 63.11351357256356,
+      "start": 60.220656429706416,
       "duration": 5.1725,
       "offset": 1.221,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -224,6 +224,28 @@
       "sourceDuration": 22.9335,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/c9a3857f-a3b0-40ad-ab2b-dc0bdf17bc53.webm"
+    },
+    {
+      "id": "5b735186-9935-45fd-a9b7-62b24414a187",
+      "trackId": "6ae42d98-0c44-470c-98d8-925b552f1fd7",
+      "start": 43.96964372907366,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "zoom progressif sur son visage. Avec des allés retours entre ses yeux et la bouteille."
+    },
+    {
+      "id": "4cb5a92a-1cc1-4d7a-bdce-3240ec9879a2",
+      "trackId": "6ae42d98-0c44-470c-98d8-925b552f1fd7",
+      "start": 50.82678658621652,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Il lèvre les yeux au ciel en entendant les cris d'appels de brigette. Il est soulé. Il y a des effets de volume et de son sortant de la grotte montrant le volume de la voix de brigette qui résonne. Avec de la reverb."
     }
   ]
 }
