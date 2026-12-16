@@ -5,6 +5,7 @@ on:
     paths:
       - 'Sync-App/**'
       - '.github/workflows/sync-ci.yml'
+      - '.github/workflows/sync-pages.yml'
 permissions:
   contents: read
 concurrency:

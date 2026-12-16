@@ -3,3 +3,6 @@ Deux profils prédéfinis Son brut (trois traitements désactivés) et Son trait
 
 ## Recette
 Commit 84235ab85a7cc9ff5adc5ddabcadcdb18d93f8e3 ; 64 tests réussis : https://github.com/JeanTaniban/AnimationsTests/actions/runs/49797372601. Les contraintes sont contrôlées à l’entrée de getUserMedia et le rapport est comparé aux valeurs réellement renvoyées par Chromium avec microphone virtuel. Aucun test acoustique sur appareil physique. Données projet et sources audio inchangées.
+
+## Correctif de publication
+Le premier déploiement n’a pas trouvé l’artefact Pages malgré l’envoi ; la relance a ensuite trouvé deux artefacts homonymes. Le workflow nomme désormais l’artefact par numéro de tentative et attend que son métadonné soit accessible et unique avant le déploiement. Toute modification du workflow Pages déclenche également la suite CI. Les fichiers applicatifs validés restent inchangés.
