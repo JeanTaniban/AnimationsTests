@@ -1,0 +1,32 @@
+name: Les Solitaires - audio v01
+on:
+  push:
+    paths:
+      - ".github/workflows/les-solitaires-v01.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - name: Pin Sync inputs
+        run: git fetch --depth=1 origin e1e7689954147625babf8ad24a58c0ad6387c5df && git checkout FETCH_HEAD -- Sync-Data/projects/82d81ca2-05b9-4d84-926c-91f86ef959d4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Install audio dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
+          python -m pip install --disable-pip-version-check faster-whisper==1.1.1 "huggingface-hub<1"
+      - name: Prepare tracks and timed words
+        run: python output/82d81ca2-05b9-4d84-926c-91f86ef959d4/les-solitaires-v01/prepare_audio.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: les-solitaires-audio
+          path: les_solitaires_audio/
+          retention-days: 7
+          if-no-files-found: error
