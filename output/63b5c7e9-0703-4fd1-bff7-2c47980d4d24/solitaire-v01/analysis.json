@@ -1,0 +1,365 @@
+{
+  "duration": 26.84745585831352,
+  "sample_rate": 16000,
+  "clips": [
+    {
+      "start": 0,
+      "offset": 1.358,
+      "duration": 11.8355,
+      "audioPath": "audio/eebf05c9-e35f-4f2c-8fc2-10c250d9dd54.webm",
+      "sha256": "ce9db6b417d40a2982fc0b19f18b2ce967226b0462ab96cd46ba10fcfd91d1a6"
+    },
+    {
+      "start": 12.08695585831352,
+      "offset": 1.393,
+      "duration": 14.7605,
+      "audioPath": "audio/38e6e6ac-9b5f-4b20-86c5-144b6fbc0d63.webm",
+      "sha256": "8535580cfd7dc3d34067fa8e2a6b18d9a7bba3c01995bee8d608b22ac1aee315"
+    }
+  ],
+  "segments": [
+    {
+      "start": 1.04,
+      "end": 2.44,
+      "text": "Oh !",
+      "words": [
+        {
+          "start": 1.04,
+          "end": 1.92,
+          "text": " Oh",
+          "phones": [
+            "ˈɔ"
+          ],
+          "confidence": 0.099
+        },
+        {
+          "start": 1.92,
+          "end": 2.44,
+          "text": " !",
+          "phones": [
+            ""
+          ],
+          "confidence": 0.304
+        }
+      ]
+    },
+    {
+      "start": 2.44,
+      "end": 4.26,
+      "text": "Oh !",
+      "words": [
+        {
+          "start": 2.44,
+          "end": 2.86,
+          "text": " Oh",
+          "phones": [
+            "ˈɔ"
+          ],
+          "confidence": 0.075
+        },
+        {
+          "start": 2.86,
+          "end": 4.26,
+          "text": " !",
+          "phones": [
+            ""
+          ],
+          "confidence": 0.621
+        }
+      ]
+    },
+    {
+      "start": 4.26,
+      "end": 6.76,
+      "text": "C'est un peu trop picolé.",
+      "words": [
+        {
+          "start": 4.26,
+          "end": 4.26,
+          "text": " C",
+          "phones": [
+            "s",
+            "ˈe"
+          ],
+          "confidence": 0.112
+        },
+        {
+          "start": 4.26,
+          "end": 5.84,
+          "text": "'est",
+          "phones": [
+            "ˈɛ"
+          ],
+          "confidence": 0.891
+        },
+        {
+          "start": 5.84,
+          "end": 5.94,
+          "text": " un",
+          "phones": [
+            "ˈœ̃"
+          ],
+          "confidence": 0.162
+        },
+        {
+          "start": 5.94,
+          "end": 6.08,
+          "text": " peu",
+          "phones": [
+            "p",
+            "ˈø"
+          ],
+          "confidence": 0.203
+        },
+        {
+          "start": 6.08,
+          "end": 6.32,
+          "text": " trop",
+          "phones": [
+            "t",
+            "ʁ",
+            "ˈo"
+          ],
+          "confidence": 0.968
+        },
+        {
+          "start": 6.32,
+          "end": 6.76,
+          "text": " picolé.",
+          "phones": [
+            "p",
+            "i",
+            "k",
+            "o",
+            "l",
+            "ˈe"
+          ],
+          "confidence": 0.695
+        }
+      ]
+    },
+    {
+      "start": 7.56,
+      "end": 8.34,
+      "text": "Oh, fait chier.",
+      "words": [
+        {
+          "start": 7.56,
+          "end": 7.82,
+          "text": " Oh,",
+          "phones": [
+            "ˈɔ"
+          ],
+          "confidence": 0.523
+        },
+        {
+          "start": 7.88,
+          "end": 8.04,
+          "text": " fait",
+          "phones": [
+            "f",
+            "ˈɛ"
+          ],
+          "confidence": 0.217
+        },
+        {
+          "start": 8.04,
+          "end": 8.34,
+          "text": " chier.",
+          "phones": [
+            "ʃ",
+            "j",
+            "ˈe"
+          ],
+          "confidence": 0.974
+        }
+      ]
+    },
+    {
+      "start": 9.2,
+      "end": 10.7,
+      "text": "Oh !",
+      "words": [
+        {
+          "start": 9.2,
+          "end": 10.08,
+          "text": " Oh",
+          "phones": [
+            "ˈɔ"
+          ],
+          "confidence": 0.604
+        },
+        {
+          "start": 10.08,
+          "end": 10.7,
+          "text": " !",
+          "phones": [
+            ""
+          ],
+          "confidence": 0.437
+        }
+      ]
+    },
+    {
+      "start": 15.287,
+      "end": 18.447,
+      "text": "Putain d'alcool, de merde !",
+      "words": [
+        {
+          "start": 15.287,
+          "end": 16.007,
+          "text": " Putain",
+          "phones": [
+            "p",
+            "y",
+            "t",
+            "ˈɛ̃"
+          ],
+          "confidence": 0.691
+        },
+        {
+          "start": 16.007,
+          "end": 16.127,
+          "text": " d",
+          "phones": [
+            "d",
+            "ˈe"
+          ],
+          "confidence": 0.282
+        },
+        {
+          "start": 16.127,
+          "end": 16.507,
+          "text": "'alcool,",
+          "phones": [
+            "a",
+            "l",
+            "k",
+            "ˈɔ",
+            "l"
+          ],
+          "confidence": 0.979
+        },
+        {
+          "start": 16.887,
+          "end": 17.167,
+          "text": " de",
+          "phones": [
+            "d",
+            "ˈə-"
+          ],
+          "confidence": 0.866
+        },
+        {
+          "start": 17.167,
+          "end": 17.507,
+          "text": " merde",
+          "phones": [
+            "m",
+            "ˈɛ",
+            "ʁ",
+            "d"
+          ],
+          "confidence": 0.902
+        },
+        {
+          "start": 17.507,
+          "end": 18.447,
+          "text": " !",
+          "phones": [
+            ""
+          ],
+          "confidence": 0.339
+        }
+      ]
+    },
+    {
+      "start": 18.447,
+      "end": 20.087,
+      "text": "Quoi ?",
+      "words": [
+        {
+          "start": 18.447,
+          "end": 18.667,
+          "text": " Quoi",
+          "phones": [
+            "k",
+            "w",
+            "ˈa"
+          ],
+          "confidence": 0.754
+        },
+        {
+          "start": 18.667,
+          "end": 20.087,
+          "text": " ?",
+          "phones": [
+            ""
+          ],
+          "confidence": 0.686
+        }
+      ]
+    },
+    {
+      "start": 23.087,
+      "end": 24.847,
+      "text": "Ça fait si longtemps !",
+      "words": [
+        {
+          "start": 22.927,
+          "end": 23.287,
+          "text": " Ça",
+          "phones": [
+            "s",
+            "ˈa"
+          ],
+          "confidence": 0.727
+        },
+        {
+          "start": 23.287,
+          "end": 23.467,
+          "text": " fait",
+          "phones": [
+            "f",
+            "ˈɛ"
+          ],
+          "confidence": 0.895
+        },
+        {
+          "start": 23.467,
+          "end": 23.707,
+          "text": " si",
+          "phones": [
+            "s",
+            "ˈi"
+          ],
+          "confidence": 0.992
+        },
+        {
+          "start": 23.707,
+          "end": 24.047,
+          "text": " longtemps",
+          "phones": [
+            "l",
+            "ɔ̃",
+            "t",
+            "ˈɑ̃"
+          ],
+          "confidence": 0.958
+        },
+        {
+          "start": 24.047,
+          "end": 24.847,
+          "text": " !",
+          "phones": [
+            ""
+          ],
+          "confidence": 0.284
+        }
+      ]
+    }
+  ],
+  "method": "Faster-Whisper small CPU int8; eSpeak NG G2P, word-level estimated timestamps; RMS envelope available in artifact",
+  "run_id": 49821453419,
+  "source_commit": "7c70de1e96ccdc8d0c03ea4d917e4f97b6e76a41"
+}
