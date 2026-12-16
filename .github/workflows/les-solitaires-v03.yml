@@ -1,0 +1,39 @@
+name: Les Solitaires V03 - phonemes separes
+on:
+  push:
+    paths:
+      - ".github/workflows/les-solitaires-v03.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - name: Pin original Sync montage
+        run: git fetch --depth=1 origin e1e7689954147625babf8ad24a58c0ad6387c5df && git checkout FETCH_HEAD -- Sync-Data/projects/82d81ca2-05b9-4d84-926c-91f86ef959d4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install --disable-pip-version-check torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --disable-pip-version-check "transformers==4.55.4" "huggingface-hub<1" numpy scipy
+      - name: Marc only
+        run: python output/82d81ca2-05b9-4d84-926c-91f86ef959d4/les-solitaires-v03/independent_phones.py Marc
+      - name: Brigette only
+        run: python output/82d81ca2-05b9-4d84-926c-91f86ef959d4/les-solitaires-v03/independent_phones.py Brigette
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solitaires-v03-phonemes
+          path: solitaires_v03_audio/
+          retention-days: 7
+          if-no-files-found: error
