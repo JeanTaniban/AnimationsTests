@@ -241,6 +241,17 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "Marc fait une tete blasé et léandre fait un tete vexé."
+    },
+    {
+      "id": "f20b224f-27e8-4c01-8be8-89ff2296a652",
+      "trackId": "70cd69ed-71be-432c-9b36-57241a7cc337",
+      "start": 16.428571428571427,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Plan sur la scène de concert endiablée avec une foule qui remplie la salle de concert."
     }
   ]
 }
