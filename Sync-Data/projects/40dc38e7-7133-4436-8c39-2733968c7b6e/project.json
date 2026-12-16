@@ -617,6 +617,17 @@
       "sourceDuration": 4.0935,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/3e1807b7-d05e-4558-bd36-8974553bebdb.webm"
+    },
+    {
+      "id": "3055b537-0093-454d-b63d-f1297da446d0",
+      "trackId": "70cd69ed-71be-432c-9b36-57241a7cc337",
+      "start": 67.73684210526316,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Tout le monde s'en va de la scène, laissant Marc seul sur scène endormi."
     }
   ]
 }
