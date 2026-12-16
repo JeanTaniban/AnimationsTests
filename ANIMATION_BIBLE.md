@@ -756,3 +756,12 @@ Ce document constitue la **bible d'instructions complète** à partir de tous le
 - Un personnage qui se déplace doit avancer dans le monde, pas seulement onduler sur place. Définir une trajectoire en coordonnées du décor, avec repères fixes, contact au sol et déplacement relatif au fond. Le travelling suit le personnage ; le parallaxe et les changements de repères rendent le déplacement perceptible. Tester la distance parcourue, les raccords et les arrêts.
 - Associer explicitement chaque piste de dialogue Sync à un personnage. Exécuter reconnaissance phonétique et estimation d'activité sur les clips propres à cette piste, dans des processus indépendants ; ne jamais déduire les mouvements labiaux du mix global. Préserver les offsets, silences et chevauchements. La voix off reste indépendante.
 - Monter les champs/contrechamps sur les détections réelles et les intentions. Par exemple dans Les Solitaires, couper de Brigette à Marc avant « OK, j'arrive ». Un clip long peut contenir des silences : sa simple durée ne signifie pas que le personnage parle. Contrôler à la fois le signal de commande labiale et le personnage visible. Documenter les incertitudes des détections CTC, qui ne sont pas un alignement phonétique exact.
+
+---
+
+## 22. Retours V05 — orientation du corps, POV et ouverture
+
+- Un plan axial doit montrer le personnage réellement de face ou de dos selon l'orientation caméra/personnage. Ne pas simplement conserver un sprite latéral devant un décor axial. La tête, le buste, la queue et les accessoires doivent partager la projection. Contrôler la silhouette connexe, la profondeur de la queue et les appuis au sol.
+- Les plans POV doivent utiliser une caméra ancrée au personnage et un fond cohérent avec son orientation et son déplacement. Les repères du décor doivent évoluer en perspective ; ne pas seulement coller un accessoire devant un fond immobile ou recadré. Éviter les doublons visibles du personnage dans les inserts.
+- Dynamiser particulièrement l'ouverture par des valeurs de plans différentes et des raccords motivés par le récit. Ne pas confondre dynamisme et fréquence arbitraire des zooms.
+- Si l'utilisateur demande une validation avant régénération, préparer les corrections, les tests, les planches et des extraits de contrôle, puis attendre son accord explicite avant l'export du film intégral. Conserver un état de reprise et une empreinte des sources afin de ne pas réutiliser de blocs rendus par un autre code.
