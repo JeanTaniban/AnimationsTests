@@ -24,5 +24,29 @@ function split(c,time,id){
  if(c.audioPath){left.sourceDuration=right.sourceDuration=source;right.audioPath="audio/"+id+c.audioPath.slice(c.audioPath.lastIndexOf("."));}
  return [left,right];
 }
-return {types,validate,merge,active,eq,layout,trim,move,split,minClip};};
+// Only changed objects are saved; never restore a whole shared manifest.
+const cloneJSON=x=>JSON.parse(JSON.stringify(x));
+function historyPatch(before,after){
+ validate(before);validate(after);if(before.id!==after.id)throw Error("Projet différent");
+ const changes=[];
+ if(!eq(before.name,after.name))changes.push({key:"name",before:before.name,after:after.name});
+ for(const key of ["tracks","clips"]){
+  const a=new Map(before[key].map(x=>[x.id,x])),b=new Map(after[key].map(x=>[x.id,x]));
+  for(const id of new Set([...a.keys(),...b.keys()])){const l=a.get(id)??null,r=b.get(id)??null;if(!eq(l,r))changes.push({key,id,before:l,after:r});}
+ }
+ return cloneJSON(changes);
+}
+function applyHistory(p,patch,redo=false){
+ validate(p);const from=redo?"before":"after",to=redo?"after":"before",next=cloneJSON(p);
+ for(const ch of patch){
+  if(ch.key==="name"){if(!eq(next.name,ch[from]))throw Error("Le nom a été modifié depuis cette action.");next.name=ch[to];continue;}
+  if(!["tracks","clips"].includes(ch.key))throw Error("Historique invalide");
+  const list=next[ch.key],i=list.findIndex(x=>x.id===ch.id),current=i<0?null:list[i];
+  if(!eq(current,ch[from]))throw Error("Un élément de cette action a été modifié depuis.");
+  if(ch[to]===null){if(i>=0)list.splice(i,1);}
+  else if(i>=0)list[i]=cloneJSON(ch[to]);else list.push(cloneJSON(ch[to]));
+ }
+ return validate(next);
+}
+return {types,validate,merge,active,eq,layout,trim,move,split,minClip,historyPatch,applyHistory};};
 export const C=core();

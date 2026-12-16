@@ -18,7 +18,31 @@ function saveConfig(){const local={...config,token:config.remember?config.token:
 function schedule(){if(!polling&&config.token&&navigator.onLine)setStatus("Modifications en attente");clearTimeout(timer);timer=setTimeout(()=>sync(),2000);}
 function idle(){return !busy&&!recording&&!playing&&!drag&&!$("config").open&&!$("editor").open;}
 async function task(fn){if(!idle())return;busy=true;renderControls();try{await fn();}catch(e){msg(e.message||String(e));}finally{busy=false;render();}}
-async function edit(fn){if(!project())throw Error("Créez un projet.");const old=copy(records[selected]);try{const draft=copy(old.local);fn(draft);C.validate(draft);records[selected].local=draft;records[selected].dirty=true;await persist();}catch(e){records[selected]=old;throw e;}schedule();}
+const HISTORY_LIMIT=50;
+function historyOf(r){return r?.history||{undo:[],redo:[]};}
+async function edit(fn){if(!project())throw Error("Créez un projet.");const id=selected,old=copy(records[id]),r=records[id];try{
+ const draft=copy(old.local);fn(draft);C.validate(draft);const patch=C.historyPatch(old.local,draft);
+ if(C.eq(old.local,draft))return;
+ const hist=historyOf(r);r.history={undo:patch.length?[...hist.undo,patch].slice(-HISTORY_LIMIT):hist.undo,redo:[]};
+ r.local=draft;r.dirty=true;await persist();
+ }catch(e){records[id]=old;throw e;}schedule();}
+async function historyStep(redo=false){
+ const id=selected,r=records[id];if(!r||r.conflict||r.resolution)return;
+ const old=copy(r),hist=historyOf(r),from=redo?"redo":"undo",to=redo?"undo":"redo",patch=hist[from].at(-1);if(!patch)return;
+ let next;
+ try{next=C.applyHistory(r.local,patch,redo);}
+ catch(e){if(!await confirmAction("Action impossible à "+(redo?"rétablir":"annuler"),e.message+" Les modifications actuelles restent intactes. Ignorer cette entrée de l’historique ?","Ignorer"))return;
+  try{r.history={...hist,[from]:hist[from].slice(0,-1)};await persist();}catch(err){records[id]=old;throw err;}msg("Entrée ignorée, projet inchangé.");return;
+ }
+ try{r.local=next;r.history={...hist,[from]:hist[from].slice(0,-1),[to]:[...hist[to],patch].slice(-HISTORY_LIMIT)};r.dirty=polling||!r.base||!C.eq(next,r.base);await persist();}
+ catch(e){records[id]=old;throw e;}
+ schedule();msg(redo?"Action rétablie.":"Action annulée.");
+}
+function renderHistoryControls(){
+ const r=records[selected],hist=historyOf(r),lock=busy||!!playing||!!recording||!!drag||!r||!!r.conflict||!!r.resolution;
+ $("undo").disabled=lock||!hist.undo.length;$("redo").disabled=lock||!hist.redo.length;
+ $("undo").title="Annuler (Ctrl+Z) · "+hist.undo.length+" action(s)";$("redo").title="Rétablir (Ctrl+Y) · "+hist.redo.length+" action(s)";
+}
 function makeProject(name){const id=uid();return {schemaVersion:1,id,name,archived:false,tracks:[["dialogue","Dialogue 1"],["dialogue","Dialogue 2"],...Object.entries(labels).filter(([type])=>type!=="dialogue")].map(([type,name],order)=>({id:uid(),name,type,order,volume:1,muted:false,solo:false})),clips:[]};}
 function choose(id){selected=id;trackId="";selectedClip="";closeMenu();position=0;render();$("timeline").scrollLeft=0;$("timeline").scrollTop=0;refreshNavigation();}
 function track(){return project()?.tracks.find(t=>t.id===trackId);}
@@ -47,7 +71,7 @@ function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)
 function button(txt,fn){const b=el("button",txt);b.onclick=e=>{e.stopPropagation();task(fn);};return b;}
 function options(node,items,value){node.replaceChildren(...items.map(([v,n])=>{const o=el("option",n);o.value=v;return o;}));node.value=value;}
 function conflictTarget(){const selectedRecord=records[selected];return selectedRecord?.conflict||selectedRecord?.resolution&&selectedRecord.resolution.choice!=="delete"?selectedRecord:Object.values(records).find(r=>r.conflict||r.resolution&&r.resolution.choice!=="delete");}
-function renderControls(){const p=project(),lock=busy||!!playing||!!recording,has=!!p;for(const id of ["projects","create","rename","archive","sync","play","record","import","note","addTrack","export","tracks","settings"])$(id).disabled=lock||(!has&&["rename","archive","play","record","import","note","addTrack","export","tracks"].includes(id));$("record").disabled=busy||(!recording&&!!playing)||!has;$("record").textContent=recording?"■ Terminer":"● Micro";$("record").classList.toggle("recording",!!recording);$("stop").disabled=!playing||!!recording;$("monitor").disabled=lock;$("monitor").checked=monitorEnabled;$("rewind").disabled=lock||!has;const target=conflictTarget();$("resolve").hidden=!target;$("resolve").disabled=lock||!!(target?.resolution&&polling);$("resolve").textContent=target?.resolution?"Résolution en attente":"Résoudre le conflit";$("position").disabled=lock;$("zoom").disabled=lock;renderEditControls();}
+function renderControls(){const p=project(),lock=busy||!!playing||!!recording,has=!!p;for(const id of ["projects","create","rename","archive","sync","play","record","import","note","addTrack","export","tracks","settings"])$(id).disabled=lock||(!has&&["rename","archive","play","record","import","note","addTrack","export","tracks"].includes(id));$("record").disabled=busy||(!recording&&!!playing)||!has;$("record").textContent=recording?"■ Terminer":"● Micro";$("record").classList.toggle("recording",!!recording);$("stop").disabled=!playing||!!recording;$("monitor").disabled=lock;$("monitor").checked=monitorEnabled;$("rewind").disabled=lock||!has;const target=conflictTarget();$("resolve").hidden=!target;$("resolve").disabled=lock||!!(target?.resolution&&polling);$("resolve").textContent=target?.resolution?"Résolution en attente":"Résoudre le conflit";$("position").disabled=lock;$("zoom").disabled=lock;renderEditControls();renderHistoryControls();}
 function headWidth(){return $("timeline").querySelector(".trackhead")?.offsetWidth||110;}
 function setPosition(n){position=Math.min(86400,Math.max(0,Number(n)||0));$("position").value=position.toFixed(2);if(editMode)renderEditControls();const cur=$("timeline").querySelector(".cursor");if(cur)cur.style.left=headWidth()+position*zoom+"px";}
 function refreshNavigation(){
@@ -136,13 +160,14 @@ function showMenu(e){
  menu.hidden=false;menu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-menu.offsetWidth-5))+"px";menu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-menu.offsetHeight-5))+"px";
 }
 function bindEditing(){
- const main=$("timeline");$("editMode").onclick=toggleEdit;$("splitClip").onclick=()=>task(splitSelected);$("clipProperties").onclick=()=>{const c=currentClip();if(c)task(()=>modifyClip(c));};$("removeClip").onclick=()=>task(removeSelected);
+ const main=$("timeline");$("undo").onclick=()=>task(()=>historyStep(false));$("redo").onclick=()=>task(()=>historyStep(true));$("editMode").onclick=toggleEdit;$("splitClip").onclick=()=>task(splitSelected);$("clipProperties").onclick=()=>{const c=currentClip();if(c)task(()=>modifyClip(c));};$("removeClip").onclick=()=>task(removeSelected);
  main.addEventListener("pointermove",moveClipDrag);main.addEventListener("pointerup",e=>endClipDrag(e));main.addEventListener("pointercancel",e=>endClipDrag(e,true));main.addEventListener("lostpointercapture",e=>{if(drag?.id===e.pointerId)endClipDrag(e,true);});
  main.addEventListener("contextmenu",showMenu);
  document.addEventListener("pointerdown",e=>{if(!e.target.closest("#contextMenu"))closeMenu();});
  document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){closeMenu();return;}
-  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest("input,textarea,select,[contenteditable=true],dialog")||document.querySelector("dialog[open]"))return;
+  if(e.repeat||e.altKey||e.target.closest("input,textarea,select,[contenteditable=true],dialog")||document.querySelector("dialog[open]"))return;
+  if(e.ctrlKey||e.metaKey){const k=e.key.toLowerCase();if(k==="z"||k==="y"){e.preventDefault();const redo=k==="y"||e.shiftKey;if(!$(redo?"redo":"undo").disabled)task(()=>historyStep(redo));}return;}
   if(e.code==="Space"){e.preventDefault();if(recording)return;if(playing)stop();else play();}
   else if(e.key.toLowerCase()==="e"){e.preventDefault();toggleEdit();}
   else if(editMode&&idle()&&e.key.toLowerCase()==="s"&&!$("splitClip").disabled){e.preventDefault();task(splitSelected);}
@@ -206,7 +231,7 @@ function integrate(results){
   const live=records[id];
   if(operation){
    if(!live||live.resolution?.id!==operation.id)continue;
-   delete live.resolution;
+   delete live.resolution;delete live.history;
    if(missing){
     if(C.eq(live.local,base)){delete records[id];if(selected===id){selected="";trackId="";position=0;changed=true;}}
     else{live.base=null;live.sha=null;live.conflict="Projet distant absent ; nouvelles modifications locales conservées";live.remote=null;live.dirty=true;}

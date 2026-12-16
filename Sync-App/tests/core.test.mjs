@@ -17,5 +17,10 @@ test("right trim and extension bounded by source",()=>{const x=C.trim(long,"righ
 test("split preserves source ranges and distinct compatible paths",()=>{const [l,r]=C.split(long,3.2,id(6));return near(l.duration,1.2)&&near(r.offset,2.2)&&near(r.duration,1.8)&&r.audioPath==="audio/"+id(6)+".webm"&&C.validate({...mix,clips:[l,r]}).clips.length===2;});
 test("split rejects endpoints",()=>throws(()=>C.split(long,2,id(6)))&&throws(()=>C.split(long,5,id(6))));
 test("move keeps audio region and clamps start",()=>{const x=C.move(long,-1,vt.id);return x.start===0&&x.trackId===vt.id&&x.offset===long.offset&&x.duration===long.duration;});
+test("undo and redo preserve independent remote clips",()=>{const patch=C.historyPatch(p,a),combined=C.merge(p,a,b),undone=C.applyHistory(combined,patch);return C.eq(undone,b)&&C.eq(C.applyHistory(undone,patch,true).clips.sort((x,y)=>x.id.localeCompare(y.id)),combined.clips.sort((x,y)=>x.id.localeCompare(y.id)));});
+test("history refuses changed target and leaves input intact",()=>{const patch=C.historyPatch(p,a),other={...a,clips:[{...clip(3),text:"remote"}]};return throws(()=>C.applyHistory(other,patch))&&other.clips[0].text==="remote";});
+test("undo track creation cannot remove remote dependent clip",()=>throws(()=>C.applyHistory(a,C.historyPatch({...p,tracks:[]},p))));
+test("history split is atomic and reversible",()=>{const [l,r]=C.split(long,3.2,id(6)),before={...mix,clips:[long]},after={...mix,clips:[l,r]},patch=C.historyPatch(before,after);return C.eq(C.applyHistory(after,patch),before)&&C.eq(C.applyHistory(before,patch,true),after);});
+test("history no-op and name change",()=>C.historyPatch(p,p).length===0&&C.applyHistory({...p,name:"New"},C.historyPatch(p,{...p,name:"New"})).name===p.name);
 return out;};
 for(const name of tests(C))console.log("PASS",name);
