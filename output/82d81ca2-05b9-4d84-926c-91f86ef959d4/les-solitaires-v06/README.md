@@ -1,0 +1,11 @@
+# Les Solitaires V06 — rendu intégral validé
+Base V05 finale, Sync e1e7689954147625babf8ad24a58c0ad6387c5df. Aucune modification de Sync-Data, aucun calcul distant.
+
+## Corrections
+Le tunnel axial V05 avait un sol fini dont le bord apparaissait en bas de l'image. Le nouveau module tunnel.py projette des rayons sur un sol continu, une voûte elliptique et une paroi rocheuse de fond. Les matériaux et lampes sont échantillonnés en coordonnées du décor. Le personnage est projeté avec la focale, la hauteur caméra et la distance du même plan. Vue latérale partageant textures et positions longitudinales des lampes, sens de déplacement conservé à l'entrée. Le travelling frontal se prolonge jusqu'au gag et au zoom final sans changer de fond. Maillage commun de Marc sur toutes ses orientations, transition du regard POV sol/horizon continue, inserts animés avec le cycle de déplacement. 25 séquences conservées, 24 limites contrôlées.
+
+## Validation
+33 tests réussis, 440 contrôles géométriques, 48 captures autour des limites de plans, 16 captures extraites du film final examinées. 2630 images, 30 fps, 1920x1080 (base 1280x720), vidéo 87,666667 s, audio 87,648 s. Décodage intégral réussi. Les flux démarrent à zéro. PCM décodé strictement identique à V05, SHA256 c09ba814311321b5204fdcf0018086b1bae6ff1426315998d72cd1c989f77e7d. Encodage interrompu puis repris en 20 blocs contigus validés. SHA256 vidéo 5c19d0dee7e746a6c0d8c349ac7d556aac17b73617795e7a1bad8d57b5a47f5c.
+
+## Livraison et limites
+Les_Solitaires_V06.mp4 et Les_Solitaires_V06_Sources.zip (86 fichiers) livrés dans le chat. Les sources Python locales, les captures, les ressources et les rapports sont intégrés dans le ZIP, non transférés intégralement au dépôt. Le projet reste hybride 2.5D ; les POV, le décor latéral et le tunnel frontal ne constituent pas une scène 3D unique. Locomotion et visèmes stylisés, transcription inchangée. Validation visuelle par captures, pas visionnage intégral. Le script de reprise simplifié après livraison a été contrôlé syntaxiquement et par inventaire, pas réexécuté intégralement.
