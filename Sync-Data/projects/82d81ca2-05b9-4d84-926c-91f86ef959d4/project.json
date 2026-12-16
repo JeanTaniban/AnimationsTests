@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "82d81ca2-05b9-4d84-926c-91f86ef959d4",
+  "name": "Les Solitaires",
+  "archived": false,
+  "tracks": [
+    {
+      "id": "acfb5ed3-90ce-4bdc-b3fc-d6ff403657b4",
+      "name": "Dialogue 1",
+      "type": "dialogue",
+      "order": 0,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "77973276-6a12-4a7a-9f75-58719b9258e2",
+      "name": "Dialogue 2",
+      "type": "dialogue",
+      "order": 1,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "41edb1c6-5dc4-4582-adf2-c5e6d5dc0bcb",
+      "name": "Voix off",
+      "type": "voiceover",
+      "order": 2,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "60f2fe2d-0f95-45c5-9bbd-e9d641ad8c50",
+      "name": "Commentaire vocal",
+      "type": "vocal_note",
+      "order": 3,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "6ae42d98-0c44-470c-98d8-925b552f1fd7",
+      "name": "Commentaire écrit",
+      "type": "text_note",
+      "order": 4,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    }
+  ],
+  "clips": []
+}
