@@ -279,6 +279,28 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "Marc entame son entrée dans la longue grotte qui donne sur la maison de marc et brigette."
+    },
+    {
+      "id": "d94f142d-fac8-4e81-89c4-897b8f083b08",
+      "trackId": "6ae42d98-0c44-470c-98d8-925b552f1fd7",
+      "start": 65.67857142857143,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "On voit un zoom sur le visage de Marc pendant qu'il marche. Il regarde devant lui."
+    },
+    {
+      "id": "2d32a809-985f-4e7f-bde4-13dedc68d500",
+      "trackId": "6ae42d98-0c44-470c-98d8-925b552f1fd7",
+      "start": 77.73771428571429,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Au mot chiante, il s'arrete sur place. Regarde la camera et reste comme ca blasé. La camera ne bouge pas et une feuille passe devant son visage figé avec un peti courant d'air."
     }
   ]
 }
