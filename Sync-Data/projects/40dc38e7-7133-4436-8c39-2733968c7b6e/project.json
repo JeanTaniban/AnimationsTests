@@ -464,13 +464,13 @@
     {
       "id": "59037e00-5667-4b7f-9a50-accd235033c9",
       "trackId": "970e743a-9449-4aee-81af-f2e5d7f31c07",
-      "start": 37.58064516129032,
-      "duration": 2.4335000000000004,
+      "start": 37.12903225806451,
+      "duration": 1.852854838709678,
       "offset": 1.2,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
       "authorName": "MatthisPC",
       "color": "#3885e8",
-      "sourceDuration": 3.6335,
+      "sourceDuration": 3.6335000000000006,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/59037e00-5667-4b7f-9a50-accd235033c9.webm"
     }
