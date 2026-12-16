@@ -118,6 +118,32 @@ try{
  await b.page.locator("#projects").selectOption("");assert.ok(await b.page.locator("#resolve").isVisible());await click(b,"resolve");await b.page.locator("#takeRemote").click();await b.page.locator("#resolve").waitFor({state:"hidden"});await settled(b);
  await b.page.locator("#projects").selectOption(id);assert.equal(await b.page.locator(".clip").filter({hasText:"Brouillon à remplacer"}).count(),0);assert.equal(await b.page.locator("#tracks option").count(),4);assert.deepEqual(manifest(),remoteOnly);
  console.log("PASS remote choice resolves structural conflict and works when another project is selected");
+ // Import deterministic four-second PCM: silence, then tone. Check actual Canvas pixels.
+ const waveRate=24000,waveFrames=waveRate*4,wav=Buffer.alloc(44+waveFrames*2);
+ wav.write("RIFF",0);wav.writeUInt32LE(wav.length-8,4);wav.write("WAVEfmt ",8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(waveRate,24);wav.writeUInt32LE(waveRate*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write("data",36);wav.writeUInt32LE(waveFrames*2,40);
+ for(let i=waveRate*2;i<waveFrames;i++)wav.writeInt16LE(Math.round(18000*Math.sin(i*2*Math.PI*440/waveRate)),44+i*2);
+ const second=manifest().tracks.filter(t=>t.type==="dialogue")[1].id;
+ await b.page.locator("#tracks").selectOption(second);await click(b,"rewind");
+ await b.page.locator("#audioFile").setInputFiles({name:"wave-test.wav",mimeType:"audio/wav",buffer:wav});
+ await synced(b,()=>manifest().clips.some(c=>c.trackId===second&&c.audioPath?.endsWith(".wav")));
+ const waveClip=manifest().clips.find(c=>c.trackId===second&&c.audioPath?.endsWith(".wav")),waveNode=b.page.locator('[data-clip-id="'+waveClip.id+'"]');
+ await waveNode.scrollIntoViewIfNeeded();
+ const readyWave=waveNode.locator('canvas[data-state="ready"]');await readyWave.waitFor({timeout:30000});
+ const heights=loc=>loc.evaluate(el=>{const ctx=el.getContext("2d"),w=el.width,h=el.height,px=ctx.getImageData(0,0,w,h).data;const height=x=>{let n=0;for(let y=0;y<h;y++)if(px[(y*w+x)*4+3]>100)n++;return n;};return [height(Math.floor(w*.25)),height(Math.floor(w*.75))];});
+ const hs=await heights(readyWave);assert.ok(hs[0]<=2&&hs[1]>15,JSON.stringify(hs));
+ const cacheKey="wave-v1/"+id+"/"+waveClip.audioPath;
+ assert.ok(await b.page.evaluate(key=>new Promise((resolve,reject)=>{const req=indexedDB.open("sync-animations-v1");req.onsuccess=()=>{const d=req.result,r=d.transaction("meta").objectStore("meta").get(key);r.onsuccess=()=>{resolve(r.result?.peaks?.length>0);d.close();};r.onerror=reject;};req.onerror=reject;}),cacheKey));
+ console.log("PASS actual PCM silence and amplitude rendered and cached in IndexedDB");
+ await click(b,"editMode");await waveNode.click();await b.page.locator("#position").fill("2");await b.page.locator("#position").press("Tab");await click(b,"splitClip");
+ await synced(b,()=>manifest().clips.filter(c=>c.trackId===second&&c.audioPath).length===2);
+ const waveRight=manifest().clips.find(c=>c.trackId===second&&c.audioPath&&c.id!==waveClip.id);
+ assert.ok(Math.abs(waveRight.offset-2)<.01);
+ const leftCanvas=b.page.locator('[data-clip-id="'+waveClip.id+'"] canvas[data-state="ready"]'),rightCanvas=b.page.locator('[data-clip-id="'+waveRight.id+'"] canvas[data-state="ready"]');
+ await leftCanvas.waitFor({timeout:30000});await rightCanvas.waitFor({timeout:30000});assert.ok((await heights(leftCanvas)).every(h=>h<=2));assert.ok((await heights(rightCanvas)).every(h=>h>15));
+ await b.ctx.addInitScript(()=>{OfflineAudioContext.prototype.decodeAudioData=function(){return Promise.reject(Error("decode intentionally disabled"));};});
+ await b.page.reload();await settled(b);await b.page.locator('[data-clip-id="'+waveRight.id+'"]').scrollIntoViewIfNeeded();await rightCanvas.waitFor({timeout:30000});assert.ok((await heights(rightCanvas)).every(h=>h>15));
+ console.log("PASS split waveform respects source offsets and survives reload without decoding");
+
  // Deletion uses an archived tombstone, never deletes audio or unrelated files.
  const audioPaths=[...files.keys()].filter(k=>k.includes("/audio/"));const unrelated="unrelated/file.txt";files.set(unrelated,{content:"YWJj",sha:"preserved"});
  await b.page.locator(".projectmenu summary").click();await click(b,"archive");await b.page.locator("#editorSubmit").click();await synced(b,()=>manifest().archived===true);assert.equal(await b.page.locator("#projects option").filter({hasText:"Test partagé"}).count(),0);

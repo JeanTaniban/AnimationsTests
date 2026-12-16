@@ -48,5 +48,35 @@ function applyHistory(p,patch,redo=false){
  }
  return validate(next);
 }
-return {types,validate,merge,active,eq,layout,trim,move,split,minClip,historyPatch,applyHistory};};
+// Compact symmetric amplitude envelope, based on actual PCM samples.
+async function wavePeaks(channels,sampleRate,yieldWork=async()=>{}){
+ if(!Array.isArray(channels)||!channels.length||!finite(sampleRate)||sampleRate<=0)throw Error("PCM invalide");
+ const length=channels[0].length;
+ if(!length||channels.some(x=>x.length!==length))throw Error("PCM vide ou incohérent");
+ const stride=Math.max(1,Math.ceil(sampleRate/200),Math.ceil(length/120000)),peaks=new Uint8Array(Math.ceil(length/stride));
+ let work=0;
+ for(const channel of channels){
+  for(let bin=0;bin<peaks.length;bin++){
+   const end=Math.min(length,(bin+1)*stride);let peak=peaks[bin]/255;
+   for(let i=bin*stride;i<end;i++){
+    peak=Math.max(peak,Math.abs(channel[i])||0);
+    if(++work>=32768){work=0;await yieldWork();}
+   }
+   peaks[bin]=Math.min(255,Math.round(peak*255));
+  }
+ }
+ return {duration:length/sampleRate,step:stride/sampleRate,peaks};
+}
+function waveColumns(w,start,duration,width){
+ if(!w||!finite(start)||!finite(duration)||duration<=0||!finite(width)||width<1||!finite(w.step)||w.step<=0)throw Error("Fenêtre audio invalide");
+ const n=Math.min(2048,Math.floor(width)),out=new Uint8Array(n);
+ for(let x=0;x<n;x++){
+  const a=start+duration*x/n,b=start+duration*(x+1)/n;
+  if(b<=0||a>=w.duration)continue;
+  const first=Math.max(0,Math.floor(a/w.step+1e-8)),last=Math.min(w.peaks.length,Math.ceil(b/w.step-1e-8));
+  let value=0;for(let i=first;i<last;i++)value=Math.max(value,w.peaks[i]);out[x]=value;
+ }
+ return out;
+}
+return {types,validate,merge,active,eq,layout,trim,move,split,minClip,historyPatch,applyHistory,wavePeaks,waveColumns};};
 export const C=core();

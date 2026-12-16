@@ -99,3 +99,11 @@ footer{grid-area:controls;position:relative;min-width:0;padding:8px 10px max(8px
 @media (pointer:fine) and (min-width:950px){body{--track-width:190px;grid-template-columns:minmax(0,1fr) 248px;grid-template-rows:58px minmax(0,1fr);grid-template-areas:"header project" "workspace controls"}.workspace{padding:0 14px 12px}.timelinebar{padding:8px 0}.editbar{padding-bottom:8px}.trackhead{padding:10px 12px}.trackhead strong{font-size:14px}.tracktools{gap:6px}.trackhead button{min-width:34px}.brand strong{font-size:27px}.brand small{font-size:10px}.projectbar{padding:8px}.editbar button{min-height:36px;font-size:13px}#selectionInfo{font-size:12px}.sourcebar button,.transport button{min-height:42px}.monitor small{display:block}footer{padding:14px;gap:14px}.clip{font-size:13px}}
 
 .history-tools{display:flex;gap:4px;flex-shrink:0}.history-tools button{font-size:20px;line-height:1;min-width:36px;min-height:36px;padding:4px 7px}.history-tools button:not(:disabled){color:#a5f4dd}.history-tools button:disabled{opacity:.35}@media(pointer:coarse){.history-tools button{min-width:38px;min-height:40px}}@media(max-width:360px){.editbar{gap:3px;flex-wrap:wrap}.history-tools{gap:2px}.editbar button{padding:4px 5px}#selectionInfo{flex:1;min-width:40px}}
+
+/* Real, locally cached PCM envelope. Pointer events stay on the clip and its trim handles. */
+.clip.audio-clip{padding-top:2px;padding-bottom:24px;line-height:14px}
+.clip.audio-clip small{margin-top:0;font-size:10px;line-height:12px}
+.waveform{position:absolute;bottom:2px;left:0;height:22px;width:0;pointer-events:none;opacity:.85}
+.waveform[data-state=pending]{display:none}
+.trim-grip{z-index:1}
+.clip.dragging .waveform{opacity:.55}

@@ -24,3 +24,15 @@ test("history split is atomic and reversible",()=>{const [l,r]=C.split(long,3.2,
 test("history no-op and name change",()=>C.historyPatch(p,p).length===0&&C.applyHistory({...p,name:"New"},C.historyPatch(p,{...p,name:"New"})).name===p.name);
 return out;};
 for(const name of tests(C))console.log("PASS",name);
+
+const mono=new Float32Array(4000);mono.fill(.5,2000);const other=new Float32Array(4000);other[999]=-.9;
+let yields=0;
+const w=await C.wavePeaks([mono,other],1000,async()=>{yields++;});
+function check(name,condition){if(!condition)throw Error(name);console.log("PASS",name);}
+check("waveform silence and multichannel transient",w.peaks[0]===0&&w.peaks[199]>=229&&w.peaks[400]===128&&w.duration===4);
+const silent=C.waveColumns(w,0,.8,80),tone=C.waveColumns(w,2,2,80);
+check("waveform region uses actual source offset",silent.every(x=>x===0)&&tone.every(x=>x===128));
+check("waveform zoom retains transient maximum",C.waveColumns(w,0,2,2)[0]>=229);
+const longWave=await C.wavePeaks([new Float32Array(600001)],1000,async()=>{yields++;});
+check("waveform bounded resolution and cooperative processing",longWave.peaks.length<=120000&&yields>=18);
+check("waveform columns bounded and outside source silent",C.waveColumns(w,4,1,10000).length===2048&&C.waveColumns(w,4,1,8).every(x=>x===0));

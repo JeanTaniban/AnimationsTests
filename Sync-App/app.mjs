@@ -75,6 +75,7 @@ function renderControls(){const p=project(),lock=busy||!!playing||!!recording,ha
 function headWidth(){return $("timeline").querySelector(".trackhead")?.offsetWidth||110;}
 function setPosition(n){position=Math.min(86400,Math.max(0,Number(n)||0));$("position").value=position.toFixed(2);if(editMode)renderEditControls();const cur=$("timeline").querySelector(".cursor");if(cur)cur.style.left=headWidth()+position*zoom+"px";}
 function refreshNavigation(){
+ queueWavePaint();
  const main=$("timeline"),max=Math.max(0,main.scrollWidth-main.clientWidth),from=main.scrollLeft/zoom,to=from+Math.max(0,main.clientWidth-headWidth())/zoom;
  $("navScroll").max=String(max);$("navScroll").value=String(Math.round(main.scrollLeft));
  $("navScroll").disabled=!project()||max<1;$("navBack").disabled=!project()||main.scrollLeft<1;$("navNext").disabled=!project()||main.scrollLeft>=max-1;$("navCursor").disabled=!project();
@@ -174,6 +175,61 @@ function bindEditing(){
   else if(editMode&&idle()&&e.key==="Delete"&&currentClip()){e.preventDefault();task(removeSelected);}
  });
 }
+// Waveforms are optional visual data. No manifest edits or Git uploads.
+const waveMemory=new Map(),waveFailed=new Map(),WAVE_CACHE_LIMIT=64;
+let waveFrame=0,waveJob=false;
+function waveKey(p,c){return "wave-v1/"+p.id+"/"+c.audioPath;}
+function validWave(w){return !!w&&w.peaks instanceof Uint8Array&&w.peaks.length>0&&w.peaks.length<=120000&&Number.isFinite(w.step)&&w.step>0&&Number.isFinite(w.duration)&&w.duration>0;}
+function rememberWave(key,w){waveMemory.delete(key);waveMemory.set(key,w);while(waveMemory.size>WAVE_CACHE_LIMIT)waveMemory.delete(waveMemory.keys().next().value);}
+function queueWavePaint(){if(!db||waveFrame||document.hidden)return;waveFrame=requestAnimationFrame(()=>{waveFrame=0;refreshWaves();});}
+function waveVisible(node,main){
+ const r=node.getBoundingClientRect(),m=main.getBoundingClientRect(),left=Math.max(r.left+node.clientLeft,m.left+main.clientLeft+headWidth()),right=Math.min(r.left+node.clientLeft+node.clientWidth,m.left+main.clientLeft+main.clientWidth);
+ if(right-left<1||r.bottom<=m.top+30||r.top>=m.bottom)return null;
+ return {left:Math.max(0,left-r.left-node.clientLeft),width:right-left,total:Math.max(1,node.clientWidth)};
+}
+function paintWave(canvas,w,c,vis){
+ const left=Math.max(0,Math.floor(vis.left)),width=Math.max(1,Math.ceil(vis.width)),n=Math.min(2048,width),height=44;
+ const start=c.offset+c.duration*left/vis.total,duration=c.duration*Math.min(width,vis.total-left)/vis.total;
+ if(duration<=0)return;
+ const signature=[left,width,vis.total,c.offset,c.duration].join("/");
+ if(canvas.dataset.signature===signature&&canvas.dataset.state==="ready")return;
+ canvas.width=n;canvas.height=height;canvas.style.left=left+"px";canvas.style.width=width+"px";
+ const ctx=canvas.getContext("2d");if(!ctx)return;
+ const values=C.waveColumns(w,start,duration,n);ctx.fillStyle="rgba(255,255,255,0.82)";
+ for(let x=0;x<n;x++){const amplitude=Math.max(1,Math.round(values[x]/255*(height-4)));ctx.fillRect(x,Math.floor((height-amplitude)/2),1,amplitude);}
+ canvas.dataset.signature=signature;canvas.dataset.state="ready";canvas.dataset.sourceOffset=String(c.offset);canvas.dataset.sourceDuration=String(c.duration);
+}
+function waveCanWork(){return !document.hidden&&!busy&&!recording&&!playing&&!drag&&!gesture&&!document.querySelector("dialog[open]");}
+async function waveYield(){await new Promise(r=>setTimeout(r,0));while(!waveCanWork())await new Promise(r=>setTimeout(r,100));}
+async function loadWave(p,c,key){
+ waveJob=true;
+ try{
+  let w=await get("meta",key).catch(()=>null);
+  if(!validWave(w)){
+   await waveYield();if(project()?.id!==p.id)return;
+   const blob=await audioBlob(p,c);await waveYield();if(project()?.id!==p.id)return;
+   const offline=new OfflineAudioContext(1,1,24000),buffer=await offline.decodeAudioData(await blob.arrayBuffer());
+   const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));
+   w=await C.wavePeaks(channels,buffer.sampleRate,waveYield);
+   try{await put("meta",key,w);}catch(_){} // Cache failure must not block editing.
+  }
+  rememberWave(key,w);waveFailed.delete(key);
+ }catch(e){waveFailed.set(key,performance.now()+30000);if(waveFailed.size>128)waveFailed.delete(waveFailed.keys().next().value);}
+ finally{waveJob=false;queueWavePaint();}
+}
+function refreshWaves(){
+ const p=project(),main=$("timeline");if(!p)return;
+ const byId=new Map(p.clips.map(c=>[c.id,c]));let candidate;
+ for(const canvas of main.querySelectorAll("canvas.waveform")){
+  const node=canvas.parentElement,c=byId.get(node.dataset.clipId);if(!c?.audioPath)continue;
+  const vis=waveVisible(node,main);if(!vis)continue;
+  const key=waveKey(p,c),w=waveMemory.get(key);
+  if(w){if(!drag||drag.node!==node)paintWave(canvas,w,c,vis);}
+  else if(!candidate&&(waveFailed.get(key)||0)<=performance.now())candidate={p:{id:p.id},c:copy(c),key};
+ }
+ if(candidate&&!waveJob&&waveCanWork())loadWave(candidate.p,candidate.c,candidate.key);
+}
+function attachWave(node){node.classList.add("audio-clip");const canvas=el("canvas",undefined,"waveform");canvas.setAttribute("aria-hidden","true");canvas.dataset.state="pending";node.append(canvas);}
 function render(){
 const p=project(),items=Object.values(records).filter(r=>!r.local.archived||r.local.id===selected||r.conflict).sort((a,b)=>a.local.name.localeCompare(b.local.name));
 options($("projects"),[["","Choisir un projet"],...items.map(r=>[r.local.id,r.local.name+(r.local.archived?" (archivé)":"")+(r.conflict?" ⚠":r.dirty?" •":"")])],selected);
@@ -192,7 +248,7 @@ tools.append(mute,solo,button("⋯",async()=>{
  if(!v.name.trim())throw Error("Nom vide");await edit(p=>{const target=p.tracks.find(x=>x.id===t.id);target.name=v.name.trim();target.volume=v.volume/100;const a=ts.map(x=>x.id);a.splice(a.indexOf(t.id),1);a.splice(Number(v.order),0,t.id);p.tracks.forEach(x=>x.order=a.indexOf(x.id));});
 }));h.append(tools);
 const lane=el("div",undefined,"lane");lane.dataset.trackId=t.id;lane.style.width=width+"px";lane.style.backgroundSize=zoom+"px 100%";lane.onclick=e=>{if(idle()){trackId=t.id;laneClick(e);if(editMode){selectedClip="";main.querySelectorAll(".clip-selected").forEach(x=>x.classList.remove("clip-selected"));renderEditControls();}$("tracks").value=trackId;main.querySelectorAll(".trackhead").forEach(x=>x.classList.remove("selected"));h.classList.add("selected");}};
-const layout=C.layout(p.clips.filter(c=>c.trackId===t.id),22/zoom);lane.style.minHeight=((layout.levels+(recording?.info.trackId===t.id?1:0))*63+13)+"px";for(const {clip:c,level} of layout.rows){const b=el("button",t.type==="text_note"?c.text:"♪ "+c.authorName,"clip");b.type="button";b.dataset.clipId=c.id;b.classList.toggle("clip-selected",editMode&&selectedClip===c.id);b.onclick=e=>{e.stopPropagation();if(!idle())return;if(editMode){selectClip(c.id);setPosition(c.start+Math.max(0,Math.min(c.duration,(e.clientX-b.getBoundingClientRect().left)/zoom)));renderEditControls();}else task(()=>modifyClip(c));};b.ondblclick=e=>{if(editMode&&idle()){e.preventDefault();task(()=>modifyClip(c));}};if(editMode){b.addEventListener("pointerdown",e=>beginClipDrag(e,c,b));if(c.audioPath){for(const edge of ["left","right"]){const grip=el("span",undefined,"trim-grip "+edge);grip.dataset.edge=edge;grip.title=edge==="left"?"Rogner le début":"Rogner la fin";b.append(grip);}}}b.style.left=c.start*zoom+"px";b.style.top=(10+level*63)+"px";b.style.width=Math.max(22,c.duration*zoom)+"px";b.style.backgroundColor=c.color;b.title=(c.text||"Audio")+" — "+c.authorName;b.append(el("small",c.authorName+" · "+c.duration.toFixed(1)+" s"));lane.append(b);}if(recording?.info.trackId===t.id){const live=el("div","● Enregistrement","clip live");live.dataset.live="true";live.style.left=recording.info.start*zoom+"px";live.style.top=(10+layout.levels*63)+"px";live.style.backgroundColor=recording.info.color;live.append(el("small","0,0 s"));lane.append(live);}row.append(h,lane);sheet.append(row);}
+const layout=C.layout(p.clips.filter(c=>c.trackId===t.id),22/zoom);lane.style.minHeight=((layout.levels+(recording?.info.trackId===t.id?1:0))*63+13)+"px";for(const {clip:c,level} of layout.rows){const b=el("button",t.type==="text_note"?c.text:"♪ "+c.authorName,"clip");b.type="button";b.dataset.clipId=c.id;b.classList.toggle("clip-selected",editMode&&selectedClip===c.id);b.onclick=e=>{e.stopPropagation();if(!idle())return;if(editMode){selectClip(c.id);setPosition(c.start+Math.max(0,Math.min(c.duration,(e.clientX-b.getBoundingClientRect().left)/zoom)));renderEditControls();}else task(()=>modifyClip(c));};b.ondblclick=e=>{if(editMode&&idle()){e.preventDefault();task(()=>modifyClip(c));}};if(editMode){b.addEventListener("pointerdown",e=>beginClipDrag(e,c,b));if(c.audioPath){for(const edge of ["left","right"]){const grip=el("span",undefined,"trim-grip "+edge);grip.dataset.edge=edge;grip.title=edge==="left"?"Rogner le début":"Rogner la fin";b.append(grip);}}}b.style.left=c.start*zoom+"px";b.style.top=(10+level*63)+"px";b.style.width=Math.max(22,c.duration*zoom)+"px";b.style.backgroundColor=c.color;b.title=(c.text||"Audio")+" — "+c.authorName;b.append(el("small",c.authorName+" · "+c.duration.toFixed(1)+" s"));if(c.audioPath)attachWave(b);lane.append(b);}if(recording?.info.trackId===t.id){const live=el("div","● Enregistrement","clip live");live.dataset.live="true";live.style.left=recording.info.start*zoom+"px";live.style.top=(10+layout.levels*63)+"px";live.style.backgroundColor=recording.info.color;live.append(el("small","0,0 s"));lane.append(live);}row.append(h,lane);sheet.append(row);}
 sheet.append(el("div",undefined,"cursor"));main.append(sheet);main.scrollLeft=sx;main.scrollTop=sy;setPosition(position);renderControls();refreshNavigation();if(recording)updateLive(false);
 }
 async function modifyClip(c){
@@ -412,13 +468,13 @@ async function play(){
  catch(e){if(ac.state!=="closed")await ac.close();msg(e.message);}
  finally{busy=false;renderControls();}
 }
-function stop(){if(!playing)return;const p=playing;playing=null;p.nodes.forEach(n=>{try{n.stop();}catch(_){}});p.ac.close();renderControls();}
+function stop(){if(!playing)return;const p=playing;playing=null;p.nodes.forEach(n=>{try{n.stop();}catch(_){}});p.ac.close();renderControls();queueWavePaint();}
 
 function download(name,data){const a=el("a");const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:"application/json"}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 async function init(){
 if(navigator.locks){let ready;const acquired=new Promise(resolve=>ready=resolve);navigator.locks.request("sync-animations-v1",{ifAvailable:true},async lock=>{ready(!!lock);if(lock)await new Promise(()=>{});}).catch(()=>ready(true));if(!await acquired){document.querySelectorAll("button,input,select").forEach(e=>e.disabled=true);setStatus("Autre onglet actif");msg("Fermez l’autre onglet Sync puis rechargez cette page.");return;}}
 db=await openDB();try{const c=JSON.parse(localStorage.getItem("sync-profile")||"null");if(c)config={...config,...c};monitorEnabled=localStorage.getItem("sync-monitor")==="true";}catch(_){}const state=await get("meta","state");if(state){records=state.records||{};selected=state.selected||"";}if(!records[selected])selected=Object.keys(records).find(k=>!records[k].local.archived)||"";
-$("settings").onclick=()=>{$("name").value=config.name;$("color").value=config.color;$("token").value=config.token;$("remember").checked=config.remember;$("config").showModal();};$("closeConfig").onclick=()=>$("config").close();$("configForm").onsubmit=e=>{e.preventDefault();config={...config,name:$("name").value.trim(),color:$("color").value,token:$("token").value.trim(),remember:$("remember").checked};saveConfig();etag="";folderShas.clear();$("config").close();sync(true);};
+$("settings").onclick=()=>{$("name").value=config.name;$("color").value=config.color;$("token").value=config.token;$("remember").checked=config.remember;$("config").showModal();};$("closeConfig").onclick=()=>{$("config").close();queueWavePaint();};$("configForm").onsubmit=e=>{e.preventDefault();config={...config,name:$("name").value.trim(),color:$("color").value,token:$("token").value.trim(),remember:$("remember").checked};saveConfig();etag="";folderShas.clear();$("config").close();queueWavePaint();sync(true);};
 $("projects").onchange=()=>task(async()=>{choose($("projects").value);await persist();});
 $("create").onclick=()=>task(async()=>{const v=await ask("Nouveau projet",[{key:"name",label:"Nom du projet",value:""}],{submit:"Créer"});if(!v?.name.trim())return;const p=makeProject(v.name.trim());records[p.id]={local:p,base:null,sha:null,dirty:true};choose(p.id);await persist();schedule();});
 $("rename").onclick=()=>task(async()=>{const v=await ask("Renommer le projet",[{key:"name",label:"Nom du projet",value:project().name}]);if(v?.name.trim())await edit(p=>p.name=v.name.trim());});
@@ -432,7 +488,7 @@ $("recover").onclick=()=>task(async()=>{const id=$("recover").dataset.key,blob=a
 
 $("record").onclick=recordToggle;$("import").onclick=()=>{try{needTrack(false);$("audioFile").click();}catch(e){msg(e.message);}};$("audioFile").onchange=()=>{const f=$("audioFile").files[0];$("audioFile").value="";if(f)task(()=>addAudio(f,clipInfo(needTrack(false))));};
 $("play").onclick=play;$("stop").onclick=stop;$("export").onclick=()=>task(async()=>{const r=records[selected];download(r.local.id+".json",JSON.stringify(r.conflict?{local:r.local,base:r.base,remote:r.remote?.p,conflict:r.conflict}:r.local,null,2));});
-window.addEventListener("online",()=>sync(true));window.addEventListener("offline",()=>setStatus("Hors connexion"));document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync(true);});setInterval(()=>{if(!document.hidden)sync();},10000);bindNavigation();bindEditing();render();setStatus(config.token?"Connexion…":"Local · token absent");if(!config.name)$("settings").click();else if(config.token)sync(true);
+window.addEventListener("online",()=>{waveFailed.clear();queueWavePaint();sync(true);});window.addEventListener("offline",()=>setStatus("Hors connexion"));document.addEventListener("visibilitychange",()=>{if(!document.hidden){queueWavePaint();sync(true);}});setInterval(()=>{if(!document.hidden){queueWavePaint();sync();}},10000);bindNavigation();bindEditing();render();setStatus(config.token?"Connexion…":"Local · token absent");if(!config.name)$("settings").click();else if(config.token)sync(true);
 if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(e=>msg("Cache PWA indisponible : "+e.message));
 }
 init().catch(e=>{setStatus("Erreur");msg(e.message);});
