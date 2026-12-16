@@ -214,7 +214,13 @@
       "color": "#3885e8",
       "sourceDuration": 3.3535,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/b296231a-1e3b-42cb-8673-61c9ce34df5e.webm"
+      "audioPath": "audio/b296231a-1e3b-42cb-8673-61c9ce34df5e.webm",
+      "effects": {
+        "volume": 1,
+        "compressor": true,
+        "threshold": -24,
+        "ratio": 8
+      }
     }
   ]
 }
