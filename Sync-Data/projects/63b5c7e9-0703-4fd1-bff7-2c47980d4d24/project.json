@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "63b5c7e9-0703-4fd1-bff7-2c47980d4d24",
+  "name": "Solitaire",
+  "archived": false,
+  "tracks": [
+    {
+      "id": "e8fe37e7-85a2-4c91-b9f9-3c6fd0a7116e",
+      "name": "Dialogue 1",
+      "type": "dialogue",
+      "order": 0,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "f00c1d65-dfb7-49ed-ab67-73977c93e65c",
+      "name": "Dialogue 2",
+      "type": "dialogue",
+      "order": 1,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "ffd254c7-fa0e-495e-9526-71bc9648f0b2",
+      "name": "Voix off",
+      "type": "voiceover",
+      "order": 2,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "b5570df2-859a-4e40-9681-6e6e9b11a15d",
+      "name": "Commentaire vocal",
+      "type": "vocal_note",
+      "order": 3,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "d42294a3-0cac-4913-8073-f0907ec1bb82",
+      "name": "Commentaire écrit",
+      "type": "text_note",
+      "order": 4,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    }
+  ],
+  "clips": []
+}
