@@ -76,6 +76,17 @@
       "sourceDuration": 47.1935,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/3b04a728-7d32-4a82-82d9-0cd6d63e03d9.webm"
+    },
+    {
+      "id": "8a0112ab-cbc7-4123-a980-1e2198f6d432",
+      "trackId": "6ae42d98-0c44-470c-98d8-925b552f1fd7",
+      "start": 0,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Un jeune asticot. A la sortie d'une grotte qu'il quitte. Il se balade en direction de la contré la plus proche. Avec une bouteille à la main. Il est triste. Il semble fatigué."
     }
   ]
 }
