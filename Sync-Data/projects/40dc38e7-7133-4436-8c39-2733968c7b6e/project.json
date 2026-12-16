@@ -386,6 +386,17 @@
       "sourceDuration": 3.9335,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/1b33201f-a677-498a-8aae-d8d611edafd1.webm"
+    },
+    {
+      "id": "1f1e0ae9-631f-4a92-9c75-70fdb5cfdc83",
+      "trackId": "70cd69ed-71be-432c-9b36-57241a7cc337",
+      "start": 29.451612903225808,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Plan sur marc derrière les rideaux qui s'apprete a entrer. Il a peur et est stressé. Il reste derrière les rideaux."
     }
   ]
 }
