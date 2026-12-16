@@ -1,0 +1,2518 @@
+{
+  "duration": 87.64801140662831,
+  "fps": 30,
+  "sample_rate": 24000,
+  "source_commit": "e1e7689954147625babf8ad24a58c0ad6387c5df",
+  "clips": [
+    {
+      "start": 0,
+      "offset": 1.2,
+      "duration": 15.721944173177082,
+      "audioPath": "audio/7fdbb61c-55cd-4ca3-8548-ccf0173db6ed.webm",
+      "sha256": "759d3895d680bc2e9de7ae9c1949408c3df747960603fb7690ae30196d8dd84c",
+      "track": "Voix off",
+      "type": "voiceover"
+    },
+    {
+      "start": 16.930277506510418,
+      "offset": 18.155277506510416,
+      "duration": 21.83847249348958,
+      "audioPath": "audio/3b04a728-7d32-4a82-82d9-0cd6d63e03d9.webm",
+      "sha256": "759d3895d680bc2e9de7ae9c1949408c3df747960603fb7690ae30196d8dd84c",
+      "track": "Voix off",
+      "type": "voiceover"
+    },
+    {
+      "start": 38.27708333333334,
+      "offset": 1.2,
+      "duration": 1.7335,
+      "audioPath": "audio/e327bd4e-e447-4eca-8ad2-9c2f6f8424ec.webm",
+      "sha256": "2caa2cde7dae47af2b8cf1e7b10bece2f9725033fb8185445347eadc0c181823",
+      "track": "Voix off",
+      "type": "voiceover"
+    },
+    {
+      "start": 39.525789949263654,
+      "offset": 1.204,
+      "duration": 2.1494999999999997,
+      "audioPath": "audio/8bf43752-7e02-46fc-b639-2850a4cdcc0f.webm",
+      "sha256": "b96bd9ebecfe354bcb7566c5b1649407d46860233cdc6ee22db536c6e9051f65",
+      "track": "Marc",
+      "type": "dialogue"
+    },
+    {
+      "start": 43.21041666666666,
+      "offset": 40.67708333333332,
+      "duration": 6.516416666666672,
+      "audioPath": "audio/1e40a616-86f2-4aff-97ed-b0eb59dced5e.webm",
+      "sha256": "759d3895d680bc2e9de7ae9c1949408c3df747960603fb7690ae30196d8dd84c",
+      "track": "Voix off",
+      "type": "voiceover"
+    },
+    {
+      "start": 49.16751357256356,
+      "offset": 1.221,
+      "duration": 9.8325,
+      "audioPath": "audio/208106a3-769e-47ed-9e14-b16c4de9fba1.webm",
+      "sha256": "9034d78379c4982d670e303cd29899b0bee4552634fbde9b72627dbfdb14e94b",
+      "track": "Marc",
+      "type": "dialogue"
+    },
+    {
+      "start": 49.89632713188559,
+      "offset": 1.2,
+      "duration": 8.313500000000001,
+      "audioPath": "audio/146425bf-e37e-423d-8a62-c9b0bdda395d.webm",
+      "sha256": "29988b476a6e364410e0dde62092ab81ee446c690fa32bf605db61b50eae74bb",
+      "track": "Brigette",
+      "type": "dialogue"
+    },
+    {
+      "start": 58.43479928684928,
+      "offset": 1.26,
+      "duration": 4.1535,
+      "audioPath": "audio/512c6da7-09d8-494f-8e4d-ca1aa39a2933.webm",
+      "sha256": "25a292318ac0d2376237c2c6f9aa8dcb09042046b70c5cbe9ba44fb7024a007a",
+      "track": "Brigette",
+      "type": "dialogue"
+    },
+    {
+      "start": 60.220656429706416,
+      "offset": 1.221,
+      "duration": 5.1725,
+      "audioPath": "audio/6466bd4f-d088-4419-8bd3-a7cd1cc0d1d4.webm",
+      "sha256": "358cbdd0223969dcb67d5679d91918c9cb40c13c836e7fb709b7c4e5b34b2107",
+      "track": "Marc",
+      "type": "dialogue"
+    },
+    {
+      "start": 65.93551140662832,
+      "offset": 1.221,
+      "duration": 21.7125,
+      "audioPath": "audio/c9a3857f-a3b0-40ad-ab2b-dc0bdf17bc53.webm",
+      "sha256": "c68ce852f05c736aec00563f3110492889da649846188cdbb920f19434f650f0",
+      "track": "Voix off",
+      "type": "voiceover"
+    }
+  ],
+  "notes": [
+    {
+      "start": 0,
+      "text": "Un jeune asticot. A la sortie d'une grotte qu'il quitte. Il se balade en direction de la contré la plus proche. Avec une bouteille à la main. Il est triste. Il semble fatigué."
+    },
+    {
+      "start": 23.91957894736842,
+      "text": "Zoom sur la bouteille qu'il montre"
+    },
+    {
+      "start": 32.526315789473685,
+      "text": "Zoom sur sa montre ou il est simplement écrit 5 minutes en dure."
+    },
+    {
+      "start": 38.96875,
+      "text": "Il \"marche\" dans une merde."
+    },
+    {
+      "start": 43.96964372907366,
+      "text": "zoom progressif sur son visage. Avec des allés retours entre ses yeux et la bouteille."
+    },
+    {
+      "start": 50.82678658621652,
+      "text": "Il lèvre les yeux au ciel en entendant les cris d'appels de brigette. Il est soulé. Il y a des effets de volume et de son sortant de la grotte montrant le volume de la voix de brigette qui résonne. Avec de la reverb."
+    },
+    {
+      "start": 58.255358014787944,
+      "text": "On est maintenant a l'intérieur de la grotte, et on voit brigette folle de rage. Rouge qui crie. Avec des effets de volume sonore visuels. Elle saute sur place en criant marquant l'intensité. Derrière elle, on voit la cuisine. La petite fenetre percée dans la grotte pour faire rentrer un peu de lumière du jour. Au premier plan une table et chaises."
+    },
+    {
+      "start": 59.46964372907366,
+      "text": "Brigette est coquette mais est une vieille asticot. Elle est fripée, ridée et a un sacré caractère. On le voit sur son visage."
+    },
+    {
+      "start": 63.005358014787944,
+      "text": "Marc entame son entrée dans la longue grotte qui donne sur la maison de marc et brigette."
+    },
+    {
+      "start": 65.67857142857143,
+      "text": "On voit un zoom sur le visage de Marc pendant qu'il marche. Il regarde devant lui."
+    },
+    {
+      "start": 77.73771428571429,
+      "text": "Au mot chiante, il s'arrete sur place. Regarde la camera et reste comme ca blasé. La camera ne bouge pas et une feuille passe devant son visage figé avec un peti courant d'air."
+    },
+    {
+      "start": 84.21428571428571,
+      "text": "Puis la camera après s'etre figée fait un zoom sur son visage rapidement au début de cette phrase, il regarde en bas en souriant légèrement."
+    }
+  ],
+  "segments": [
+    {
+      "start": 1.68,
+      "end": 10.48,
+      "text": "J'en ai marre d'être aussi seul, je me sens tel un caillou abandonné au bord du risceau au milieu de grains de sable.",
+      "words": [
+        {
+          "start": 1.68,
+          "end": 2.22,
+          "text": " J",
+          "phones": [
+            "ʒ",
+            "ˈi"
+          ],
+          "confidence": 0.314
+        },
+        {
+          "start": 2.22,
+          "end": 2.28,
+          "text": "'en",
+          "phones": [
+            "ˈɑ̃"
+          ],
+          "confidence": 0.982
+        },
+        {
+          "start": 2.28,
+          "end": 2.38,
+          "text": " ai",
+          "phones": [
+            "ˈe"
+          ],
+          "confidence": 0.969
+        },
+        {
+          "start": 2.38,
+          "end": 2.6,
+          "text": " marre",
+          "phones": [
+            "m",
+            "ˈa",
+            "ʁ"
+          ],
+          "confidence": 0.989
+        },
+        {
+          "start": 2.6,
+          "end": 2.68,
+          "text": " d",
+          "phones": [
+            "d",
+            "ˈe"
+          ],
+          "confidence": 0.952
+        },
+        {
+          "start": 2.68,
+          "end": 2.76,
+          "text": "'être",
+          "phones": [
+            "ˈɛ",
+            "t",
+            "ʁ"
+          ],
+          "confidence": 0.997
+        },
+        {
+          "start": 2.76,
+          "end": 3,
+          "text": " aussi",
+          "phones": [
+            "o",
+            "s",
+            "ˈi"
+          ],
+          "confidence": 0.677
+        },
+        {
+          "start": 3,
+          "end": 3.36,
+          "text": " seul,",
+          "phones": [
+            "s",
+            "ˈœ",
+            "l"
+          ],
+          "confidence": 0.965
+        },
+        {
+          "start": 3.9,
+          "end": 4.26,
+          "text": " je",
+          "phones": [
+            "ʒ",
+            "ˈə-"
+          ],
+          "confidence": 0.915
+        },
+        {
+          "start": 4.26,
+          "end": 4.42,
+          "text": " me",
+          "phones": [
+            "m",
+            "ˈə-"
+          ],
+          "confidence": 0.996
+        },
+        {
+          "start": 4.42,
+          "end": 4.74,
+          "text": " sens",
+          "phones": [
+            "s",
+            "ˈɑ̃",
+            "s"
+          ],
+          "confidence": 0.969
+        },
+        {
+          "start": 4.74,
+          "end": 5.06,
+          "text": " tel",
+          "phones": [
+            "t",
+            "ˈɛ",
+            "l"
+          ],
+          "confidence": 0.883
+        },
+        {
+          "start": 5.06,
+          "end": 5.26,
+          "text": " un",
+          "phones": [
+            "ˈœ̃"
+          ],
+          "confidence": 0.985
+        },
+        {
+          "start": 5.26,
+          "end": 5.66,
+          "text": " caillou",
+          "phones": [
+            "k",
+            "a",
+            "j",
+            "ˈu"
+          ],
+          "confidence": 0.844
+        },
+        {
+          "start": 5.66,
+          "end": 6.6,
+          "text": " abandonné",
+          "phones": [
+            "a",
+            "b",
+            "ɑ̃",
+            "d",
+            "ɔ",
+            "n",
+            "ˈe"
+          ],
+          "confidence": 0.883
+        },
+        {
+          "start": 6.6,
+          "end": 7,
+          "text": " au",
+          "phones": [
+            "ˈo"
+          ],
+          "confidence": 0.764
+        },
+        {
+          "start": 7,
+          "end": 7.2,
+          "text": " bord",
+          "phones": [
+            "b",
+            "ˈɔ",
+            "ʁ"
+          ],
+          "confidence": 0.993
+        },
+        {
+          "start": 7.2,
+          "end": 7.42,
+          "text": " du",
+          "phones": [
+            "d",
+            "ˈy-"
+          ],
+          "confidence": 0.996
+        },
+        {
+          "start": 7.42,
+          "end": 8.2,
+          "text": " risceau",
+          "phones": [
+            "ʁ",
+            "i",
+            "s",
+            "ˈo"
+          ],
+          "confidence": 0.708
+        },
+        {
+          "start": 8.2,
+          "end": 9.16,
+          "text": " au",
+          "phones": [
+            "ˈo"
+          ],
+          "confidence": 0.619
+        },
+        {
+          "start": 9.16,
+          "end": 9.44,
+          "text": " milieu",
+          "phones": [
+            "m",
+            "i",
+            "l",
+            "j",
+            "ˈø"
+          ],
+          "confidence": 0.997
+        },
+        {
+          "start": 9.44,
+          "end": 9.66,
+          "text": " de",
+          "phones": [
+            "d",
+            "ˈə-"
+          ],
+          "confidence": 0.967
+        },
+        {
+          "start": 9.66,
+          "end": 9.86,
+          "text": " grains",
+          "phones": [
+            "ɡ",
+            "ʁ",
+            "ˈɛ̃"
+          ],
+          "confidence": 0.303
+        },
+        {
+          "start": 9.86,
+          "end": 10.04,
+          "text": " de",
+          "phones": [
+            "d",
+            "ˈə-"
+          ],
+          "confidence": 0.996
+        },
+        {
+          "start": 10.04,
+          "end": 10.48,
+          "text": " sable.",
+          "phones": [
+            "s",
+            "ˈa",
+            "b",
+            "l"
+          ],
+          "confidence": 0.99
+        }
+      ],
+      "track": "Voix off",
+      "type": "voiceover"
+    },
+    {
+      "start": 11.52,
+      "end": 15.36,
+      "text": "Cela fait des années que toute ma famille est partie et m'a abandonné.",
+      "words": [
+        {
+          "start": 11.52,
+          "end": 12.06,
+          "text": " Cela",
+          "phones": [
+            "s",
+            "ə",
+            "l",
+            "ˈa"
+          ],
+          "confidence": 0.926
+        },
+        {
+          "start": 12.06,
+          "end": 12.3,
+          "text": " fait",
+          "phones": [
+            "f",
+            "ˈɛ"
+          ],
+          "confidence": 0.993
+        },
+        {
+          "start": 12.3,
+          "end": 12.48,
+          "text": " des",
+          "phones": [
+            "d",
+            "ˈe-"
+          ],
+          "confidence": 0.967
+        },
+        {
+          "start": 12.48,
+          "end": 12.7,
+          "text": " années",
+          "phones": [
+            "a",
+            "n",
+            "ˈe"
+          ],
+          "confidence": 0.998
+        },
+        {
+          "start": 12.7,
+          "end": 13,
+          "text": " que",
+          "phones": [
+            "k",
+            "ˈə"
+          ],
+          "confidence": 0.988
+        },
+        {
+          "start": 13,
+          "end": 13.42,
+          "text": " toute",
+          "phones": [
+            "t",
+            "ˈu",
+            "t"
+          ],
+          "confidence": 0.998
+        },
+        {
+          "start": 13.42,
+          "end": 13.62,
+          "text": " ma",
+          "phones": [
+            "m",
+            "ˈa-"
+          ],
+          "confidence": 0.974
+        },
+        {
+          "start": 13.62,
+          "end": 13.92,
+          "text": " famille",
+          "phones": [
+            "f",
+            "a",
+            "m",
+            "ˈi",
+            "j"
+          ],
+          "confidence": 0.998
+        },
+        {
+          "start": 13.92,
+          "end": 14.12,
+          "text": " est",
+          "phones": [
+            "ˈɛ"
+          ],
+          "confidence": 0.968
+        },
+        {
+          "start": 14.12,
+          "end": 14.42,
+          "text": " partie",
+          "phones": [
+            "p",
+            "a",
+            "ʁ",
+            "t",
+            "ˈi"
+          ],
+          "confidence": 0.979
+        },
+        {
+          "start": 14.42,
+          "end": 14.7,
+          "text": " et",
+          "phones": [
+            "ˈe"
+          ],
+          "confidence": 0.952
+        },
+        {
+          "start": 14.7,
+          "end": 14.8,
+          "text": " m",
+          "phones": [
+            "",
+            "ˈɛ",
+            "m"
+          ],
+          "confidence": 0.952
+        },
+        {
+          "start": 14.8,
+          "end": 14.84,
+          "text": "'a",
+          "phones": [
+            "ˈa"
+          ],
+          "confidence": 0.991
+        },
+        {
+          "start": 14.84,
+          "end": 15.36,
+          "text": " abandonné.",
+          "phones": [
+            "a",
+            "b",
+            "ɑ̃",
+            "d",
+            "ɔ",
+            "n",
+            "ˈe"
+          ],
+          "confidence": 0.819
+        }
+      ],
+      "track": "Voix off",
+      "type": "voiceover"
+    },
+    {
+      "start": 16.93,
+      "end": 24.59,
+      "text": "je me retrouve seul avec uniquement comme compagnon une petite bouteille une bouteille de",
+      "words": [
+        {
+          "start": 16.93,
+          "end": 17.11,
+          "text": " je",
+          "phones": [
+            "ʒ",
+            "ˈə-"
+          ],
+          "confidence": 0.305
+        },
+        {
+          "start": 17.11,
+          "end": 17.25,
+          "text": " me",
+          "phones": [
+            "m",
+            "ˈə-"
+          ],
+          "confidence": 0.985
+        },
+        {
+          "start": 17.25,
+          "end": 17.49,
+          "text": " retrouve",
+          "phones": [
+            "ʁ",
+            "ə",
+            "t",
+            "ʁ",
+            "ˈu",
+            "v"
+          ],
+          "confidence": 0.987
+        },
+        {
+          "start": 17.49,
+          "end": 17.85,
+          "text": " seul",
+          "phones": [
+            "s",
+            "ˈœ",
+            "l"
+          ],
+          "confidence": 0.768
+        },
+        {
+          "start": 17.85,
+          "end": 19.69,
+          "text": " avec",
+          "phones": [
+            "a",
+            "v",
+            "ˈɛ",
+            "k"
+          ],
+          "confidence": 0.822
+        },
+        {
+          "start": 19.69,
+          "end": 20.21,
+          "text": " uniquement",
+          "phones": [
+            "y",
+            "n",
+            "i",
+            "k",
+            "m",
+            "ˈɑ̃"
+          ],
+          "confidence": 0.994
+        },
+        {
+          "start": 20.21,
+          "end": 20.45,
+          "text": " comme",
+          "phones": [
+            "k",
+            "ˈɔ",
+            "m"
+          ],
+          "confidence": 0.917
+        },
+        {
+          "start": 20.45,
+          "end": 21.01,
+          "text": " compagnon",
+          "phones": [
+            "k",
+            "ɔ̃",
+            "p",
+            "a",
+            "n",
+            "j",
+            "ˈɔ̃"
+          ],
+          "confidence": 0.929
+        },
+        {
+          "start": 21.01,
+          "end": 22.13,
+          "text": " une",
+          "phones": [
+            "ˈy",
+            "n"
+          ],
+          "confidence": 0.824
+        },
+        {
+          "start": 22.13,
+          "end": 22.41,
+          "text": " petite",
+          "phones": [
+            "p",
+            "ə",
+            "t",
+            "ˈi",
+            "t"
+          ],
+          "confidence": 0.968
+        },
+        {
+          "start": 22.41,
+          "end": 22.95,
+          "text": " bouteille",
+          "phones": [
+            "b",
+            "u",
+            "t",
+            "ˈɛ",
+            "j"
+          ],
+          "confidence": 0.963
+        },
+        {
+          "start": 22.95,
+          "end": 24.03,
+          "text": " une",
+          "phones": [
+            "ˈy",
+            "n"
+          ],
+          "confidence": 0.544
+        },
+        {
+          "start": 24.03,
+          "end": 24.43,
+          "text": " bouteille",
+          "phones": [
+            "b",
+            "u",
+            "t",
+            "ˈɛ",
+            "j"
+          ],
+          "confidence": 0.997
+        },
+        {
+          "start": 24.43,
+          "end": 24.59,
+          "text": " de",
+          "phones": [
+            "d",
+            "ˈə-"
+          ],
+          "confidence": 0.996
+        }
+      ],
+      "track": "Voix off",
+      "type": "voiceover"
+    },
+    {
+      "start": 24.59,
+      "end": 31.79,
+      "text": "100 péligrinaux il en reste très peu environ un tiers et j'ai commencé à la boire il y a",
+      "words": [
+        {
+          "start": 24.59,
+          "end": 24.83,
+          "text": " 100",
+          "phones": [
+            "s",
+            "ˈɑ̃"
+          ],
+          "confidence": 0.397
+        },
+        {
+          "start": 24.83,
+          "end": 25.49,
+          "text": " péligrinaux",
+          "phones": [
+            "p",
+            "e",
+            "l",
+            "i",
+            "ɡ",
+            "ʁ",
+            "i",
+            "n",
+            "ˈo"
+          ],
+          "confidence": 0.531
+        },
+        {
+          "start": 25.49,
+          "end": 26.87,
+          "text": " il",
+          "phones": [
+            "ˈi",
+            "l"
+          ],
+          "confidence": 0.691
+        },
+        {
+          "start": 26.87,
+          "end": 26.99,
+          "text": " en",
+          "phones": [
+            "ˈɑ̃"
+          ],
+          "confidence": 0.97
+        },
+        {
+          "start": 26.99,
+          "end": 27.19,
+          "text": " reste",
+          "phones": [
+            "ʁ",
+            "ˈɛ",
+            "s",
+            "t"
+          ],
+          "confidence": 0.999
+        },
+        {
+          "start": 27.19,
+          "end": 27.47,
+          "text": " très",
+          "phones": [
+            "t",
+            "ʁ",
+            "ˈɛ"
+          ],
+          "confidence": 0.998
+        },
+        {
+          "start": 27.47,
+          "end": 27.67,
+          "text": " peu",
+          "phones": [
+            "p",
+            "ˈø"
+          ],
+          "confidence": 0.996
+        },
+        {
+          "start": 27.67,
+          "end": 28.65,
+          "text": " environ",
+          "phones": [
+            "ɑ̃",
+            "v",
+            "i",
+            "ʁ",
+            "ˈɔ̃"
+          ],
+          "confidence": 0.916
+        },
+        {
+          "start": 28.65,
+          "end": 29.01,
+          "text": " un",
+          "phones": [
+            "ˈœ̃"
+          ],
+          "confidence": 0.857
+        },
+        {
+          "start": 29.01,
+          "end": 29.21,
+          "text": " tiers",
+          "phones": [
+            "t",
+            "j",
+            "ˈɛ",
+            "ʁ"
+          ],
+          "confidence": 0.953
+        },
+        {
+          "start": 29.21,
+          "end": 30.77,
+          "text": " et",
+          "phones": [
+            "ˈe"
+          ],
+          "confidence": 0.939
+        },
+        {
+          "start": 30.77,
+          "end": 30.87,
+          "text": " j",
+          "phones": [
+            "ʒ",
+            "ˈi"
+          ],
+          "confidence": 0.965
+        },
+        {
+          "start": 30.87,
+          "end": 30.91,
+          "text": "'ai",
+          "phones": [
+            "ˈe"
+          ],
+          "confidence": 0.999
+        },
+        {
+          "start": 30.91,
+          "end": 31.09,
+          "text": " commencé",
+          "phones": [
+            "k",
+            "ɔ",
+            "m",
+            "ɑ̃",
+            "s",
+            "ˈe"
+          ],
+          "confidence": 0.99
+        },
+        {
+          "start": 31.09,
+          "end": 31.39,
+          "text": " à",
+          "phones": [
+            "ˈa"
+          ],
+          "confidence": 0.99
+        },
+        {
+          "start": 31.39,
+          "end": 31.45,
+          "text": " la",
+          "phones": [
+            "l",
+            "ˈa-"
+          ],
+          "confidence": 0.844
+        },
+        {
+          "start": 31.45,
+          "end": 31.63,
+          "text": " boire",
+          "phones": [
+            "b",
+            "w",
+            "ˈa",
+            "ʁ"
+          ],
+          "confidence": 0.976
+        },
+        {
+          "start": 31.63,
+          "end": 31.73,
+          "text": " il",
+          "phones": [
+            "ˈi",
+            "l"
+          ],
+          "confidence": 0.699
+        },
+        {
+          "start": 31.73,
+          "end": 31.79,
+          "text": " y",
+          "phones": [
+            "",
+            "i",
+            "ɡ",
+            "ʁ",
+            "ˈɛ",
+            "k"
+          ],
+          "confidence": 0.695
+        },
+        {
+          "start": 31.79,
+          "end": 31.79,
+          "text": " a",
+          "phones": [
+            "ˈa"
+          ],
+          "confidence": 0.931
+        }
+      ],
+      "track": "Voix off",
+      "type": "voiceover"
+    },
+    {
+      "start": 31.79,
+      "end": 38.61,
+      "text": "cinq minutes je vous ai dit que mes parents m'ont abandonné il y a des minutes je suis foutrement dans la merde",
+      "words": [
+        {
+          "start": 31.79,
+          "end": 31.95,
+          "text": " cinq",
+          "phones": [
+            "s",
+            "ˈɛ̃",
+            "k"
+          ],
+          "confidence": 0.768
+        },
+        {
+          "start": 31.95,
+          "end": 32.23,
+          "text": " minutes",
+          "phones": [
+            "m",
+            "i",
+            "n",
+            "ˈy",
+            "t"
+          ],
+          "confidence": 0.986
+        },
+        {
+          "start": 32.23,
+          "end": 33.89,
+          "text": " je",
+          "phones": [
+            "ʒ",
+            "ˈə-"
+          ],
+          "confidence": 0.935
+        },
+        {
+          "start": 33.89,
+          "end": 34.05,
+          "text": " vous",
+          "phones": [
+            "v",
+            "ˈu"
+          ],
+          "confidence": 0.998
+        },
+        {
+          "start": 34.05,
+          "end": 34.23,
+          "text": " ai",
+          "phones": [
+            "ˈe"
+          ],
+          "confidence": 0.832
+        },
+        {
+          "start": 34.23,
+          "end": 34.43,
+          "text": " dit",
+          "phones": [
+            "d",
+            "ˈi"
+          ],
+          "confidence": 0.327
+        },
+        {
+          "start": 34.43,
+          "end": 34.69,
+          "text": " que",
+          "phones": [
+            "k",
+            "ˈə"
+          ],
+          "confidence": 0.998
+        },
+        {
+          "start": 34.69,
+          "end": 34.85,
+          "text": " mes",
+          "phones": [
+            "m",
+            "ˈe-"
+          ],
+          "confidence": 0.986
+        },
+        {
+          "start": 34.85,
+          "end": 35.07,
+          "text": " parents",
+          "phones": [
+            "p",
+            "a",
+            "ʁ",
+            "ˈɑ̃"
+          ],
+          "confidence": 0.984
+        },
+        {
+          "start": 35.07,
+          "end": 35.25,
+          "text": " m",
+          "phones": [
+            "",
+            "ˈɛ",
+            "m"
+          ],
+          "confidence": 0.903
+        },
+        {
+          "start": 35.25,
+          "end": 35.29,
+          "text": "'ont",
+          "phones": [
+            "ˈɔ̃"
+          ],
+          "confidence": 0.981
+        },
+        {
+          "start": 35.29,
+          "end": 35.77,
+          "text": " abandonné",
+          "phones": [
+            "a",
+            "b",
+            "ɑ̃",
+            "d",
+            "ɔ",
+            "n",
+            "ˈe"
+          ],
+          "confidence": 0.965
+        },
+        {
+          "start": 35.77,
+          "end": 35.89,
+          "text": " il",
+          "phones": [
+            "ˈi",
+            "l"
+          ],
+          "confidence": 0.994
+        },
+        {
+          "start": 35.89,
+          "end": 35.97,
+          "text": " y",
+          "phones": [
+            "",
+            "i",
+            "ɡ",
+            "ʁ",
+            "ˈɛ",
+            "k"
+          ],
+          "confidence": 0.827
+        },
+        {
+          "start": 35.97,
+          "end": 36.01,
+          "text": " a",
+          "phones": [
+            "ˈa"
+          ],
+          "confidence": 0.978
+        },
+        {
+          "start": 36.01,
+          "end": 36.11,
+          "text": " des",
+          "phones": [
+            "d",
+            "ˈe-"
+          ],
+          "confidence": 0.67
+        },
+        {
+          "start": 36.11,
+          "end": 36.39,
+          "text": " minutes",
+          "phones": [
+            "m",
+            "i",
+            "n",
+            "ˈy",
+            "t"
+          ],
+          "confidence": 0.992
+        },
+        {
+          "start": 36.39,
+          "end": 37.47,
+          "text": " je",
+          "phones": [
+            "ʒ",
+            "ˈə-"
+          ],
+          "confidence": 0.943
+        },
+        {
+          "start": 37.47,
+          "end": 37.67,
+          "text": " suis",
+          "phones": [
+            "s",
+            "y",
+            "ˈi"
+          ],
+          "confidence": 0.995
+        },
+        {
+          "start": 37.67,
+          "end": 38.11,
+          "text": " foutrement",
+          "phones": [
+            "f",
+            "u",
+            "t",
+            "ʁ",
+            "ə",
+            "m",
+            "ˈɑ̃"
+          ],
+          "confidence": 0.746
+        },
+        {
+          "start": 38.11,
+          "end": 38.27,
+          "text": " dans",
+          "phones": [
+            "d",
+            "ˈɑ̃"
+          ],
+          "confidence": 0.992
+        },
+        {
+          "start": 38.27,
+          "end": 38.39,
+          "text": " la",
+          "phones": [
+            "l",
+            "ˈa-"
+          ],
+          "confidence": 0.996
+        },
+        {
+          "start": 38.39,
+          "end": 38.61,
+          "text": " merde",
+          "phones": [
+            "m",
+            "ˈɛ",
+            "ʁ",
+            "d"
+          ],
+          "confidence": 0.984
+        }
+      ],
+      "track": "Voix off",
+      "type": "voiceover"
+    },
+    {
+      "start": 39.526,
+      "end": 41.326,
+      "text": "A quoi tombe ?",
+      "words": [
+        {
+          "start": 39.526,
+          "end": 40.286,
+          "text": " A",
+          "phones": [
+            "ˈa"
+          ],
+          "confidence": 0.094
+        },
+        {
+          "start": 40.286,
+          "end": 40.606,
+          "text": " quoi",
+          "phones": [
+            "k",
+            "w",
+            "ˈa"
+          ],
+          "confidence": 0.094
+        },
+        {
+          "start": 40.606,
+          "end": 41.186,
+          "text": " tombe",
+          "phones": [
+            "t",
+            "ˈɔ̃",
+            "b"
+          ],
+          "confidence": 0.478
+        },
+        {
+          "start": 41.186,
+          "end": 41.326,
+          "text": " ?",
+          "phones": [
+            ""
+          ],
+          "confidence": 0.343
+        }
+      ],
+      "track": "Marc",
+      "type": "dialogue"
+    },
+    {
+      "start": 43.21,
+      "end": 48.11,
+      "text": "Il me reste tant de temps à survivre tout seul uniquement en compagnie de cette bouteille de sans pédigrino.",
+      "words": [
+        {
+          "start": 43.21,
+          "end": 43.41,
+          "text": " Il",
+          "phones": [
+            "ˈi",
+            "l"
+          ],
+          "confidence": 0.586
+        },
+        {
+          "start": 43.41,
+          "end": 43.49,
+          "text": " me",
+          "phones": [
+            "m",
+            "ˈə-"
+          ],
+          "confidence": 0.99
+        },
+        {
+          "start": 43.49,
+          "end": 43.69,
+          "text": " reste",
+          "phones": [
+            "ʁ",
+            "ˈɛ",
+            "s",
+            "t"
+          ],
+          "confidence": 0.998
+        },
+        {
+          "start": 43.69,
+          "end": 43.91,
+          "text": " tant",
+          "phones": [
+            "t",
+            "ˈɑ̃"
+          ],
+          "confidence": 0.506
+        },
+        {
+          "start": 43.91,
+          "end": 44.03,
+          "text": " de",
+          "phones": [
+            "d",
+            "ˈə-"
+          ],
+          "confidence": 0.995
+        },
+        {
+          "start": 44.03,
+          "end": 44.25,
+          "text": " temps",
+          "phones": [
+            "t",
+            "ˈɑ̃"
+          ],
+          "confidence": 0.999
+        },
+        {
+          "start": 44.25,
+          "end": 44.41,
+          "text": " à",
+          "phones": [
+            "ˈa"
+          ],
+          "confidence": 0.896
+        },
+        {
+          "start": 44.41,
+          "end": 44.87,
+          "text": " survivre",
+          "phones": [
+            "s",
+            "y",
+            "ʁ",
+            "v",
+            "ˈi",
+            "v",
+            "ʁ"
+          ],
+          "confidence": 0.992
+        },
+        {
+          "start": 44.87,
+          "end": 45.01,
+          "text": " tout",
+          "phones": [
+            "t",
+            "ˈu"
+          ],
+          "confidence": 0.889
+        },
+        {
+          "start": 45.01,
+          "end": 45.31,
+          "text": " seul",
+          "phones": [
+            "s",
+            "ˈœ",
+            "l"
+          ],
+          "confidence": 0.988
+        },
+        {
+          "start": 45.31,
+          "end": 46.03,
+          "text": " uniquement",
+          "phones": [
+            "y",
+            "n",
+            "i",
+            "k",
+            "m",
+            "ˈɑ̃"
+          ],
+          "confidence": 0.784
+        },
+        {
+          "start": 46.03,
+          "end": 46.17,
+          "text": " en",
+          "phones": [
+            "ˈɑ̃"
+          ],
+          "confidence": 0.93
+        },
+        {
+          "start": 46.17,
+          "end": 46.55,
+          "text": " compagnie",
+          "phones": [
+            "k",
+            "ɔ̃",
+            "p",
+            "a",
+            "n",
+            "ˈi"
+          ],
+          "confidence": 0.966
+        },
+        {
+          "start": 46.55,
+          "end": 46.73,
+          "text": " de",
+          "phones": [
+            "d",
+            "ˈə-"
+          ],
+          "confidence": 0.98
+        },
+        {
+          "start": 46.73,
+          "end": 46.87,
+          "text": " cette",
+          "phones": [
+            "s",
+            "ˈɛ",
+            "t"
+          ],
+          "confidence": 0.971
+        },
+        {
+          "start": 46.87,
+          "end": 47.29,
+          "text": " bouteille",
+          "phones": [
+            "b",
+            "u",
+            "t",
+            "ˈɛ",
+            "j"
+          ],
+          "confidence": 0.975
+        },
+        {
+          "start": 47.29,
+          "end": 47.43,
+          "text": " de",
+          "phones": [
+            "d",
+            "ˈə-"
+          ],
+          "confidence": 0.968
+        },
+        {
+          "start": 47.43,
+          "end": 47.59,
+          "text": " sans",
+          "phones": [
+            "s",
+            "ˈɑ̃"
+          ],
+          "confidence": 0.237
+        },
+        {
+          "start": 47.59,
+          "end": 48.11,
+          "text": " pédigrino.",
+          "phones": [
+            "p",
+            "e",
+            "d",
+            "i",
+            "ɡ",
+            "ʁ",
+            "i",
+            "n",
+            "ˈo"
+          ],
+          "confidence": 0.577
+        }
+      ],
+      "track": "Voix off",
+      "type": "voiceover"
+    },
+    {
+      "start": 52.568,
+      "end": 53.448,
+      "text": "Oui ?",
+      "words": [
+        {
+          "start": 52.568,
+          "end": 53.008,
+          "text": " Oui",
+          "phones": [
+            "",
+            "w",
+            "ˈi"
+          ],
+          "confidence": 0.624
+        },
+        {
+          "start": 53.008,
+          "end": 53.448,
+          "text": " ?",
+          "phones": [
+            ""
+          ],
+          "confidence": 0.324
+        }
+      ],
+      "track": "Marc",
+      "type": "dialogue"
+    },
+    {
+      "start": 53.948,
+      "end": 55.748,
+      "text": "Qu'est-ce qu'il y a ?",
+      "words": [
+        {
+          "start": 53.948,
+          "end": 54.388,
+          "text": " Qu",
+          "phones": [
+            "k"
+          ],
+          "confidence": 0.193
+        },
+        {
+          "start": 54.388,
+          "end": 54.528,
+          "text": "'est",
+          "phones": [
+            "ˈɛ"
+          ],
+          "confidence": 0.991
+        },
+        {
+          "start": 54.528,
+          "end": 54.608,
+          "text": "-ce",
+          "phones": [
+            "s",
+            "ˈə-"
+          ],
+          "confidence": 0.819
+        },
+        {
+          "start": 54.608,
+          "end": 54.748,
+          "text": " qu",
+          "phones": [
+            "k"
+          ],
+          "confidence": 0.979
+        },
+        {
+          "start": 54.748,
+          "end": 54.788,
+          "text": "'il",
+          "phones": [
+            "ˈi",
+            "l"
+          ],
+          "confidence": 0.992
+        },
+        {
+          "start": 54.788,
+          "end": 54.808,
+          "text": " y",
+          "phones": [
+            "",
+            "i",
+            "ɡ",
+            "ʁ",
+            "ˈɛ",
+            "k"
+          ],
+          "confidence": 0.995
+        },
+        {
+          "start": 54.808,
+          "end": 54.948,
+          "text": " a",
+          "phones": [
+            "ˈa"
+          ],
+          "confidence": 0.975
+        },
+        {
+          "start": 54.948,
+          "end": 55.748,
+          "text": " ?",
+          "phones": [
+            ""
+          ],
+          "confidence": 0.866
+        }
+      ],
+      "track": "Marc",
+      "type": "dialogue"
+    },
+    {
+      "start": 55.748,
+      "end": 57.788,
+      "text": "Je ne suis occupé là !",
+      "words": [
+        {
+          "start": 55.748,
+          "end": 56.288,
+          "text": " Je",
+          "phones": [
+            "ʒ",
+            "ˈə-"
+          ],
+          "confidence": 0.92
+        },
+        {
+          "start": 56.288,
+          "end": 56.368,
+          "text": " ne",
+          "phones": [
+            "n",
+            "ˈə-"
+          ],
+          "confidence": 0.811
+        },
+        {
+          "start": 56.368,
+          "end": 56.488,
+          "text": " suis",
+          "phones": [
+            "s",
+            "y",
+            "ˈi"
+          ],
+          "confidence": 0.972
+        },
+        {
+          "start": 56.488,
+          "end": 56.988,
+          "text": " occupé",
+          "phones": [
+            "ɔ",
+            "k",
+            "y",
+            "p",
+            "ˈe"
+          ],
+          "confidence": 0.749
+        },
+        {
+          "start": 56.988,
+          "end": 57.288,
+          "text": " là",
+          "phones": [
+            "l",
+            "ˈa"
+          ],
+          "confidence": 0.833
+        },
+        {
+          "start": 57.288,
+          "end": 57.788,
+          "text": " !",
+          "phones": [
+            ""
+          ],
+          "confidence": 0.525
+        }
+      ],
+      "track": "Marc",
+      "type": "dialogue"
+    },
+    {
+      "start": 49.896,
+      "end": 56.876,
+      "text": "Marc! Marc! Qu'est-ce que tu fais? Viens! Marc!",
+      "words": [
+        {
+          "start": 49.896,
+          "end": 51.136,
+          "text": " Marc!",
+          "phones": [
+            "m",
+            "ˈa",
+            "ʁ",
+            "k"
+          ],
+          "confidence": 0.792
+        },
+        {
+          "start": 52.196,
+          "end": 52.876,
+          "text": " Marc!",
+          "phones": [
+            "m",
+            "ˈa",
+            "ʁ",
+            "k"
+          ],
+          "confidence": 0.932
+        },
+        {
+          "start": 53.316,
+          "end": 53.376,
+          "text": " Qu",
+          "phones": [
+            "k"
+          ],
+          "confidence": 0.853
+        },
+        {
+          "start": 53.376,
+          "end": 53.436,
+          "text": "'est",
+          "phones": [
+            "ˈɛ"
+          ],
+          "confidence": 0.995
+        },
+        {
+          "start": 53.436,
+          "end": 53.536,
+          "text": "-ce",
+          "phones": [
+            "s",
+            "ˈə-"
+          ],
+          "confidence": 0.845
+        },
+        {
+          "start": 53.536,
+          "end": 53.616,
+          "text": " que",
+          "phones": [
+            "k",
+            "ˈə"
+          ],
+          "confidence": 0.981
+        },
+        {
+          "start": 53.616,
+          "end": 53.756,
+          "text": " tu",
+          "phones": [
+            "t",
+            "ˈy"
+          ],
+          "confidence": 0.995
+        },
+        {
+          "start": 53.756,
+          "end": 54.096,
+          "text": " fais?",
+          "phones": [
+            "f",
+            "ˈɛ"
+          ],
+          "confidence": 0.987
+        },
+        {
+          "start": 55.336,
+          "end": 55.856,
+          "text": " Viens!",
+          "phones": [
+            "v",
+            "j",
+            "ˈɛ̃"
+          ],
+          "confidence": 0.779
+        },
+        {
+          "start": 56.296,
+          "end": 56.876,
+          "text": " Marc!",
+          "phones": [
+            "m",
+            "ˈa",
+            "ʁ",
+            "k"
+          ],
+          "confidence": 0.912
+        }
+      ],
+      "track": "Brigette",
+      "type": "dialogue"
+    },
+    {
+      "start": 59.935,
+      "end": 61.355,
+      "text": "Marc ! Viens te tuer !",
+      "words": [
+        {
+          "start": 59.935,
+          "end": 60.315,
+          "text": " Marc",
+          "phones": [
+            "m",
+            "ˈa",
+            "ʁ",
+            "k"
+          ],
+          "confidence": 0.401
+        },
+        {
+          "start": 60.315,
+          "end": 60.695,
+          "text": " !",
+          "phones": [
+            ""
+          ],
+          "confidence": 0.477
+        },
+        {
+          "start": 60.695,
+          "end": 60.895,
+          "text": " Viens",
+          "phones": [
+            "v",
+            "j",
+            "ˈɛ̃"
+          ],
+          "confidence": 0.705
+        },
+        {
+          "start": 60.895,
+          "end": 60.995,
+          "text": " te",
+          "phones": [
+            "t",
+            "ˈə-"
+          ],
+          "confidence": 0.527
+        },
+        {
+          "start": 60.995,
+          "end": 61.175,
+          "text": " tuer",
+          "phones": [
+            "t",
+            "y",
+            "ˈe"
+          ],
+          "confidence": 0.588
+        },
+        {
+          "start": 61.175,
+          "end": 61.355,
+          "text": " !",
+          "phones": [
+            ""
+          ],
+          "confidence": 0.723
+        }
+      ],
+      "track": "Brigette",
+      "type": "dialogue"
+    },
+    {
+      "start": 61.221,
+      "end": 62.701,
+      "text": "Ok, j'arrive.",
+      "words": [
+        {
+          "start": 61.221,
+          "end": 61.981,
+          "text": " Ok,",
+          "phones": [
+            "o",
+            "k",
+            "ˈe"
+          ],
+          "confidence": 0.448
+        },
+        {
+          "start": 62.361,
+          "end": 62.461,
+          "text": " j",
+          "phones": [
+            "ʒ",
+            "ˈi"
+          ],
+          "confidence": 0.987
+        },
+        {
+          "start": 62.461,
+          "end": 62.701,
+          "text": "'arrive.",
+          "phones": [
+            "a",
+            "ʁ",
+            "ˈi",
+            "v"
+          ],
+          "confidence": 0.996
+        }
+      ],
+      "track": "Marc",
+      "type": "dialogue"
+    },
+    {
+      "start": 66.856,
+      "end": 69.216,
+      "text": "Et oui, tout seul n'était qu'une vaste blague.",
+      "words": [
+        {
+          "start": 66.856,
+          "end": 67.256,
+          "text": " Et",
+          "phones": [
+            "ˈe"
+          ],
+          "confidence": 0.378
+        },
+        {
+          "start": 67.256,
+          "end": 67.436,
+          "text": " oui,",
+          "phones": [
+            "",
+            "w",
+            "ˈi"
+          ],
+          "confidence": 0.989
+        },
+        {
+          "start": 67.756,
+          "end": 67.876,
+          "text": " tout",
+          "phones": [
+            "t",
+            "ˈu"
+          ],
+          "confidence": 0.965
+        },
+        {
+          "start": 67.876,
+          "end": 68.096,
+          "text": " seul",
+          "phones": [
+            "s",
+            "ˈœ",
+            "l"
+          ],
+          "confidence": 0.987
+        },
+        {
+          "start": 68.096,
+          "end": 68.236,
+          "text": " n",
+          "phones": [
+            "",
+            "ˈɛ",
+            "n"
+          ],
+          "confidence": 0.754
+        },
+        {
+          "start": 68.236,
+          "end": 68.256,
+          "text": "'était",
+          "phones": [
+            "e",
+            "t",
+            "ˈɛ"
+          ],
+          "confidence": 0.986
+        },
+        {
+          "start": 68.256,
+          "end": 68.496,
+          "text": " qu",
+          "phones": [
+            "k"
+          ],
+          "confidence": 0.965
+        },
+        {
+          "start": 68.496,
+          "end": 68.616,
+          "text": "'une",
+          "phones": [
+            "ˈy",
+            "n"
+          ],
+          "confidence": 0.995
+        },
+        {
+          "start": 68.616,
+          "end": 68.936,
+          "text": " vaste",
+          "phones": [
+            "v",
+            "ˈa",
+            "s",
+            "t"
+          ],
+          "confidence": 0.931
+        },
+        {
+          "start": 68.936,
+          "end": 69.216,
+          "text": " blague.",
+          "phones": [
+            "b",
+            "l",
+            "ˈa",
+            "ɡ"
+          ],
+          "confidence": 0.995
+        }
+      ],
+      "track": "Voix off",
+      "type": "voiceover"
+    },
+    {
+      "start": 70.216,
+      "end": 74.036,
+      "text": "Finalement, ma vie est encore pire que si j'avais été abandonné par mes parents il y a 10 minutes.",
+      "words": [
+        {
+          "start": 70.216,
+          "end": 70.616,
+          "text": " Finalement,",
+          "phones": [
+            "f",
+            "i",
+            "n",
+            "a",
+            "l",
+            "m",
+            "ˈɑ̃"
+          ],
+          "confidence": 0.991
+        },
+        {
+          "start": 70.696,
+          "end": 70.796,
+          "text": " ma",
+          "phones": [
+            "m",
+            "ˈa-"
+          ],
+          "confidence": 0.987
+        },
+        {
+          "start": 70.796,
+          "end": 70.936,
+          "text": " vie",
+          "phones": [
+            "v",
+            "ˈi"
+          ],
+          "confidence": 0.999
+        },
+        {
+          "start": 70.936,
+          "end": 71.056,
+          "text": " est",
+          "phones": [
+            "ˈɛ"
+          ],
+          "confidence": 0.977
+        },
+        {
+          "start": 71.056,
+          "end": 71.256,
+          "text": " encore",
+          "phones": [
+            "ɑ̃",
+            "k",
+            "ˈɔ",
+            "ʁ"
+          ],
+          "confidence": 0.991
+        },
+        {
+          "start": 71.256,
+          "end": 71.696,
+          "text": " pire",
+          "phones": [
+            "p",
+            "ˈi",
+            "ʁ"
+          ],
+          "confidence": 0.987
+        },
+        {
+          "start": 71.696,
+          "end": 71.936,
+          "text": " que",
+          "phones": [
+            "k",
+            "ˈə"
+          ],
+          "confidence": 0.689
+        },
+        {
+          "start": 71.936,
+          "end": 72.076,
+          "text": " si",
+          "phones": [
+            "s",
+            "ˈi"
+          ],
+          "confidence": 0.996
+        },
+        {
+          "start": 72.076,
+          "end": 72.176,
+          "text": " j",
+          "phones": [
+            "ʒ",
+            "ˈi"
+          ],
+          "confidence": 0.957
+        },
+        {
+          "start": 72.176,
+          "end": 72.276,
+          "text": "'avais",
+          "phones": [
+            "a",
+            "v",
+            "ˈɛ"
+          ],
+          "confidence": 0.997
+        },
+        {
+          "start": 72.276,
+          "end": 72.456,
+          "text": " été",
+          "phones": [
+            "e",
+            "t",
+            "ˈe"
+          ],
+          "confidence": 0.989
+        },
+        {
+          "start": 72.456,
+          "end": 72.856,
+          "text": " abandonné",
+          "phones": [
+            "a",
+            "b",
+            "ɑ̃",
+            "d",
+            "ɔ",
+            "n",
+            "ˈe"
+          ],
+          "confidence": 0.86
+        },
+        {
+          "start": 72.856,
+          "end": 73.016,
+          "text": " par",
+          "phones": [
+            "p",
+            "ˈa",
+            "ʁ"
+          ],
+          "confidence": 0.995
+        },
+        {
+          "start": 73.016,
+          "end": 73.156,
+          "text": " mes",
+          "phones": [
+            "m",
+            "ˈe-"
+          ],
+          "confidence": 0.995
+        },
+        {
+          "start": 73.156,
+          "end": 73.416,
+          "text": " parents",
+          "phones": [
+            "p",
+            "a",
+            "ʁ",
+            "ˈɑ̃"
+          ],
+          "confidence": 0.991
+        },
+        {
+          "start": 73.416,
+          "end": 73.616,
+          "text": " il",
+          "phones": [
+            "ˈi",
+            "l"
+          ],
+          "confidence": 0.986
+        },
+        {
+          "start": 73.616,
+          "end": 73.716,
+          "text": " y",
+          "phones": [
+            "",
+            "i",
+            "ɡ",
+            "ʁ",
+            "ˈɛ",
+            "k"
+          ],
+          "confidence": 0.984
+        },
+        {
+          "start": 73.716,
+          "end": 73.716,
+          "text": " a",
+          "phones": [
+            "ˈa"
+          ],
+          "confidence": 0.984
+        },
+        {
+          "start": 73.716,
+          "end": 73.836,
+          "text": " 10",
+          "phones": [
+            "d",
+            "ˈi",
+            "s"
+          ],
+          "confidence": 0.696
+        },
+        {
+          "start": 73.836,
+          "end": 74.036,
+          "text": " minutes.",
+          "phones": [
+            "m",
+            "i",
+            "n",
+            "ˈy",
+            "t"
+          ],
+          "confidence": 0.906
+        }
+      ],
+      "track": "Voix off",
+      "type": "voiceover"
+    },
+    {
+      "start": 74.496,
+      "end": 75.956,
+      "text": "Je vis avec Bridgette.",
+      "words": [
+        {
+          "start": 74.496,
+          "end": 74.776,
+          "text": " Je",
+          "phones": [
+            "ʒ",
+            "ˈə-"
+          ],
+          "confidence": 0.945
+        },
+        {
+          "start": 74.776,
+          "end": 74.956,
+          "text": " vis",
+          "phones": [
+            "v",
+            "ˈi"
+          ],
+          "confidence": 0.66
+        },
+        {
+          "start": 74.956,
+          "end": 75.196,
+          "text": " avec",
+          "phones": [
+            "a",
+            "v",
+            "ˈɛ",
+            "k"
+          ],
+          "confidence": 0.998
+        },
+        {
+          "start": 75.196,
+          "end": 75.956,
+          "text": " Bridgette.",
+          "phones": [
+            "b",
+            "ʁ",
+            "i",
+            "d",
+            "ʒ",
+            "ˈɛ",
+            "t"
+          ],
+          "confidence": 0.742
+        }
+      ],
+      "track": "Voix off",
+      "type": "voiceover"
+    },
+    {
+      "start": 76.696,
+      "end": 77.576,
+      "text": "Bridgette est chiant.",
+      "words": [
+        {
+          "start": 76.696,
+          "end": 77.096,
+          "text": " Bridgette",
+          "phones": [
+            "b",
+            "ʁ",
+            "i",
+            "d",
+            "ʒ",
+            "ˈɛ",
+            "t"
+          ],
+          "confidence": 0.994
+        },
+        {
+          "start": 77.096,
+          "end": 77.216,
+          "text": " est",
+          "phones": [
+            "ˈɛ"
+          ],
+          "confidence": 0.967
+        },
+        {
+          "start": 77.216,
+          "end": 77.576,
+          "text": " chiant.",
+          "phones": [
+            "ʃ",
+            "j",
+            "ˈɑ̃"
+          ],
+          "confidence": 0.684
+        }
+      ],
+      "track": "Voix off",
+      "type": "voiceover"
+    },
+    {
+      "start": 83.656,
+      "end": 86.096,
+      "text": "Mais elle fait les vaisselles. Et ça c'est vraiment sympa.",
+      "words": [
+        {
+          "start": 83.656,
+          "end": 84.056,
+          "text": " Mais",
+          "phones": [
+            "m",
+            "ˈɛ"
+          ],
+          "confidence": 0.941
+        },
+        {
+          "start": 84.056,
+          "end": 84.196,
+          "text": " elle",
+          "phones": [
+            "ˈɛ",
+            "l"
+          ],
+          "confidence": 0.751
+        },
+        {
+          "start": 84.196,
+          "end": 84.296,
+          "text": " fait",
+          "phones": [
+            "f",
+            "ˈɛ"
+          ],
+          "confidence": 0.95
+        },
+        {
+          "start": 84.296,
+          "end": 84.376,
+          "text": " les",
+          "phones": [
+            "l",
+            "ˈe-"
+          ],
+          "confidence": 0.687
+        },
+        {
+          "start": 84.376,
+          "end": 84.736,
+          "text": " vaisselles.",
+          "phones": [
+            "v",
+            "ɛ",
+            "s",
+            "ˈɛ",
+            "l"
+          ],
+          "confidence": 0.869
+        },
+        {
+          "start": 84.976,
+          "end": 85.096,
+          "text": " Et",
+          "phones": [
+            "ˈe"
+          ],
+          "confidence": 0.958
+        },
+        {
+          "start": 85.096,
+          "end": 85.236,
+          "text": " ça",
+          "phones": [
+            "s",
+            "ˈa"
+          ],
+          "confidence": 0.977
+        },
+        {
+          "start": 85.236,
+          "end": 85.396,
+          "text": " c",
+          "phones": [
+            "s",
+            "ˈe"
+          ],
+          "confidence": 0.692
+        },
+        {
+          "start": 85.396,
+          "end": 85.436,
+          "text": "'est",
+          "phones": [
+            "ˈɛ"
+          ],
+          "confidence": 0.999
+        },
+        {
+          "start": 85.436,
+          "end": 85.716,
+          "text": " vraiment",
+          "phones": [
+            "v",
+            "ʁ",
+            "ɛ",
+            "m",
+            "ˈɑ̃"
+          ],
+          "confidence": 0.994
+        },
+        {
+          "start": 85.716,
+          "end": 86.096,
+          "text": " sympa.",
+          "phones": [
+            "s",
+            "ɛ̃",
+            "p",
+            "ˈa"
+          ],
+          "confidence": 0.997
+        }
+      ],
+      "track": "Voix off",
+      "type": "voiceover"
+    }
+  ],
+  "method": "Faster-Whisper small CPU int8; eSpeak NG G2P; word-level estimated timestamps; RMS envelope preserved in downloadable artifact",
+  "run_id": 49834352216
+}
