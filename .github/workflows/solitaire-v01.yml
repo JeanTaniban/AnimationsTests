@@ -1,0 +1,30 @@
+name: Solitaire - preparation audio v01
+on:
+  push:
+    paths:
+      - ".github/workflows/solitaire-v01.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
+          python -m pip install --disable-pip-version-check faster-whisper==1.1.1 "huggingface-hub<1"
+      - name: Prepare dialogue
+        run: python output/63b5c7e9-0703-4fd1-bff7-2c47980d4d24/solitaire-v01/prepare_audio.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solitaire-audio-v01
+          path: solitaire_audio/
+          retention-days: 7
+          if-no-files-found: error
