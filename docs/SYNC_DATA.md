@@ -15,3 +15,5 @@ Exemple :
 - Les agents lisent les ressources à un commit donné et rangent leurs créations dans output/. Aucun format de sortie créative imposé.
 
 - Un projet supprimé dans Sync est marqué archived=true et retiré de la liste active sur tous les clients ; les fichiers et l'historique restent conservés. Une résolution explicite de conflit peut remplacer le manifeste entier par la version choisie (locale ou distante). L'écriture utilise le SHA frais du manifeste et ne réécrit jamais l'historique de la branche.
+
+- Montage V0.6 : start est la position sur la timeline, offset la position dans le fichier source et duration la longueur jouée. sourceDuration est une durée source facultative en secondes. Une découpe attribue un UUID et un chemin audio distincts au second clip ; le blob source est copié sans transformation, puis les deux régions sont définies par offset/duration. Le contrat v1 et les fichiers existants restent compatibles. Les agents doivent appliquer offset et duration au rendu.
