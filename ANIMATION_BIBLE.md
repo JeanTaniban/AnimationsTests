@@ -747,3 +747,12 @@ Ce document constitue la **bible d'instructions complète** à partir de tous le
 - Mesurer le niveau sonore de chaque piste avant analyse et mixage. Si l'enregistrement est faible, créer une copie de travail amplifiée, éventuellement filtrée et légèrement compressée. Respecter les silences, les offsets, la durée et les chevauchements du montage Sync.
 - Normaliser le niveau des voix séparément ; contrôler le mix global avec un objectif de l'ordre de -16 LUFS et une crête réelle sous -1 dBFS pour ce type de vidéo. Adapter les valeurs à la mission. Ne jamais écraser les sources originales.
 - Utiliser les copies corrigées pour les prochaines analyses ASR/phonétiques. L'amplification ne garantit pas une transcription plus exacte ; mesurer le bénéfice si l'analyse est relancée. Éviter de consommer du quota GitHub pour répéter un calcul sans objectif.
+
+---
+
+## 21. Retours V03 — continuité spatiale, caméra et voix indépendantes
+
+- Éviter les séries de punch-ins arbitraires et les zooms en aller-retour : choisir pour chaque plan un objectif narratif, une taille, une durée et un mouvement cohérent. Alterner plan fixe, déplacement du sujet dans le cadre, travelling, panoramique motivé, insert et gros plan. Réserver le zoom rapide aux accents importants ou explicitement demandés ; préserver les temps de respiration.
+- Un personnage qui se déplace doit avancer dans le monde, pas seulement onduler sur place. Définir une trajectoire en coordonnées du décor, avec repères fixes, contact au sol et déplacement relatif au fond. Le travelling suit le personnage ; le parallaxe et les changements de repères rendent le déplacement perceptible. Tester la distance parcourue, les raccords et les arrêts.
+- Associer explicitement chaque piste de dialogue Sync à un personnage. Exécuter reconnaissance phonétique et estimation d'activité sur les clips propres à cette piste, dans des processus indépendants ; ne jamais déduire les mouvements labiaux du mix global. Préserver les offsets, silences et chevauchements. La voix off reste indépendante.
+- Monter les champs/contrechamps sur les détections réelles et les intentions. Par exemple dans Les Solitaires, couper de Brigette à Marc avant « OK, j'arrive ». Un clip long peut contenir des silences : sa simple durée ne signifie pas que le personnage parle. Contrôler à la fois le signal de commande labiale et le personnage visible. Documenter les incertitudes des détections CTC, qui ne sont pas un alignement phonétique exact.
