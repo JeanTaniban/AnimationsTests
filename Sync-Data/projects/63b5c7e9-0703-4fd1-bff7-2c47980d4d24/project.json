@@ -61,6 +61,19 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "mets une ambiance post apo. Triste et pluie.\nLe personnage déambule. Une bouteille à la main. Il semble mal en point"
+    },
+    {
+      "id": "8a83b63a-042a-4291-9e72-661f35cb7658",
+      "trackId": "ffd254c7-fa0e-495e-9526-71bc9648f0b2",
+      "start": 0,
+      "duration": 3.3735,
+      "offset": 1.34,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 4.7135,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/8a83b63a-042a-4291-9e72-661f35cb7658.webm"
     }
   ]
 }
