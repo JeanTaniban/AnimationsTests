@@ -28,7 +28,7 @@
       "type": "voiceover",
       "order": 2,
       "volume": 1,
-      "muted": false,
+      "muted": true,
       "solo": false
     },
     {
@@ -128,6 +128,19 @@
       "sourceDuration": 7.1935,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/329a6771-b75f-47f1-8f6a-e3cd533bbcee.webm"
+    },
+    {
+      "id": "1e5a4d10-4aac-4737-81aa-4010e85862ed",
+      "trackId": "e8fe37e7-85a2-4c91-b9f9-3c6fd0a7116e",
+      "start": 0.07407396104600694,
+      "duration": 5.3615,
+      "offset": 1.992,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 7.3535,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/1e5a4d10-4aac-4737-81aa-4010e85862ed.webm"
     }
   ]
 }
