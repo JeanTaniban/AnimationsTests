@@ -230,6 +230,17 @@
         "threshold": -24,
         "ratio": 8
       }
+    },
+    {
+      "id": "d943f3c4-de25-4a75-8082-a3cd186b13b9",
+      "trackId": "70cd69ed-71be-432c-9b36-57241a7cc337",
+      "start": 15.2698412698413,
+      "duration": 1,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Marc fait une tete blasé et léandre fait un tete vexé."
     }
   ]
 }
