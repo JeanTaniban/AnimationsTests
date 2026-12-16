@@ -534,17 +534,28 @@
       "text": "Marc ferme les yeux dans sa pov ou il regarde la scène. Petit à petit pour se concentrer."
     },
     {
-      "id": "8dc567fc-8619-4d9a-b627-c7f47093a52a",
+      "id": "3e4a6622-fb10-4ae5-acce-de661e5b14c4",
       "trackId": "970e743a-9449-4aee-81af-f2e5d7f31c07",
-      "start": 50.63157894736842,
-      "duration": 2.6334999999999997,
-      "offset": 1.2,
+      "start": 50.68421052631579,
+      "duration": 3.3725,
+      "offset": 1.201,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
       "authorName": "MatthisPC",
       "color": "#3885e8",
-      "sourceDuration": 3.8335,
+      "sourceDuration": 4.5735,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/8dc567fc-8619-4d9a-b627-c7f47093a52a.webm"
+      "audioPath": "audio/3e4a6622-fb10-4ae5-acce-de661e5b14c4.webm"
+    },
+    {
+      "id": "1c806f67-02f1-4875-b147-7a89966b6ad1",
+      "trackId": "70cd69ed-71be-432c-9b36-57241a7cc337",
+      "start": 53.578947368421055,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Un blanc sur ecran noir. De 2 secondes."
     }
   ]
 }
