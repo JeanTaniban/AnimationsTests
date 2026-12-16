@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "40dc38e7-7133-4436-8c39-2733968c7b6e",
+  "name": "Opera",
+  "archived": false,
+  "tracks": [
+    {
+      "id": "970e743a-9449-4aee-81af-f2e5d7f31c07",
+      "name": "Dialogue 1",
+      "type": "dialogue",
+      "order": 0,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "3dbbf1fa-3a05-45c3-8ba6-b4656d59e075",
+      "name": "Dialogue 2",
+      "type": "dialogue",
+      "order": 1,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "ba629ed2-5464-4108-a77b-81fdfe987578",
+      "name": "Voix off",
+      "type": "voiceover",
+      "order": 2,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "3fb10f88-d7be-4c97-afb0-c5251d8f76c5",
+      "name": "Commentaire vocal",
+      "type": "vocal_note",
+      "order": 3,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "70cd69ed-71be-432c-9b36-57241a7cc337",
+      "name": "Commentaire écrit",
+      "type": "text_note",
+      "order": 4,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    }
+  ],
+  "clips": []
+}
