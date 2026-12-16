@@ -87,6 +87,28 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "Un jeune asticot. A la sortie d'une grotte qu'il quitte. Il se balade en direction de la contré la plus proche. Avec une bouteille à la main. Il est triste. Il semble fatigué."
+    },
+    {
+      "id": "c445805a-de19-4f9a-998b-b3ce3a1e188f",
+      "trackId": "6ae42d98-0c44-470c-98d8-925b552f1fd7",
+      "start": 23.91957894736842,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Zoom sur la bouteille qu'il montre"
+    },
+    {
+      "id": "42e15cdf-32c9-4c35-afbf-04948cf326cc",
+      "trackId": "6ae42d98-0c44-470c-98d8-925b552f1fd7",
+      "start": 32.526315789473685,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Zoom sur sa montre ou il est simplement écrit 5 minutes en dure."
     }
   ]
 }
