@@ -399,19 +399,6 @@
       "text": "Plan sur marc derrière les rideaux qui s'apprete a entrer. Il a peur et est stressé. Il reste derrière les rideaux."
     },
     {
-      "id": "52836e49-5d2b-44b3-a2a2-b892dd2a0a72",
-      "trackId": "9072ef03-e5ff-44ca-82a6-fb8c87778d0e",
-      "start": 38.744354838709675,
-      "duration": 3.4314999999999998,
-      "offset": 1.202,
-      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
-      "authorName": "MatthisPC",
-      "color": "#3885e8",
-      "sourceDuration": 4.6335,
-      "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/52836e49-5d2b-44b3-a2a2-b892dd2a0a72.webm"
-    },
-    {
       "id": "3d06d034-c064-4ec0-9371-749c088030a7",
       "trackId": "3dbbf1fa-3a05-45c3-8ba6-b4656d59e075",
       "start": 35.16129032258065,
@@ -453,7 +440,7 @@
     {
       "id": "1586b758-8265-46b0-836f-fecbb756fe0a",
       "trackId": "70cd69ed-71be-432c-9b36-57241a7cc337",
-      "start": 37.3225806451613,
+      "start": 37.10829493087559,
       "duration": 3,
       "offset": 0,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -464,7 +451,7 @@
     {
       "id": "59037e00-5667-4b7f-9a50-accd235033c9",
       "trackId": "970e743a-9449-4aee-81af-f2e5d7f31c07",
-      "start": 36.412365591397844,
+      "start": 36.58736559139784,
       "duration": 1.852854838709678,
       "offset": 1.2,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -473,19 +460,6 @@
       "sourceDuration": 3.6335000000000006,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/59037e00-5667-4b7f-9a50-accd235033c9.webm"
-    },
-    {
-      "id": "15b8fdb6-39c2-43c1-b98c-75176b3504bb",
-      "trackId": "9072ef03-e5ff-44ca-82a6-fb8c87778d0e",
-      "start": 39.084583282470696,
-      "duration": 3.0524999999999998,
-      "offset": 1.201,
-      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
-      "authorName": "MatthisPC",
-      "color": "#3885e8",
-      "sourceDuration": 4.2535,
-      "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/15b8fdb6-39c2-43c1-b98c-75176b3504bb.webm"
     },
     {
       "id": "abecf08c-8de8-4ea1-b80f-05b29b7163aa",
