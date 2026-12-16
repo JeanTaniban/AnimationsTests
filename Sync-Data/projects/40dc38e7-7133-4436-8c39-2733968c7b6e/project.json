@@ -50,5 +50,17 @@
       "solo": false
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "id": "628e45cc-2e14-4d68-af1a-e14bb2691574",
+      "trackId": "70cd69ed-71be-432c-9b36-57241a7cc337",
+      "start": 0,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Marc est stressé pour sa présentation a l'opéra de . Il est accompagné de Léandre, son prof a lunette un peu énervant et stressant. Ils sont dans la salle de préparation."
+    }
+  ]
 }
