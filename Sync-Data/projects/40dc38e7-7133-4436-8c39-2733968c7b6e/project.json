@@ -309,7 +309,7 @@
       "id": "8694e53e-a55b-4fbb-908b-8634725fee27",
       "trackId": "ba629ed2-5464-4108-a77b-81fdfe987578",
       "start": 16.58730158730159,
-      "duration": 5.7715,
+      "duration": 4.1228513513513505,
       "offset": 1.202,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
       "authorName": "MatthisPC",
@@ -317,6 +317,17 @@
       "sourceDuration": 6.9735,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/8694e53e-a55b-4fbb-908b-8634725fee27.webm"
+    },
+    {
+      "id": "85aa31b7-d7ca-44fd-8b7f-4f01d84f6b92",
+      "trackId": "70cd69ed-71be-432c-9b36-57241a7cc337",
+      "start": 20.022727272727273,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Pablo fait son entrée et la foule de tait pour l'écouter."
     }
   ]
 }
