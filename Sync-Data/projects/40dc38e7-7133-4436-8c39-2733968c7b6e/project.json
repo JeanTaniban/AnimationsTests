@@ -449,6 +449,17 @@
       "sourceDuration": 2.6735,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/506fd5eb-260d-45d6-ac7e-6b378afee357.webm"
+    },
+    {
+      "id": "1586b758-8265-46b0-836f-fecbb756fe0a",
+      "trackId": "70cd69ed-71be-432c-9b36-57241a7cc337",
+      "start": 37.3225806451613,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Léandre mets un \"coup de pieds\" à Marc et le projette sur scène de force."
     }
   ]
 }
