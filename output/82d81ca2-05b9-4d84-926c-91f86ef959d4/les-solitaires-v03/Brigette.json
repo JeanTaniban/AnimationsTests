@@ -1,0 +1,315 @@
+{
+  "role": "Brigette",
+  "track_id": "77973276-6a12-4a7a-9f75-58719b9258e2",
+  "model": "bofenghuang/phonemizer-wav2vec2-ctc-french",
+  "frame_hop": 0.02,
+  "method": "independent CTC acoustic activations; not forced alignment",
+  "clips": [
+    {
+      "id": "146425bf-e37e-423d-8a62-c9b0bdda395d",
+      "start": 49.89632713188559,
+      "duration": 8.313500000000001,
+      "offset": 1.2,
+      "sha256": "29988b476a6e364410e0dde62092ab81ee446c690fa32bf605db61b50eae74bb",
+      "gain_db": 24.9
+    },
+    {
+      "id": "512c6da7-09d8-494f-8e4d-ca1aa39a2933",
+      "start": 58.43479928684928,
+      "duration": 4.1535,
+      "offset": 1.26,
+      "sha256": "25a292318ac0d2376237c2c6f9aa8dcb09042046b70c5cbe9ba44fb7024a007a",
+      "gain_db": 18.91
+    }
+  ],
+  "phones": [
+    {
+      "start": 50.856327,
+      "end": 50.876327,
+      "ipa": "m",
+      "confidence": 0.99986,
+      "viseme": "CLOSED",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 50.956327,
+      "end": 50.976327,
+      "ipa": "a",
+      "confidence": 0.99152,
+      "viseme": "OPEN",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 51.236327,
+      "end": 51.256327,
+      "ipa": "ʁ",
+      "confidence": 0.96463,
+      "viseme": "BACK",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 51.316327,
+      "end": 51.336327,
+      "ipa": "k",
+      "confidence": 0.99973,
+      "viseme": "BACK",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 52.476327,
+      "end": 52.496327,
+      "ipa": "m",
+      "confidence": 0.9999,
+      "viseme": "CLOSED",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 52.576327,
+      "end": 52.596327,
+      "ipa": "a",
+      "confidence": 0.98745,
+      "viseme": "OPEN",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 52.836327,
+      "end": 52.856327,
+      "ipa": "ʁ",
+      "confidence": 0.93819,
+      "viseme": "BACK",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 52.916327,
+      "end": 52.936327,
+      "ipa": "k",
+      "confidence": 0.99949,
+      "viseme": "BACK",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 53.316327,
+      "end": 53.336327,
+      "ipa": "k",
+      "confidence": 0.99994,
+      "viseme": "BACK",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 53.356327,
+      "end": 53.376327,
+      "ipa": "ɛ",
+      "confidence": 0.99985,
+      "viseme": "WIDE",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 53.436327,
+      "end": 53.456327,
+      "ipa": "s",
+      "confidence": 0.99859,
+      "viseme": "HISS",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 53.516327,
+      "end": 53.536327,
+      "ipa": "k",
+      "confidence": 0.98974,
+      "viseme": "BACK",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 53.556327,
+      "end": 53.576327,
+      "ipa": "ə",
+      "confidence": 0.9991,
+      "viseme": "OPEN",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 53.676327,
+      "end": 53.696327,
+      "ipa": "t",
+      "confidence": 0.9998,
+      "viseme": "TONGUE",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 53.736327,
+      "end": 53.756327,
+      "ipa": "y",
+      "confidence": 0.99787,
+      "viseme": "ROUND",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 53.876327,
+      "end": 53.896327,
+      "ipa": "f",
+      "confidence": 0.9607,
+      "viseme": "TEETH",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 53.956327,
+      "end": 53.976327,
+      "ipa": "ɛ",
+      "confidence": 0.97398,
+      "viseme": "WIDE",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 55.616327,
+      "end": 55.636327,
+      "ipa": "a",
+      "confidence": 0.80837,
+      "viseme": "OPEN",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 56.496327,
+      "end": 56.516327,
+      "ipa": "m",
+      "confidence": 0.99824,
+      "viseme": "CLOSED",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 56.596327,
+      "end": 56.616327,
+      "ipa": "a",
+      "confidence": 0.7677,
+      "viseme": "OPEN",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 56.816327,
+      "end": 56.836327,
+      "ipa": "ː",
+      "confidence": 0.68795,
+      "viseme": "NEUTRAL",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 56.916327,
+      "end": 56.936327,
+      "ipa": "k",
+      "confidence": 0.99713,
+      "viseme": "BACK",
+      "clip_id": "146425bf-e37e-423d-8a62-c9b0bdda395d"
+    },
+    {
+      "start": 59.574799,
+      "end": 59.594799,
+      "ipa": "m",
+      "confidence": 0.98863,
+      "viseme": "CLOSED",
+      "clip_id": "512c6da7-09d8-494f-8e4d-ca1aa39a2933"
+    },
+    {
+      "start": 59.634799,
+      "end": 59.654799,
+      "ipa": "a",
+      "confidence": 0.8649,
+      "viseme": "OPEN",
+      "clip_id": "512c6da7-09d8-494f-8e4d-ca1aa39a2933"
+    },
+    {
+      "start": 60.154799,
+      "end": 60.174799,
+      "ipa": "ʁ",
+      "confidence": 0.70804,
+      "viseme": "BACK",
+      "clip_id": "512c6da7-09d8-494f-8e4d-ca1aa39a2933"
+    },
+    {
+      "start": 60.254799,
+      "end": 60.274799,
+      "ipa": "k",
+      "confidence": 0.69666,
+      "viseme": "BACK",
+      "clip_id": "512c6da7-09d8-494f-8e4d-ca1aa39a2933"
+    },
+    {
+      "start": 60.814799,
+      "end": 60.834799,
+      "ipa": "v",
+      "confidence": 0.99902,
+      "viseme": "TEETH",
+      "clip_id": "512c6da7-09d8-494f-8e4d-ca1aa39a2933"
+    },
+    {
+      "start": 60.834799,
+      "end": 60.854799,
+      "ipa": "j",
+      "confidence": 0.99624,
+      "viseme": "WIDE",
+      "clip_id": "512c6da7-09d8-494f-8e4d-ca1aa39a2933"
+    },
+    {
+      "start": 60.874799,
+      "end": 60.914799,
+      "ipa": "ɛ̃",
+      "confidence": 0.99888,
+      "viseme": "WIDE",
+      "clip_id": "512c6da7-09d8-494f-8e4d-ca1aa39a2933"
+    },
+    {
+      "start": 60.954799,
+      "end": 60.974799,
+      "ipa": "d",
+      "confidence": 0.89956,
+      "viseme": "TONGUE",
+      "clip_id": "512c6da7-09d8-494f-8e4d-ca1aa39a2933"
+    },
+    {
+      "start": 60.974799,
+      "end": 60.994799,
+      "ipa": "ə",
+      "confidence": 0.90493,
+      "viseme": "OPEN",
+      "clip_id": "512c6da7-09d8-494f-8e4d-ca1aa39a2933"
+    },
+    {
+      "start": 61.034799,
+      "end": 61.054799,
+      "ipa": "ə",
+      "confidence": 0.6096,
+      "viseme": "OPEN",
+      "clip_id": "512c6da7-09d8-494f-8e4d-ca1aa39a2933"
+    },
+    {
+      "start": 61.074799,
+      "end": 61.114799,
+      "ipa": "s",
+      "confidence": 0.79464,
+      "viseme": "HISS",
+      "clip_id": "512c6da7-09d8-494f-8e4d-ca1aa39a2933"
+    },
+    {
+      "start": 61.114799,
+      "end": 61.134799,
+      "ipa": "y",
+      "confidence": 0.9989,
+      "viseme": "ROUND",
+      "clip_id": "512c6da7-09d8-494f-8e4d-ca1aa39a2933"
+    },
+    {
+      "start": 61.134799,
+      "end": 61.154799,
+      "ipa": "i",
+      "confidence": 0.99883,
+      "viseme": "WIDE",
+      "clip_id": "512c6da7-09d8-494f-8e4d-ca1aa39a2933"
+    },
+    {
+      "start": 61.234799,
+      "end": 61.254799,
+      "ipa": "t",
+      "confidence": 0.97976,
+      "viseme": "TONGUE",
+      "clip_id": "512c6da7-09d8-494f-8e4d-ca1aa39a2933"
+    }
+  ]
+}
