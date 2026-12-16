@@ -50,5 +50,19 @@
       "solo": false
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "id": "88c19cf0-afcd-442f-91ca-77a36ca37982",
+      "trackId": "acfb5ed3-90ce-4bdc-b3fc-d6ff403657b4",
+      "start": 0,
+      "duration": 4.6315,
+      "offset": 1.202,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 5.8335,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/88c19cf0-afcd-442f-91ca-77a36ca37982.webm"
+    }
+  ]
 }
