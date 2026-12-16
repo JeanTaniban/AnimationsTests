@@ -63,3 +63,9 @@ check("silence analysis respects source offset",kept.removed===0&&approx(kept.re
 const parts=C.compactClips(source,cuts.regions,[testId(6)]);
 check("silence compaction retains source paths and clip effects",parts[0].id===source.id&&parts[1].audioPath==="audio/"+testId(6)+".webm"&&approx(parts[1].start,9.1)&&parts.every(x=>C.eq(x.effects,fx))&&C.validate({...proj,clips:parts}).clips.length===2);
 check("silence compaction atomic undo",C.eq(C.applyHistory({...proj,clips:parts},C.historyPatch({...proj,clips:[source]},{...proj,clips:parts})).clips,[source]));
+
+const ws=C.waveSpec(proj,source);
+check("processed waveform gain includes track and clip",ws.gain===1.5&&C.waveSpec({...proj,tracks:[{...proj.tracks[0],volume:.5}]},source).gain===.75);
+check("compressed waveform cache changes with trim or settings",ws.variant!==C.waveSpec(proj,{...source,duration:3}).variant&&ws.variant!==C.waveSpec(proj,{...source,effects:{...fx,threshold:-35}}).variant&&ws.variant!==C.waveSpec(proj,{...source,effects:{...fx,volume:1}}).variant);
+check("raw waveform cache independent of gain and offset",C.waveSpec(proj,baseClip).variant===C.waveSpec(proj,{...baseClip,offset:1,duration:3,effects:{...fx,compressor:false}}).variant);
+check("waveform display scales and saturates gain",C.waveAmplitude(100,.5)===50&&C.waveAmplitude(200,2)===255&&C.waveAmplitude(200,0)===0);

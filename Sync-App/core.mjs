@@ -87,6 +87,11 @@ function micReport(p,settings,supported){const requested=micPrefs(p);return micK
 
 function effects(c){return {volume:c.effects?.volume??1,compressor:c.effects?.compressor??false,threshold:c.effects?.threshold??-24,ratio:c.effects?.ratio??4};}
 function validEffects(e){return !!e&&typeof e==="object"&&!Array.isArray(e)&&finite(e.volume)&&e.volume>=0&&e.volume<=2&&typeof e.compressor==="boolean"&&finite(e.threshold)&&e.threshold>=-60&&e.threshold<=0&&finite(e.ratio)&&e.ratio>=1&&e.ratio<=20;}
+function waveSpec(p,c){
+ const fx=effects(c),gain=(p.tracks.find(t=>t.id===c.trackId)?.volume??1)*fx.volume;
+ return {gain,compressor:fx.compressor,threshold:fx.threshold,ratio:fx.ratio,variant:fx.compressor?JSON.stringify([c.offset,c.duration,fx.threshold,fx.ratio,gain]):"raw"};
+}
+function waveAmplitude(peak,gain){return Math.max(0,Math.min(255,peak*gain));}
 function playbackEnd(p){return p.clips.reduce((end,c)=>Math.max(end,c.start+c.duration),0);}
 async function silenceRegions(channels,rate,offset,duration,{threshold=-40,minSilence=.3,padding=.08}={},yieldWork=async()=>{}){
  if(!channels.length||!finite(rate)||rate<=0||!finite(offset)||offset<0||!finite(duration)||duration<=0||!finite(threshold)||threshold< -60||threshold> -20||!finite(minSilence)||minSilence<.1||minSilence>2||!finite(padding)||padding<0||padding>.2)throw Error("Paramètres de silence invalides");
@@ -115,5 +120,5 @@ function compactClips(c,regions,ids){
   previous=r.offset+r.duration;time+=r.duration;return out;
  });
 }
-return {types,validate,merge,active,eq,layout,trim,move,split,minClip,historyPatch,applyHistory,wavePeaks,waveColumns,micKeys,micPreset,micPrefs,micProfile,micConstraints,micReport,effects,validEffects,playbackEnd,silenceRegions,compactClips};};
+return {types,validate,merge,active,eq,layout,trim,move,split,minClip,historyPatch,applyHistory,wavePeaks,waveColumns,micKeys,micPreset,micPrefs,micProfile,micConstraints,micReport,effects,validEffects,playbackEnd,silenceRegions,compactClips,waveSpec,waveAmplitude};};
 export const C=core();

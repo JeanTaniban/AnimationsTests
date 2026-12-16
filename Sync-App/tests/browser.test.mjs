@@ -155,10 +155,19 @@ try{
  const cacheKey="wave-v1/"+id+"/"+waveClip.audioPath;
  assert.ok(await b.page.evaluate(key=>new Promise((resolve,reject)=>{const req=indexedDB.open("sync-animations-v1");req.onsuccess=()=>{const d=req.result,r=d.transaction("meta").objectStore("meta").get(key);r.onsuccess=()=>{resolve(r.result?.peaks?.length>0);d.close();};r.onerror=reject;};req.onerror=reject;}),cacheKey));
  console.log("PASS actual PCM silence and amplitude rendered and cached in IndexedDB");
- // Edit FX on the real WAV, then check graph connections during playback.
+ // Verify gain-only waveform scaling, including undo/redo.
  await click(b,"editMode");await waveNode.click();await click(b,"clipEffects");await click(b,"editorSubmit");
+ await b.page.locator("#field-volume").fill("50");await click(b,"editorSubmit");await synced(b,()=>manifest().clips.find(c=>c.id===waveClip.id).effects?.volume===.5);
+ const halfWave=waveNode.locator('canvas[data-state="ready"][data-gain="0.5"]');await halfWave.waitFor({timeout:30000});const halfHeight=(await heights(halfWave))[1];assert.ok(halfHeight>3&&halfHeight<hs[1]*.65,JSON.stringify({halfHeight,original:hs[1]}));
+ await click(b,"undo");await synced(b,()=>!manifest().clips.find(c=>c.id===waveClip.id).effects);await waveNode.locator('canvas[data-state="ready"][data-gain="1"]').waitFor();assert.ok(Math.abs((await heights(readyWave))[1]-hs[1])<=1);
+ await click(b,"redo");await synced(b,()=>manifest().clips.find(c=>c.id===waveClip.id).effects?.volume===.5);await halfWave.waitFor();
+ console.log("PASS actual waveform gain follows edit, undo and redo");
+ // Edit FX on the real WAV, then check graph connections during playback.
+ await waveNode.click();await click(b,"clipEffects");await click(b,"editorSubmit");
  await b.page.locator("#field-volume").fill("150");await b.page.locator("#field-compressor").selectOption("true");await b.page.locator("#field-threshold").fill("-30");await b.page.locator("#field-ratio").fill("5");await click(b,"editorSubmit");
  await synced(b,()=>manifest().clips.find(c=>c.id===waveClip.id).effects?.volume===1.5);
+ const compressedWave=waveNode.locator('canvas[data-state="ready"][data-processing="compressed"][data-gain="1.5"]');await compressedWave.waitFor({timeout:30000});const compressedHeight=(await heights(compressedWave))[1];
+ assert.ok(compressedHeight>1&&compressedHeight<hs[1],JSON.stringify({compressedHeight,original:hs[1]}));console.log("PASS offline compressor changes actual waveform pixels");
  await b.page.evaluate(()=>{window.__fxNodes=[];const old=AudioNode.prototype.connect;AudioNode.prototype.connect=function(...args){if(this instanceof DynamicsCompressorNode)window.__fxNodes.push({threshold:this.threshold.value,ratio:this.ratio.value});if(this instanceof GainNode)window.__fxNodes.push({volume:this.gain.value});return old.apply(this,args);};});
  await click(b,"rewind");await click(b,"play");await b.page.waitForFunction(()=>window.__fxNodes.some(n=>n.threshold===-30&&n.ratio===5)&&window.__fxNodes.some(n=>Math.abs(n.volume-1.5)<.001));await click(b,"stop");console.log("PASS synchronized gain and compressor parameters used by Web Audio");
  // Remove leading silence from existing WAV, verify source remains immutable, undo/redo.
@@ -173,9 +182,9 @@ try{
  const waveRight=manifest().clips.find(c=>c.trackId===second&&c.audioPath&&c.id!==waveClip.id);
  assert.ok(Math.abs(waveRight.offset-2)<.01);
  const leftCanvas=b.page.locator('[data-clip-id="'+waveClip.id+'"] canvas[data-state="ready"]'),rightCanvas=b.page.locator('[data-clip-id="'+waveRight.id+'"] canvas[data-state="ready"]');
- await leftCanvas.waitFor({timeout:30000});await rightCanvas.waitFor({timeout:30000});assert.ok((await heights(leftCanvas)).every(h=>h<=2));assert.ok((await heights(rightCanvas)).every(h=>h>15));
+ await leftCanvas.waitFor({timeout:30000});await rightCanvas.waitFor({timeout:30000});assert.ok((await heights(leftCanvas)).every(h=>h<=2));assert.ok((await heights(rightCanvas)).every(h=>h>1&&h<hs[1]));
  await b.ctx.addInitScript(()=>{OfflineAudioContext.prototype.decodeAudioData=function(){return Promise.reject(Error("decode intentionally disabled"));};});
- await b.page.reload();await settled(b);await b.page.locator('[data-clip-id="'+waveRight.id+'"]').scrollIntoViewIfNeeded();await rightCanvas.waitFor({timeout:30000});assert.ok((await heights(rightCanvas)).every(h=>h>15));
+ await b.page.reload();await settled(b);await b.page.locator('[data-clip-id="'+waveRight.id+'"]').scrollIntoViewIfNeeded();await rightCanvas.waitFor({timeout:30000});assert.ok((await heights(rightCanvas)).every(h=>h>1&&h<hs[1]));
  console.log("PASS split waveform respects source offsets and survives reload without decoding");
  // Drag the waveform clip from Dialogue 2 to Dialogue 1 by touch and back by mouse.
  const first=manifest().tracks.find(t=>t.type==="dialogue").id;await click(b,"editMode");await b.page.locator("#position").fill("0");await b.page.locator("#position").press("Tab");

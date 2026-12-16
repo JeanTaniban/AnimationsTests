@@ -220,7 +220,9 @@ function bindEditing(){
 // Waveforms are optional visual data. No manifest edits or Git uploads.
 const waveMemory=new Map(),waveFailed=new Map(),WAVE_CACHE_LIMIT=64;
 let waveFrame=0,waveJob=false;
-function waveKey(p,c){return "wave-v1/"+p.id+"/"+c.audioPath;}
+function waveKey(p,c,spec){const raw="wave-v1/"+p.id+"/"+c.audioPath;return spec.compressor?"wave-fx-v1/"+p.id+"/"+c.audioPath+"/"+spec.variant:raw;}
+function waveDiskKey(p,c,spec){return spec.compressor?"wave-fx-v1/"+p.id+"/"+c.audioPath:waveKey(p,c,spec);}
+
 function validWave(w){return !!w&&w.peaks instanceof Uint8Array&&w.peaks.length>0&&w.peaks.length<=120000&&Number.isFinite(w.step)&&w.step>0&&Number.isFinite(w.duration)&&w.duration>0;}
 function rememberWave(key,w){waveMemory.delete(key);waveMemory.set(key,w);while(waveMemory.size>WAVE_CACHE_LIMIT)waveMemory.delete(waveMemory.keys().next().value);}
 function queueWavePaint(){if(!db||waveFrame||document.hidden)return;waveFrame=requestAnimationFrame(()=>{waveFrame=0;refreshWaves();});}
@@ -229,31 +231,37 @@ function waveVisible(node,main){
  if(right-left<1||r.bottom<=m.top+30||r.top>=m.bottom)return null;
  return {left:Math.max(0,left-r.left-node.clientLeft),width:right-left,total:Math.max(1,node.clientWidth)};
 }
-function paintWave(canvas,w,c,vis){
+function paintWave(canvas,w,c,vis,spec,key){
  const left=Math.max(0,Math.floor(vis.left)),width=Math.max(1,Math.ceil(vis.width)),n=Math.min(2048,width),height=44;
- const start=c.offset+c.duration*left/vis.total,duration=c.duration*Math.min(width,vis.total-left)/vis.total;
+ const start=(spec.compressor?0:c.offset)+c.duration*left/vis.total,duration=c.duration*Math.min(width,vis.total-left)/vis.total;
  if(duration<=0)return;
- const signature=[left,width,vis.total,c.offset,c.duration].join("/");
+ const signature=[left,width,vis.total,c.offset,c.duration,key,spec.gain].join("/");
  if(canvas.dataset.signature===signature&&canvas.dataset.state==="ready")return;
  canvas.width=n;canvas.height=height;canvas.style.left=left+"px";canvas.style.width=width+"px";
  const ctx=canvas.getContext("2d");if(!ctx)return;
  const values=C.waveColumns(w,start,duration,n);ctx.fillStyle="rgba(255,255,255,0.82)";
- for(let x=0;x<n;x++){const amplitude=Math.max(1,Math.round(values[x]/255*(height-4)));ctx.fillRect(x,Math.floor((height-amplitude)/2),1,amplitude);}
- canvas.dataset.signature=signature;canvas.dataset.state="ready";canvas.dataset.sourceOffset=String(c.offset);canvas.dataset.sourceDuration=String(c.duration);
+ for(let x=0;x<n;x++){const amplitude=Math.max(1,Math.round(C.waveAmplitude(values[x],spec.compressor?1:spec.gain)/255*(height-4)));ctx.fillRect(x,Math.floor((height-amplitude)/2),1,amplitude);}
+ canvas.dataset.signature=signature;canvas.dataset.state="ready";canvas.dataset.sourceOffset=String(c.offset);canvas.dataset.sourceDuration=String(c.duration);canvas.dataset.processing=spec.compressor?"compressed":"gain";canvas.dataset.gain=String(spec.gain);
 }
 function waveCanWork(){return !document.hidden&&!busy&&!recording&&!playing&&!drag&&!gesture&&!scrub&&!document.querySelector("dialog[open]");}
 async function waveYield(){await new Promise(r=>setTimeout(r,0));while(!waveCanWork())await new Promise(r=>setTimeout(r,100));}
-async function loadWave(p,c,key){
+async function loadWave(p,c,key,spec){
  waveJob=true;
  try{
-  let w=await get("meta",key).catch(()=>null);
+  const diskKey=waveDiskKey(p,c,spec),cached=await get("meta",diskKey).catch(()=>null);let w=spec.compressor?(cached?.variant===spec.variant?cached.wave:null):cached;
   if(!validWave(w)){
    await waveYield();if(project()?.id!==p.id)return;
    const blob=await audioBlob(p,c);await waveYield();if(project()?.id!==p.id)return;
-   const offline=new OfflineAudioContext(1,1,24000),buffer=await offline.decodeAudioData(await blob.arrayBuffer());
+   const offline=new OfflineAudioContext(1,1,24000);let buffer=await offline.decodeAudioData(await blob.arrayBuffer());
+   if(spec.compressor){
+    await waveYield();if(project()?.id!==p.id)return;
+    const rate=buffer.sampleRate,remain=Math.min(c.duration,buffer.duration-c.offset);if(remain<=0)throw Error("Segment audio vide");
+    const rendered=new OfflineAudioContext(Math.min(2,buffer.numberOfChannels),Math.max(1,Math.ceil(c.duration*rate)),rate),source=rendered.createBufferSource();
+    source.buffer=buffer;connectEffects(rendered,source,spec,rendered.destination);source.start(0,c.offset,remain);buffer=await rendered.startRendering();
+   }
    const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));
    w=await C.wavePeaks(channels,buffer.sampleRate,waveYield);
-   try{await put("meta",key,w);}catch(_){} // Cache failure must not block editing.
+   try{await put("meta",diskKey,spec.compressor?{variant:spec.variant,wave:w}:w);}catch(_){} // Cache failure must not block editing.
   }
   rememberWave(key,w);waveFailed.delete(key);
  }catch(e){waveFailed.set(key,performance.now()+30000);if(waveFailed.size>128)waveFailed.delete(waveFailed.keys().next().value);}
@@ -265,11 +273,11 @@ function refreshWaves(){
  for(const canvas of main.querySelectorAll("canvas.waveform")){
   const node=canvas.parentElement,c=byId.get(node.dataset.clipId);if(!c?.audioPath)continue;
   const vis=waveVisible(node,main);if(!vis)continue;
-  const key=waveKey(p,c),w=waveMemory.get(key);
-  if(w){if(!drag||drag.node!==node)paintWave(canvas,w,c,vis);}
-  else if(!candidate&&(waveFailed.get(key)||0)<=performance.now())candidate={p:{id:p.id},c:copy(c),key};
+  const spec=C.waveSpec(p,c),key=waveKey(p,c,spec),w=waveMemory.get(key);
+  if(w){if(!drag||drag.node!==node)paintWave(canvas,w,c,vis,spec,key);}
+  else{canvas.dataset.state="pending";if(!candidate&&(waveFailed.get(key)||0)<=performance.now())candidate={p:{id:p.id},c:copy(c),key,spec};}
  }
- if(candidate&&!waveJob&&waveCanWork())loadWave(candidate.p,candidate.c,candidate.key);
+ if(candidate&&!waveJob&&waveCanWork())loadWave(candidate.p,candidate.c,candidate.key,candidate.spec);
 }
 function attachWave(node){node.classList.add("audio-clip");const canvas=el("canvas",undefined,"waveform");canvas.setAttribute("aria-hidden","true");canvas.dataset.state="pending";node.append(canvas);}
 function render(){
@@ -492,9 +500,16 @@ async function prepareMix(ac,p,from){
  }
  return decoded;
 }
+// Shared effect graph for playback and offline waveform rendering.
+function connectEffects(ac,source,spec,destination){
+ const gain=ac.createGain();gain.gain.value=spec.gain;
+ if(spec.compressor){const compressor=ac.createDynamicsCompressor();compressor.threshold.value=spec.threshold;compressor.ratio.value=spec.ratio;compressor.attack.value=.003;compressor.release.value=.25;compressor.knee.value=12;source.connect(compressor);compressor.connect(gain);}
+ else source.connect(gain);
+ gain.connect(destination);
+}
 function startMix(ac,p,from,decoded,when,overdub=false){
  const nodes=[],end=Math.max(from,C.playbackEnd(p));
- try{for(const {c,buffer} of decoded){const delta=Math.max(0,from-c.start),offset=c.offset+delta,remain=Math.min(c.duration-delta,buffer.duration-offset);if(remain<=0)continue;const source=ac.createBufferSource(),gain=ac.createGain();source.buffer=buffer;const fx=C.effects(c);gain.gain.value=p.tracks.find(t=>t.id===c.trackId).volume*fx.volume;if(fx.compressor){const compressor=ac.createDynamicsCompressor();compressor.threshold.value=fx.threshold;compressor.ratio.value=fx.ratio;compressor.attack.value=.003;compressor.release.value=.25;compressor.knee.value=12;source.connect(compressor);compressor.connect(gain);}else source.connect(gain);gain.connect(ac.destination);source.start(when+Math.max(0,c.start-from),offset,remain);nodes.push(source);}}
+ try{for(const {c,buffer} of decoded){const delta=Math.max(0,from-c.start),offset=c.offset+delta,remain=Math.min(c.duration-delta,buffer.duration-offset);if(remain<=0)continue;const source=ac.createBufferSource();source.buffer=buffer;connectEffects(ac,source,C.waveSpec(p,c),ac.destination);source.start(when+Math.max(0,c.start-from),offset,remain);nodes.push(source);}}
  catch(e){nodes.forEach(n=>{try{n.stop();}catch(_){}});throw e;}
  const session={ac,nodes,when,from,end,overdub};playing=session;
  if(!overdub){function frame(){if(playing!==session)return;setPosition(Math.min(end,from+Math.max(0,(ac?ac.currentTime:performance.now()/1000)-when)));followCursor();if(position>=end)stop();else requestAnimationFrame(frame);}requestAnimationFrame(frame);}
