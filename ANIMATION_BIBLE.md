@@ -727,3 +727,23 @@ Le projet doit produire des animations Python 2D / 2.5D d'asticots humanisés, a
 - rendu local final en MP4 1080p.
 
 Ce document constitue la **bible d'instructions complète** à partir de tous les retours utilisateur fournis jusqu'à présent.
+
+---
+
+## 20. Retours de la mission Les Solitaires — règles pour les prochaines animations
+
+### Jeu silencieux pendant une voix off
+- La narration et les dialogues sont des pistes différentes. Seuls les véritables dialogues du personnage doivent commander ses visèmes. La voix off ne commande jamais son articulation.
+- Même lorsqu'il ne parle pas, un personnage **joue** : posture, inclinaison de la tête, sourcils, paupières, direction du regard, tension du visage, respiration, gestes et réactions. Une bouche fermée peut sourire, se pincer ou exprimer une moue.
+- Construire une piste d'intentions émotionnelles continue à partir du sens de la narration et des actions. Exploiter les accents audio pour le rythme sans réduire le jeu à l'amplitude sonore. Maintenir les accessoires attachés aux mains et conserver une courbe corporelle continue.
+- Préserver les arrêts expressément demandés (pose et caméra figées lors d'un gag).
+
+### Montage dynamique et qualité du décor
+- Varier plans larges, plans moyens, gros plans, inserts et réactions ; utiliser des punch-ins rapides et raccordés au propos, comme dans un montage YouTube moderne.
+- Les mouvements de caméra sont motivés par l'action, la surprise, un objet ou une expression ; éviter secousses gratuites et zoom permanent. Garder la silhouette et le visage lisibles.
+- Construire les grottes comme des volumes organiques, avec relief rocheux, entrée irrégulière, lumière et ombres, profondeur, plans de végétation et détails fonctionnels de l'intérieur. Éviter la simple juxtaposition de formes plates. Examiner les captures en grand et corriger les défauts avant le rendu intégral.
+
+### Préparation et volume audio
+- Mesurer le niveau sonore de chaque piste avant analyse et mixage. Si l'enregistrement est faible, créer une copie de travail amplifiée, éventuellement filtrée et légèrement compressée. Respecter les silences, les offsets, la durée et les chevauchements du montage Sync.
+- Normaliser le niveau des voix séparément ; contrôler le mix global avec un objectif de l'ordre de -16 LUFS et une crête réelle sous -1 dBFS pour ce type de vidéo. Adapter les valeurs à la mission. Ne jamais écraser les sources originales.
+- Utiliser les copies corrigées pour les prochaines analyses ASR/phonétiques. L'amplification ne garantit pas une transcription plus exacte ; mesurer le bénéfice si l'analyse est relancée. Éviter de consommer du quota GitHub pour répéter un calcul sans objectif.
