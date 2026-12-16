@@ -397,6 +397,19 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "Plan sur marc derrière les rideaux qui s'apprete a entrer. Il a peur et est stressé. Il reste derrière les rideaux."
+    },
+    {
+      "id": "52836e49-5d2b-44b3-a2a2-b892dd2a0a72",
+      "trackId": "9072ef03-e5ff-44ca-82a6-fb8c87778d0e",
+      "start": 32.41935483870968,
+      "duration": 3.4314999999999998,
+      "offset": 1.202,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 4.6335,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/52836e49-5d2b-44b3-a2a2-b892dd2a0a72.webm"
     }
   ]
 }
