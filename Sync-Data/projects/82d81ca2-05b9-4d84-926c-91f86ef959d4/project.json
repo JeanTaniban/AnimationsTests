@@ -111,19 +111,6 @@
       "text": "Zoom sur sa montre ou il est simplement écrit 5 minutes en dure."
     },
     {
-      "id": "19251848-2297-4310-ba9d-8e41ab981722",
-      "trackId": "41edb1c6-5dc4-4582-adf2-c5e6d5dc0bcb",
-      "start": 40.36875,
-      "duration": 0.8666666666666671,
-      "offset": 39.99374999999999,
-      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
-      "authorName": "MatthisPC",
-      "color": "#3885e8",
-      "sourceDuration": 47.1935,
-      "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/19251848-2297-4310-ba9d-8e41ab981722.webm"
-    },
-    {
       "id": "1e40a616-86f2-4aff-97ed-b0eb59dced5e",
       "trackId": "41edb1c6-5dc4-4582-adf2-c5e6d5dc0bcb",
       "start": 41.81041666666666,
@@ -139,7 +126,7 @@
     {
       "id": "e327bd4e-e447-4eca-8ad2-9c2f6f8424ec",
       "trackId": "41edb1c6-5dc4-4582-adf2-c5e6d5dc0bcb",
-      "start": 38.71041666666667,
+      "start": 38.27708333333334,
       "duration": 1.7335,
       "offset": 1.2,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -148,6 +135,19 @@
       "sourceDuration": 2.9335,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/e327bd4e-e447-4eca-8ad2-9c2f6f8424ec.webm"
+    },
+    {
+      "id": "8bf43752-7e02-46fc-b639-2850a4cdcc0f",
+      "trackId": "41edb1c6-5dc4-4582-adf2-c5e6d5dc0bcb",
+      "start": 39.53541666666667,
+      "duration": 2.1494999999999997,
+      "offset": 1.204,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 3.3535,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/8bf43752-7e02-46fc-b639-2850a4cdcc0f.webm"
     }
   ]
 }
