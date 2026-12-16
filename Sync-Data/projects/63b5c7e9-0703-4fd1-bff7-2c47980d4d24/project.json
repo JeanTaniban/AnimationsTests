@@ -61,6 +61,19 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "mets une ambiance post apo. Triste et pluie.\nLe personnage déambule. Une bouteille à la main. Il semble mal en point. C'est Greg."
+    },
+    {
+      "id": "eebf05c9-e35f-4f2c-8fc2-10c250d9dd54",
+      "trackId": "e8fe37e7-85a2-4c91-b9f9-3c6fd0a7116e",
+      "start": 0,
+      "duration": 11.8355,
+      "offset": 1.358,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 13.1935,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/eebf05c9-e35f-4f2c-8fc2-10c250d9dd54.webm"
     }
   ]
 }
