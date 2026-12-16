@@ -343,7 +343,7 @@
       "audioPath": "audio/ec56fdb1-183d-43b6-8917-46c2e4bf4333.webm",
       "effects": {
         "volume": 1,
-        "compressor": false,
+        "compressor": true,
         "threshold": -24,
         "ratio": 8
       }
