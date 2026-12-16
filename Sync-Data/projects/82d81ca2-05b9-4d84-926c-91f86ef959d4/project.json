@@ -215,7 +215,7 @@
     {
       "id": "c9a3857f-a3b0-40ad-ab2b-dc0bdf17bc53",
       "trackId": "41edb1c6-5dc4-4582-adf2-c5e6d5dc0bcb",
-      "start": 67.29265426377118,
+      "start": 65.93551140662832,
       "duration": 21.7125,
       "offset": 1.221,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -257,6 +257,28 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "On est maintenant a l'intérieur de la grotte, et on voit brigette folle de rage. Rouge qui crie. Avec des effets de volume sonore visuels. Elle saute sur place en criant marquant l'intensité. Derrière elle, on voit la cuisine. La petite fenetre percée dans la grotte pour faire rentrer un peu de lumière du jour. Au premier plan une table et chaises."
+    },
+    {
+      "id": "f11f6242-37bf-4d6e-a5ff-8d95573da357",
+      "trackId": "6ae42d98-0c44-470c-98d8-925b552f1fd7",
+      "start": 59.46964372907366,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Brigette est coquette mais est une vieille asticot. Elle est fripée, ridée et a un sacré caractère. On le voit sur son visage."
+    },
+    {
+      "id": "58472100-b36b-42b7-aacc-1d0967994f0e",
+      "trackId": "6ae42d98-0c44-470c-98d8-925b552f1fd7",
+      "start": 63.005358014787944,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Marc entame son entrée dans la longue grotte qui donne sur la maison de marc et brigette."
     }
   ]
 }
