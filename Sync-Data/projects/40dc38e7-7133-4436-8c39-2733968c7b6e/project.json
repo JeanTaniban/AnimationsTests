@@ -60,7 +60,7 @@
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
       "authorName": "MatthisPC",
       "color": "#3885e8",
-      "text": "Marc est stressé pour sa présentation a l'opéra de . Il est accompagné de Léandre, son prof a lunette un peu énervant et stressant. Ils sont dans la salle de préparation."
+      "text": "Marc est stressé pour sa présentation a l'opéra de . Il est accompagné de Léandre, son prof a lunette un peu énervant et stressant. Ils sont dans la salle de préparation, dans les loges."
     },
     {
       "id": "183b03a5-8a70-4f46-aabd-1b94567400d4",
@@ -83,6 +83,17 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "Une grande file d'attente devant la billetterie."
+    },
+    {
+      "id": "d3733b06-33ca-4b94-b0de-25171fcafc04",
+      "trackId": "70cd69ed-71be-432c-9b36-57241a7cc337",
+      "start": 4.088095286535839,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Marc s'échauffe la voix"
     }
   ]
 }
