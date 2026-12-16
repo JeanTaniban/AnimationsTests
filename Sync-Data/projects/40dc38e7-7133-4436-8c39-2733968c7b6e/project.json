@@ -154,43 +154,17 @@
       "audioPath": "audio/aa6e0e1c-382c-4a0d-a30d-164108a57c56.webm"
     },
     {
-      "id": "5b7a6e2e-ee8c-4d32-88cf-ea68031702c7",
-      "trackId": "3dbbf1fa-3a05-45c3-8ba6-b4656d59e075",
-      "start": 6.809523809523809,
-      "duration": 2.8524999999999996,
-      "offset": 1.201,
-      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
-      "authorName": "MatthisPC",
-      "color": "#3885e8",
-      "sourceDuration": 4.0535,
-      "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/5b7a6e2e-ee8c-4d32-88cf-ea68031702c7.webm"
-    },
-    {
       "id": "faee974a-6efb-4f0d-a89d-ce166d3a350a",
       "trackId": "3dbbf1fa-3a05-45c3-8ba6-b4656d59e075",
-      "start": 12.095238095238095,
-      "duration": 3.0524999999999998,
-      "offset": 1.201,
+      "start": 6.142857142857142,
+      "duration": 1.623928571428572,
+      "offset": 1.8041746031746033,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
       "authorName": "MatthisPC",
       "color": "#3885e8",
-      "sourceDuration": 4.2535,
+      "sourceDuration": 4.253500000000001,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/faee974a-6efb-4f0d-a89d-ce166d3a350a.webm"
-    },
-    {
-      "id": "d9d6fe99-031e-40c0-830a-0cb1d7a8db8c",
-      "trackId": "3dbbf1fa-3a05-45c3-8ba6-b4656d59e075",
-      "start": 16.58730158730159,
-      "duration": 3.0524999999999998,
-      "offset": 1.201,
-      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
-      "authorName": "MatthisPC",
-      "color": "#3885e8",
-      "sourceDuration": 4.2535,
-      "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/d9d6fe99-031e-40c0-830a-0cb1d7a8db8c.webm"
     }
   ]
 }
