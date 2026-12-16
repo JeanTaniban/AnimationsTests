@@ -52,6 +52,7 @@ try{
  await a.page.locator(".clip").filter({hasText:"Idée Alice"}).waitFor();await b.page.locator(".clip").filter({hasText:"Idée Bob"}).waitFor();
  offline.delete('Alice');await synced(a,()=>manifest().clips.some(c=>c.text==='Idée Alice'));offline.delete('Bob');await synced(b,()=>manifest().clips.length===2);await click(a,"sync");await a.page.locator(".clip").filter({hasText:"Idée Bob"}).waitFor();
  console.log("PASS concurrent independent notes on two devices");
+ await click(b,"rewind");const audioBefore=await b.page.evaluate(()=>window.__audioStarts);await click(b,"play");await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>.3);await b.page.waitForFunction(()=>document.querySelector("#stop").disabled&&Number(document.querySelector("#position").value)===4);assert.equal(await b.page.evaluate(()=>window.__audioStarts),audioBefore);await click(b,"rewind");console.log("PASS text-only timeline playback and natural stop");
  offline.add('Alice');offline.add('Bob');
  for(const [d,txt] of [[a,"Alice modifie"],[b,"Bob modifie"]]){await d.page.locator(".clip").filter({hasText:"Idée Alice"}).click();await d.page.locator("#field-text").fill(txt);await d.page.locator("#editorSubmit").click();await d.page.locator(".clip").filter({hasText:txt}).waitFor();}
  offline.delete("Alice");await synced(a,()=>manifest().clips.some(c=>c.text==="Alice modifie"));offline.delete("Bob");await click(b,"sync");await b.page.locator("#resolve").waitFor({state:"visible"});const conflictGate=hold("GET","/git/ref/heads/main");await click(b,"sync");await conflictGate.entered;assert.ok(await b.page.locator("#resolve").isEnabled());await click(b,"resolve");await b.page.locator("#takeLocal").click();conflictGate.release();await b.page.locator("#resolve").waitFor({state:"hidden"});await synced(b,()=>manifest().clips.some(c=>c.text==="Bob modifie"));assert.ok(manifest().clips.some(c=>c.text==="Bob modifie"));assert.ok(manifest().clips.some(c=>c.text==="Idée Bob"));
@@ -154,6 +155,19 @@ try{
  const cacheKey="wave-v1/"+id+"/"+waveClip.audioPath;
  assert.ok(await b.page.evaluate(key=>new Promise((resolve,reject)=>{const req=indexedDB.open("sync-animations-v1");req.onsuccess=()=>{const d=req.result,r=d.transaction("meta").objectStore("meta").get(key);r.onsuccess=()=>{resolve(r.result?.peaks?.length>0);d.close();};r.onerror=reject;};req.onerror=reject;}),cacheKey));
  console.log("PASS actual PCM silence and amplitude rendered and cached in IndexedDB");
+ // Edit FX on the real WAV, then check graph connections during playback.
+ await click(b,"editMode");await waveNode.click();await click(b,"clipEffects");await click(b,"editorSubmit");
+ await b.page.locator("#field-volume").fill("150");await b.page.locator("#field-compressor").selectOption("true");await b.page.locator("#field-threshold").fill("-30");await b.page.locator("#field-ratio").fill("5");await click(b,"editorSubmit");
+ await synced(b,()=>manifest().clips.find(c=>c.id===waveClip.id).effects?.volume===1.5);
+ await b.page.evaluate(()=>{window.__fxNodes=[];const old=AudioNode.prototype.connect;AudioNode.prototype.connect=function(...args){if(this instanceof DynamicsCompressorNode)window.__fxNodes.push({threshold:this.threshold.value,ratio:this.ratio.value});if(this instanceof GainNode)window.__fxNodes.push({volume:this.gain.value});return old.apply(this,args);};});
+ await click(b,"rewind");await click(b,"play");await b.page.waitForFunction(()=>window.__fxNodes.some(n=>n.threshold===-30&&n.ratio===5)&&window.__fxNodes.some(n=>Math.abs(n.volume-1.5)<.001));await click(b,"stop");console.log("PASS synchronized gain and compressor parameters used by Web Audio");
+ // Remove leading silence from existing WAV, verify source remains immutable, undo/redo.
+ const wavPath="Sync-Data/projects/"+id+"/"+waveClip.audioPath,sourceBytes=files.get(wavPath).content;
+ await waveNode.click();await click(b,"clipEffects");await b.page.locator("#field-action").selectOption("silence");await click(b,"editorSubmit");await click(b,"editorSubmit");await b.page.locator("#editorTitle").filter({hasText:"Appliquer la suppression"}).waitFor();await click(b,"editorSubmit");
+ await synced(b,()=>manifest().clips.find(c=>c.id===waveClip.id).offset>1.8);const cut=manifest().clips.find(c=>c.id===waveClip.id);assert.ok(cut.duration<2.2&&cut.start===waveClip.start&&cut.effects.volume===1.5);assert.equal(files.get(wavPath).content,sourceBytes);
+ await click(b,"undo");await synced(b,()=>manifest().clips.find(c=>c.id===waveClip.id).offset===0);
+ await click(b,"redo");await synced(b,()=>manifest().clips.find(c=>c.id===waveClip.id).offset>1.8);
+ await click(b,"undo");await synced(b,()=>manifest().clips.find(c=>c.id===waveClip.id).offset===0);await click(b,"editMode");console.log("PASS silence removal keeps original WAV and supports undo redo");
  await click(b,"editMode");await waveNode.click();await b.page.locator("#position").fill("2");await b.page.locator("#position").press("Tab");await click(b,"splitClip");
  await synced(b,()=>manifest().clips.filter(c=>c.trackId===second&&c.audioPath).length===2);
  const waveRight=manifest().clips.find(c=>c.trackId===second&&c.audioPath&&c.id!==waveClip.id);

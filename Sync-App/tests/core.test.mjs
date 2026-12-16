@@ -41,3 +41,25 @@ check("microphone presets and custom settings",C.micProfile(C.micPreset(true))==
 check("microphone defaults and malformed preference normalization",C.eq(C.micPrefs(null),C.micPreset())&&C.micPrefs({noiseSuppression:false,autoGainControl:"false"}).autoGainControl===true);
 check("microphone only passes recognized constraints including false",C.eq(C.micConstraints(C.micPreset(true),{noiseSuppression:true,echoCancellation:false,autoGainControl:true}),{noiseSuppression:false,autoGainControl:false}));
 check("microphone report distinguishes actual false, mismatches and unknown",C.eq(C.micReport(C.micPreset(),{noiseSuppression:false,echoCancellation:true},{noiseSuppression:true,echoCancellation:true}),[{key:"noiseSuppression",requested:true,actual:false,supported:true},{key:"echoCancellation",requested:true,actual:true,supported:true},{key:"autoGainControl",requested:true,actual:null,supported:false}]));
+
+const testId=n=>"00000000-0000-4000-8000-"+String(n).padStart(12,"0");
+const approx=(a,b)=>Math.abs(a-b)<1e-6;
+const fx={volume:1.5,compressor:true,threshold:-24,ratio:4};
+const baseClip={id:testId(3),trackId:testId(2),authorId:testId(4),authorName:"Test",color:"#3885e8",start:8,offset:0,duration:4,sourceDuration:4,audioPath:"audio/"+testId(3)+".webm",mimeType:"audio/webm"};
+const proj={schemaVersion:1,id:testId(1),name:"Test",archived:false,tracks:[{id:testId(2),type:"dialogue",name:"D",order:0,volume:1,muted:false,solo:false}],clips:[baseClip]};
+const source={...baseClip,effects:fx};
+check("text-only playback end",C.playbackEnd({clips:[{start:2,duration:3,text:"note"}]})===5&&C.playbackEnd({clips:[]})===0);
+check("audio effect defaults and validation",C.eq(C.effects(baseClip),{volume:1,compressor:false,threshold:-24,ratio:4})&&C.validEffects(fx)&&!C.validEffects({...fx,volume:3})&&C.eq(C.validate({...proj,clips:[source]}).clips[0].effects,fx));
+check("effects survive split and history",C.split(source,9,testId(6)).every(x=>C.eq(x.effects,fx))&&C.eq(C.applyHistory({...proj,clips:[source]},C.historyPatch(proj,{...proj,clips:[source]})),proj));
+const sig=new Float32Array(4000);sig.fill(.2,1000,2000);sig.fill(.3,3000,3500);
+const cuts=await C.silenceRegions([sig],1000,0,4,{threshold:-40,minSilence:.3,padding:.05});
+check("silence removal retains speech and margins",cuts.regions.length===2&&approx(cuts.regions[0].offset,.95)&&approx(cuts.regions[0].duration,1.1)&&approx(cuts.regions[1].offset,2.95)&&approx(cuts.regions[1].duration,.6)&&approx(cuts.removed,2.3));
+const allSilent=await C.silenceRegions([new Float32Array(1000)],1000,0,1);
+check("all-silent audio detected safely",allSilent.allSilent&&allSilent.regions.length===0);
+const tiny=new Float32Array(1000).fill(.2);tiny.fill(0,300,350);const unchanged=await C.silenceRegions([tiny],1000,0,1);
+check("short pauses preserved",unchanged.removed===0&&unchanged.regions.length===1);
+const kept=await C.silenceRegions([sig],1000,1,1);
+check("silence analysis respects source offset",kept.removed===0&&approx(kept.regions[0].offset,1));
+const parts=C.compactClips(source,cuts.regions,[testId(6)]);
+check("silence compaction retains source paths and clip effects",parts[0].id===source.id&&parts[1].audioPath==="audio/"+testId(6)+".webm"&&approx(parts[1].start,9.1)&&parts.every(x=>C.eq(x.effects,fx))&&C.validate({...proj,clips:parts}).clips.length===2);
+check("silence compaction atomic undo",C.eq(C.applyHistory({...proj,clips:parts},C.historyPatch({...proj,clips:[source]},{...proj,clips:parts})).clips,[source]));
