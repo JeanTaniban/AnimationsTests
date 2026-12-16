@@ -78,5 +78,11 @@ function waveColumns(w,start,duration,width){
  }
  return out;
 }
-return {types,validate,merge,active,eq,layout,trim,move,split,minClip,historyPatch,applyHistory,wavePeaks,waveColumns};};
+const micKeys=["noiseSuppression","echoCancellation","autoGainControl"];
+function micPreset(raw=false){return Object.fromEntries(micKeys.map(k=>[k,!raw]));}
+function micPrefs(p){return Object.fromEntries(micKeys.map(k=>[k,typeof p?.[k]==="boolean"?p[k]:true]));}
+function micProfile(p){const v=Object.values(micPrefs(p));return v.every(x=>!x)?"raw":v.every(Boolean)?"processed":"custom";}
+function micConstraints(p,supported){const requested=micPrefs(p);return Object.fromEntries(micKeys.filter(k=>supported?.[k]===true).map(k=>[k,requested[k]]));}
+function micReport(p,settings,supported){const requested=micPrefs(p);return micKeys.map(key=>({key,requested:requested[key],actual:typeof settings?.[key]==="boolean"?settings[key]:null,supported:supported?.[key]===true}));}
+return {types,validate,merge,active,eq,layout,trim,move,split,minClip,historyPatch,applyHistory,wavePeaks,waveColumns,micKeys,micPreset,micPrefs,micProfile,micConstraints,micReport};};
 export const C=core();

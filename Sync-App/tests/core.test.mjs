@@ -36,3 +36,8 @@ check("waveform zoom retains transient maximum",C.waveColumns(w,0,2,2)[0]>=229);
 const longWave=await C.wavePeaks([new Float32Array(600001)],1000,async()=>{yields++;});
 check("waveform bounded resolution and cooperative processing",longWave.peaks.length<=120000&&yields>=18);
 check("waveform columns bounded and outside source silent",C.waveColumns(w,4,1,10000).length===2048&&C.waveColumns(w,4,1,8).every(x=>x===0));
+
+check("microphone presets and custom settings",C.micProfile(C.micPreset(true))==="raw"&&C.micProfile(C.micPreset())==="processed"&&C.micProfile({...C.micPreset(true),autoGainControl:true})==="custom");
+check("microphone defaults and malformed preference normalization",C.eq(C.micPrefs(null),C.micPreset())&&C.micPrefs({noiseSuppression:false,autoGainControl:"false"}).autoGainControl===true);
+check("microphone only passes recognized constraints including false",C.eq(C.micConstraints(C.micPreset(true),{noiseSuppression:true,echoCancellation:false,autoGainControl:true}),{noiseSuppression:false,autoGainControl:false}));
+check("microphone report distinguishes actual false, mismatches and unknown",C.eq(C.micReport(C.micPreset(),{noiseSuppression:false,echoCancellation:true},{noiseSuppression:true,echoCancellation:true}),[{key:"noiseSuppression",requested:true,actual:false,supported:true},{key:"echoCancellation",requested:true,actual:true,supported:true},{key:"autoGainControl",requested:true,actual:null,supported:false}]));

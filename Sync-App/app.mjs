@@ -3,7 +3,7 @@ import {C} from "./core.mjs";
 "use strict";
 const $=id=>document.getElementById(id),copy=x=>structuredClone(x),uid=()=>crypto.randomUUID(),root="Sync-Data/projects",repo="JeanTaniban/AnimationsTests",branch="main",api="https://api.github.com/repos/"+repo;
 const labels={dialogue:"Dialogue",voiceover:"Voix off",vocal_note:"Commentaire vocal",text_note:"Commentaire écrit"};
-let config={name:"",color:"#3885e8",id:uid(),token:"",remember:false},records={},selected="",trackId="",position=0,zoom=45,db,busy=false,polling=false,recording=null,playing=null,timer,etag="",status="Local",persistChain=Promise.resolve(),monitorEnabled=false,lastPan=0,suppressClickUntil=0,gesture=null,syncAgain=false,folderShas=new Map(),editMode=false,selectedClip='',drag=null,scrub=null,preparing=false;
+let config={name:"",color:"#3885e8",id:uid(),token:"",remember:false},records={},selected="",trackId="",position=0,zoom=45,db,busy=false,polling=false,recording=null,playing=null,timer,etag="",status="Local",persistChain=Promise.resolve(),monitorEnabled=false,lastPan=0,suppressClickUntil=0,gesture=null,syncAgain=false,folderShas=new Map(),editMode=false,selectedClip='',drag=null,scrub=null,preparing=false,micPrefs=C.micPreset(),micLast=null;
 function msg(s=""){ $("message").textContent=s;}
 function setStatus(s){status=s;$("status").textContent=s;}
 function project(){return records[selected]?.local;}
@@ -16,7 +16,7 @@ function put(store,key,value){return new Promise((ok,no)=>{const t=db.transactio
 function persist(){const state=copy({records,selected});persistChain=persistChain.catch(()=>{}).then(()=>put("meta","state",state));return persistChain;}
 function saveConfig(){const local={...config,token:config.remember?config.token:""};localStorage.setItem("sync-profile",JSON.stringify(local));}
 function schedule(){if(!polling&&config.token&&navigator.onLine)setStatus("Modifications en attente");clearTimeout(timer);timer=setTimeout(()=>sync(),2000);}
-function idle(){return !busy&&!recording&&!playing&&!drag&&!scrub&&!$("config").open&&!$("editor").open;}
+function idle(){return !busy&&!recording&&!playing&&!drag&&!scrub&&!$("config").open&&!$("editor").open&&!$("micDialog").open;}
 async function task(fn){if(!idle())return;busy=true;renderControls();try{await fn();}catch(e){msg(e.message||String(e));}finally{busy=false;render();}}
 const HISTORY_LIMIT=50;
 function historyOf(r){return r?.history||{undo:[],redo:[]};}
@@ -71,7 +71,35 @@ function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)
 function button(txt,fn){const b=el("button",txt);b.onclick=e=>{e.stopPropagation();task(fn);};return b;}
 function options(node,items,value){node.replaceChildren(...items.map(([v,n])=>{const o=el("option",n);o.value=v;return o;}));node.value=value;}
 function conflictTarget(){const selectedRecord=records[selected];return selectedRecord?.conflict||selectedRecord?.resolution&&selectedRecord.resolution.choice!=="delete"?selectedRecord:Object.values(records).find(r=>r.conflict||r.resolution&&r.resolution.choice!=="delete");}
-function renderControls(){const p=project(),lock=busy||!!playing||!!recording,has=!!p;for(const id of ["projects","create","rename","archive","sync","play","record","import","note","addTrack","export","tracks","settings"])$(id).disabled=lock||(!has&&["rename","archive","play","record","import","note","addTrack","export","tracks"].includes(id));$("record").disabled=busy||(!recording&&!!playing)||!has;$("record").textContent=preparing?"Préparation…":recording?"■ Terminer":"● Micro";$("record").classList.toggle("preparing",preparing);$("record").classList.toggle("recording",!!recording);$("stop").disabled=!playing||!!recording;$("monitor").disabled=lock;$("monitor").checked=monitorEnabled;$("rewind").disabled=lock||!has;const target=conflictTarget();$("resolve").hidden=!target;$("resolve").disabled=lock||!!(target?.resolution&&polling);$("resolve").textContent=target?.resolution?"Résolution en attente":"Résoudre le conflit";$("position").disabled=lock;$("zoom").disabled=lock;renderEditControls();renderHistoryControls();}
+const micLabels={noiseSuppression:"Réduction du bruit",echoCancellation:"Annulation de l’écho",autoGainControl:"Gain automatique (AGC)"};
+const micNames={raw:"Son brut",processed:"Son traité",custom:"Personnalisé"};
+function supportedMic(){return navigator.mediaDevices?.getSupportedConstraints?.()||{};}
+function showMicSummary(){const profile=C.micProfile(micPrefs);$("micSettings").textContent="Micro : "+micNames[profile];$("micSettings").title="Réglages du microphone — "+micNames[profile];}
+function renderMicDialog(p){
+ const supported=supportedMic(),profile=C.micProfile(p);
+ $("micRaw").setAttribute("aria-pressed",String(profile==="raw"));$("micProcessed").setAttribute("aria-pressed",String(profile==="processed"));$("micProfileName").textContent=micNames[profile];
+ for(const key of C.micKeys){$(key).checked=p[key];$(key+"Support").textContent=supported[key]?"":"Non annoncé par ce navigateur";}
+ const report=$("micActual");report.replaceChildren();
+ if(!micLast){report.textContent="Aucune mesure depuis l’ouverture de Sync. Lancez une prise pour vérifier les réglages réellement appliqués.";return;}
+ report.append(el("strong","Dernière acquisition — "+micNames[C.micProfile(micLast.requested)]));
+ for(const row of C.micReport(micLast.requested,micLast.settings,micLast.supported)){
+  const state=row.actual===null?"Non renseigné":row.actual?"Activé":"Désactivé";
+  report.append(el("div",micLabels[row.key]+" : "+state+(row.actual!==null&&row.actual!==row.requested?" (différent du choix)":"")));
+ }
+ const format=[Number.isFinite(micLast.settings.sampleRate)?micLast.settings.sampleRate+" Hz":"",Number.isFinite(micLast.settings.channelCount)?micLast.settings.channelCount+" canal(aux)":"",Number.isFinite(micLast.settings.sampleSize)?micLast.settings.sampleSize+" bits":""].filter(Boolean).join(" · ");if(format)report.append(el("small",format));
+}
+function bindMic(){
+ let draft=C.micPrefs(micPrefs);
+ $("micSettings").onclick=()=>{if(!idle())return;draft=C.micPrefs(micPrefs);renderMicDialog(draft);$("micDialog").showModal();};
+ $("micRaw").onclick=()=>{draft=C.micPreset(true);renderMicDialog(draft);};
+ $("micProcessed").onclick=()=>{draft=C.micPreset();renderMicDialog(draft);};
+ for(const key of C.micKeys)$(key).onchange=()=>{draft={...draft,[key]:$(key).checked};renderMicDialog(draft);};
+ $("micCancel").onclick=()=>$("micDialog").close();
+ $("micForm").onsubmit=e=>{e.preventDefault();try{localStorage.setItem("sync-mic-v1",JSON.stringify(draft));}catch(err){msg("Réglages micro non sauvegardés : "+err.message);return;}micPrefs=C.micPrefs(draft);$("micDialog").close();showMicSummary();queueWavePaint();};
+ $("micDialog").addEventListener("close",()=>{queueWavePaint();});
+ showMicSummary();
+}
+function renderControls(){const p=project(),lock=busy||!!playing||!!recording,has=!!p;for(const id of ["projects","create","rename","archive","sync","play","record","import","note","addTrack","export","tracks","settings"])$(id).disabled=lock||(!has&&["rename","archive","play","record","import","note","addTrack","export","tracks"].includes(id));$("record").disabled=busy||(!recording&&!!playing)||!has;$("record").textContent=preparing?"Préparation…":recording?"■ Terminer":"● Micro";$("record").classList.toggle("preparing",preparing);$("record").classList.toggle("recording",!!recording);$("stop").disabled=!playing||!!recording;$("micSettings").disabled=lock;$("monitor").disabled=lock;$("monitor").checked=monitorEnabled;$("rewind").disabled=lock||!has;const target=conflictTarget();$("resolve").hidden=!target;$("resolve").disabled=lock||!!(target?.resolution&&polling);$("resolve").textContent=target?.resolution?"Résolution en attente":"Résoudre le conflit";$("position").disabled=lock;$("zoom").disabled=lock;renderEditControls();renderHistoryControls();}
 function headWidth(){return $("timeline").querySelector(".trackhead")?.offsetWidth||110;}
 function setPosition(n){position=Math.min(86400,Math.max(0,Number(n)||0));$("position").value=position.toFixed(2);if(editMode)renderEditControls();const cur=$("timeline").querySelector(".cursor");if(cur)cur.style.left=headWidth()+position*zoom+"px";}
 function refreshNavigation(){
@@ -470,7 +498,12 @@ async function recordToggle(){
   const info=clipInfo(needTrack(false)),p=copy(project()),monitor=monitorEnabled;
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error("Micro indisponible : HTTPS et navigateur compatible requis");
   if(monitor){ac=new AudioContext();await ac.resume();}
-  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const requested=C.micPrefs(micPrefs),supported=supportedMic();
+  micLast=null;
+  stream=await navigator.mediaDevices.getUserMedia({audio:C.micConstraints(requested,supported)});
+  micLast={requested,supported,settings:stream.getAudioTracks()[0]?.getSettings?.()||{}};
+  const discrepancies=C.micReport(requested,micLast.settings,supported).filter(x=>x.actual!==x.requested);
+  if(discrepancies.length)msg("Micro en préparation — certains traitements ne sont pas vérifiables ou diffèrent du choix.");
   const decoded=monitor?await prepareMix(ac,p,info.start):[];
   const type=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(x=>MediaRecorder.isTypeSupported(x));
   rec=new MediaRecorder(stream,type?{mimeType:type}:undefined);const chunks=[];let bytes=0,failed=false;
@@ -489,7 +522,7 @@ async function recordToggle(){
   recording={rec,info,started:readyAt,monitor,preRoll};preparing=false;
   if(monitor)startMix(ac,p,info.start,decoded,ac.currentTime+.02,true);
   render();const current=recording;function frame(){if(recording!==current)return;updateLive();requestAnimationFrame(frame);}requestAnimationFrame(frame);
-  msg(monitor?"Enregistrement en cours · lecture active · casque conseillé.":"Enregistrement en cours · vous pouvez parler.");
+  msg((monitor?"Enregistrement en cours · lecture active · casque conseillé.":"Enregistrement en cours · vous pouvez parler.")+(discrepancies.length?" Réglages micro partiellement vérifiés.":""));
  }catch(e){if(rec&&rec.state==="recording"){rec.onstop=null;rec.stop();}recording=null;stop();stream?.getTracks().forEach(t=>t.stop());if(ac&&ac.state!=="closed")ac.close();msg(e.message);}
  finally{preparing=false;busy=false;renderControls();}
 }
@@ -504,7 +537,7 @@ function stop(){if(!playing)return;const p=playing;playing=null;p.nodes.forEach(
 function download(name,data){const a=el("a");const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:"application/json"}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 async function init(){
 if(navigator.locks){let ready;const acquired=new Promise(resolve=>ready=resolve);navigator.locks.request("sync-animations-v1",{ifAvailable:true},async lock=>{ready(!!lock);if(lock)await new Promise(()=>{});}).catch(()=>ready(true));if(!await acquired){document.querySelectorAll("button,input,select").forEach(e=>e.disabled=true);setStatus("Autre onglet actif");msg("Fermez l’autre onglet Sync puis rechargez cette page.");return;}}
-db=await openDB();try{const c=JSON.parse(localStorage.getItem("sync-profile")||"null");if(c)config={...config,...c};monitorEnabled=localStorage.getItem("sync-monitor")==="true";}catch(_){}const state=await get("meta","state");if(state){records=state.records||{};selected=state.selected||"";}if(!records[selected])selected=Object.keys(records).find(k=>!records[k].local.archived)||"";
+db=await openDB();try{const c=JSON.parse(localStorage.getItem("sync-profile")||"null");if(c)config={...config,...c};monitorEnabled=localStorage.getItem("sync-monitor")==="true";micPrefs=C.micPrefs(JSON.parse(localStorage.getItem("sync-mic-v1")||"null"));}catch(_){}const state=await get("meta","state");if(state){records=state.records||{};selected=state.selected||"";}if(!records[selected])selected=Object.keys(records).find(k=>!records[k].local.archived)||"";
 $("settings").onclick=()=>{$("name").value=config.name;$("color").value=config.color;$("token").value=config.token;$("remember").checked=config.remember;$("config").showModal();};$("closeConfig").onclick=()=>{$("config").close();queueWavePaint();};$("configForm").onsubmit=e=>{e.preventDefault();config={...config,name:$("name").value.trim(),color:$("color").value,token:$("token").value.trim(),remember:$("remember").checked};saveConfig();etag="";folderShas.clear();$("config").close();queueWavePaint();sync(true);};
 $("projects").onchange=()=>task(async()=>{choose($("projects").value);await persist();});
 $("create").onclick=()=>task(async()=>{const v=await ask("Nouveau projet",[{key:"name",label:"Nom du projet",value:""}],{submit:"Créer"});if(!v?.name.trim())return;const p=makeProject(v.name.trim());records[p.id]={local:p,base:null,sha:null,dirty:true};choose(p.id);await persist();schedule();});
@@ -519,7 +552,7 @@ $("recover").onclick=()=>task(async()=>{const id=$("recover").dataset.key,blob=a
 
 $("record").onclick=recordToggle;$("import").onclick=()=>{try{needTrack(false);$("audioFile").click();}catch(e){msg(e.message);}};$("audioFile").onchange=()=>{const f=$("audioFile").files[0];$("audioFile").value="";if(f)task(()=>addAudio(f,clipInfo(needTrack(false))));};
 $("play").onclick=play;$("stop").onclick=stop;$("export").onclick=()=>task(async()=>{const r=records[selected];download(r.local.id+".json",JSON.stringify(r.conflict?{local:r.local,base:r.base,remote:r.remote?.p,conflict:r.conflict}:r.local,null,2));});
-window.addEventListener("online",()=>{waveFailed.clear();queueWavePaint();sync(true);});window.addEventListener("offline",()=>setStatus("Hors connexion"));document.addEventListener("visibilitychange",()=>{if(!document.hidden){queueWavePaint();sync(true);}});setInterval(()=>{if(!document.hidden){queueWavePaint();sync();}},10000);bindNavigation();bindEditing();render();setStatus(config.token?"Connexion…":"Local · token absent");if(!config.name)$("settings").click();else if(config.token)sync(true);
+window.addEventListener("online",()=>{waveFailed.clear();queueWavePaint();sync(true);});window.addEventListener("offline",()=>setStatus("Hors connexion"));document.addEventListener("visibilitychange",()=>{if(!document.hidden){queueWavePaint();sync(true);}});setInterval(()=>{if(!document.hidden){queueWavePaint();sync();}},10000);bindNavigation();bindEditing();bindMic();render();setStatus(config.token?"Connexion…":"Local · token absent");if(!config.name)$("settings").click();else if(config.token)sync(true);
 if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(e=>msg("Cache PWA indisponible : "+e.message));
 }
 init().catch(e=>{setStatus("Erreur");msg(e.message);});
