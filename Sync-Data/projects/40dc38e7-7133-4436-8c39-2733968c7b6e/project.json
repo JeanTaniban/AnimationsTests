@@ -473,6 +473,17 @@
       "sourceDuration": 4.2535,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/aa96682b-3382-4598-9bcc-918f9dbed8ca.webm"
+    },
+    {
+      "id": "fb46c9c3-3729-48b5-b2c8-ec79253a5750",
+      "trackId": "70cd69ed-71be-432c-9b36-57241a7cc337",
+      "start": 39.5,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Marc entre sur la scène, se place devant le micro timidement, la salle est un silence génant. Il s'approche du micro, un petit bruit de larsen. Il s’apprête à commencer son show."
     }
   ]
 }
