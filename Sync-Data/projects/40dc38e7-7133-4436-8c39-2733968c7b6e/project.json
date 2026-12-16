@@ -593,6 +593,17 @@
       "sourceDuration": 7.1935,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/3d7c9a7f-7eca-4cfd-83d0-9b3f7ec56d6b.webm"
+    },
+    {
+      "id": "0a73965e-0f4c-4d91-afb2-6844f61b3967",
+      "trackId": "70cd69ed-71be-432c-9b36-57241a7cc337",
+      "start": 59.21052631578947,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "On entend Marc ronfler car il s'est endormi."
     }
   ]
 }
