@@ -706,6 +706,17 @@
       "sourceDuration": 5.1335,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/8e4aa6ea-a6c5-49ae-91e0-68dacfd9afc5.webm"
+    },
+    {
+      "id": "2acc5b28-3bdb-4b5b-be82-ea59e89ff0f3",
+      "trackId": "70cd69ed-71be-432c-9b36-57241a7cc337",
+      "start": 72.47368421052632,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Plan final sur marc qui se reserre et zoom sur lui avec une musique de comptine et qui inspire le sommeil. Puis fin."
     }
   ]
 }
