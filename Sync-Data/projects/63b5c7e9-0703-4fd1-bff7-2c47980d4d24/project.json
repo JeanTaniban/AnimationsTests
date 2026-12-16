@@ -74,6 +74,17 @@
       "sourceDuration": 13.1935,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/eebf05c9-e35f-4f2c-8fc2-10c250d9dd54.webm"
+    },
+    {
+      "id": "1115b209-319b-4f4e-9e8a-109830e7278f",
+      "trackId": "d42294a3-0cac-4913-8073-f0907ec1bb82",
+      "start": 12.050000381469726,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "On passe à un plan pov, où on le voit triste, la bouteille à la main. Il regarde le paysage avec du brouillard."
     }
   ]
 }
