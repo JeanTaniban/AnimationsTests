@@ -65,7 +65,7 @@
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
       "authorName": "MatthisPC",
       "color": "#3885e8",
-      "text": "Plan sur marc affalé dans son canapé. On voit l'arrière de la télé un peu et l'éclairage de la télé brille dans l'obscurité de son appartement. éclairant sa silouette. Il regarde un match. Un zoom lent vers lui."
+      "text": "Plan sur marc affalé dans son canapé. On voit l'arrière de la télé un peu et l'éclairage de la télé brille dans l'obscurité de son appartement. éclairant sa silouette. Il regarde un match. Un zoom lent vers lui. Marc est en mauvais etat, il ne prends pas soin de lui. On voit des détritus dans son appartement. Des paquets de chips sur le canapé, à coté et sur lui."
     },
     {
       "id": "b5b38fbf-5fb2-41c0-8af4-dc71598dfa20",
@@ -307,6 +307,17 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "Les voix off qui font le brouaa de fond de la télévision se répètent."
+    },
+    {
+      "id": "c2f2744a-9197-4a46-a6eb-3d4f19eb5e91",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 15.355555555555556,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Marc attrape un paquet de chips. Regarde à l'intérieur. Il est vide. Il le jette ensuite plus loin au sol. Il grogne."
     }
   ],
   "artDirection": "",
