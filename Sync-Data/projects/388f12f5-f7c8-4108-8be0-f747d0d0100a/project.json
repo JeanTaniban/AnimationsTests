@@ -66,6 +66,19 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "Plan sur marc affalé dans son canapé. On voit l'arrière de la télé un peu et l'éclairage de la télé brille dans l'obscurité de son appartement. éclairant sa silouette. Il regarde un match. Un zoom lent vers lui."
+    },
+    {
+      "id": "b5b38fbf-5fb2-41c0-8af4-dc71598dfa20",
+      "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
+      "start": 0,
+      "duration": 9.792499999999999,
+      "offset": 1.201,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 10.9935,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/b5b38fbf-5fb2-41c0-8af4-dc71598dfa20.webm"
     }
   ],
   "artDirection": "",
