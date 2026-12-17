@@ -69,3 +69,28 @@ check("processed waveform gain includes track and clip",ws.gain===1.5&&C.waveSpe
 check("compressed waveform cache changes with trim or settings",ws.variant!==C.waveSpec(proj,{...source,duration:3}).variant&&ws.variant!==C.waveSpec(proj,{...source,effects:{...fx,threshold:-35}}).variant&&ws.variant!==C.waveSpec(proj,{...source,effects:{...fx,volume:1}}).variant);
 check("raw waveform cache independent of gain and offset",C.waveSpec(proj,baseClip).variant===C.waveSpec(proj,{...baseClip,offset:1,duration:3,effects:{...fx,compressor:false}}).variant);
 check("waveform display scales and saturates gain",C.waveAmplitude(100,.5)===50&&C.waveAmplitude(200,2)===255&&C.waveAmplitude(200,0)===0);
+
+{
+const id=n=>"00000000-0000-4000-8000-"+String(n).padStart(12,"0"),track={id:id(2),name:"Notes",type:"text_note",order:0,volume:1,muted:false,solo:false},clip={id:id(3),trackId:track.id,start:1,duration:2,offset:0,authorId:id(4),authorName:"A",color:"#123456",text:"Original"},p={schemaVersion:1,id:id(1),name:"Histoire",archived:false,tracks:[track],clips:[clip]},scene={id:id(5),name:"Grotte",description:"Suite"},t={...track,id:id(6)},m=C.withScenes(p),n=C.addScene(p,scene,[t]);
+const throws=f=>{try{f();return false}catch{return true}};
+check("scene legacy migration preserves clip and track IDs",C.eq(m.clips,p.clips)&&m.tracks[0].id===track.id&&m.tracks[0].sceneId===p.id&&C.orderedScenes(p)[0].id===p.id&&p.schemaVersion===1);
+check("new scene has independent timeline",C.sceneView(n,scene.id).clips.length===0&&C.sceneView(n,p.id).clips.length===1&&C.sceneView(n,scene.id).tracks[0].id===t.id);
+const changed=C.editScene(n,scene.id,v=>v.clips.push({...clip,id:id(7),trackId:t.id,text:"Suite"}));
+check("scene edit retains original timeline",C.eq(C.sceneView(changed,p.id).clips,[clip])&&C.sceneView(changed,scene.id).clips.length===1);
+check("cross-scene clip placement rejected",throws(()=>C.editScene(n,scene.id,v=>v.clips.push({...clip,id:id(7)}))));
+check("cross-scene track ID collision rejected",throws(()=>C.editScene(n,scene.id,v=>v.tracks.push(track))));
+check("orphan scene track rejected",throws(()=>C.validate({...n,tracks:[{...track,sceneId:id(99)}]})));
+const reversed=C.moveScene(changed,scene.id,-1);
+check("scene order changes without audio or clip movement",C.orderedScenes(reversed)[0].id===scene.id&&C.eq(reversed.clips,changed.clips)&&C.eq(reversed.tracks,changed.tracks));
+const merged=C.merge(p,n,{...p,clips:[{...clip,text:"Remote"}]});
+check("v1/v2 concurrent migration preserves remote edit",C.sceneView(merged,p.id).clips[0].text==="Remote"&&C.orderedScenes(merged).length===2);
+const edited={...n,artDirection:"Cartoon",scenes:n.scenes.map(s=>s.id===scene.id?{...s,description:"Nouvelle"}:s)};
+const combined=C.merge(n,changed,edited);
+check("scene metadata merges with independent clip edit",combined.artDirection==="Cartoon"&&C.sceneView(combined,scene.id).clips.length===1&&C.orderedScenes(combined)[1].description==="Nouvelle");
+check("conflicting scene rename detected",throws(()=>C.merge(n,{...n,scenes:n.scenes.map(s=>({...s,name:"X"}))},{...n,scenes:n.scenes.map(s=>({...s,name:"Y"}))})));
+const patch=C.historyPatch(p,n),undone=C.applyHistory(n,patch);
+check("scene creation undo keeps legacy content and schema",C.eq(undone,m)&&C.eq(C.applyHistory(undone,patch,true),n));
+check("old track history survives migration",C.applyHistory(m,C.historyPatch({...p,tracks:[{...track,name:"Before"}]},p)).tracks[0].name==="Before");
+check("scene reorder undo and redo",C.eq(C.applyHistory(reversed,C.historyPatch(changed,reversed)),changed)&&C.eq(C.applyHistory(changed,C.historyPatch(changed,reversed),true),reversed));
+check("shared direction history",C.applyHistory(edited,C.historyPatch(n,edited)).artDirection==="");
+}
