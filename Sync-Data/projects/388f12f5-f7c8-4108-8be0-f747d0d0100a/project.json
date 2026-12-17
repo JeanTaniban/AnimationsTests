@@ -233,6 +233,56 @@
       "sourceDuration": 6.5735,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/44da6173-40a7-40d7-9e90-7049c1e99651.webm"
+    },
+    {
+      "id": "bab76882-cb47-4f58-917d-780f2879b538",
+      "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
+      "start": 0,
+      "duration": 6.0315,
+      "offset": 1.202,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 7.2335,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/bab76882-cb47-4f58-917d-780f2879b538.webm"
+    },
+    {
+      "id": "553541af-6130-4656-84fa-6400a614ea6e",
+      "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
+      "start": 0,
+      "duration": 4.532500000000001,
+      "offset": 1.201,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 5.7335,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/553541af-6130-4656-84fa-6400a614ea6e.webm"
+    },
+    {
+      "id": "374114ad-5c41-4207-8564-df9bd0ddf070",
+      "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
+      "start": 0,
+      "duration": 4.1515,
+      "offset": 1.202,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 5.3535,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/374114ad-5c41-4207-8564-df9bd0ddf070.webm"
+    },
+    {
+      "id": "36af7300-ef6a-4099-8e78-be102df2ef79",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 4.888888888888889,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "On entend les supoorters en coeur. Chorus. De loin."
     }
   ],
   "artDirection": "",
