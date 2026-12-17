@@ -525,7 +525,7 @@
     {
       "id": "d482b4f0-39d7-4c05-9b25-5b5b84db1119",
       "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
-      "start": 55.16,
+      "start": 55.46833333333333,
       "duration": 2.3325,
       "offset": 1.201,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -533,12 +533,18 @@
       "color": "#3885e8",
       "sourceDuration": 3.5335,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/d482b4f0-39d7-4c05-9b25-5b5b84db1119.webm"
+      "audioPath": "audio/d482b4f0-39d7-4c05-9b25-5b5b84db1119.webm",
+      "effects": {
+        "volume": 1,
+        "compressor": true,
+        "threshold": -24,
+        "ratio": 4
+      }
     },
     {
       "id": "12fbc474-2117-4dec-a7f9-d3fd006aa73a",
       "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
-      "start": 55.35166558159722,
+      "start": 55.57666558159722,
       "duration": 2.2715,
       "offset": 1.202,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
