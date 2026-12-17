@@ -214,6 +214,32 @@ try{
  const desk=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:"block"});await desk.route("https://api.github.com/**",r=>mock(r,"Desk"));const dpage=await desk.newPage();dpage.on("pageerror",e=>failures.push(e.message));await dpage.goto(origin);await dpage.locator("#config").waitFor();await dpage.locator("#name").fill("Desk");await dpage.locator("#token").fill("fake-test-token");await dpage.locator("#configForm button[type=submit]").click();await dpage.waitForFunction(()=>document.querySelector("#status").textContent==="Synchronisé");await dpage.locator("#projects").selectOption(id);await dpage.locator(".ruler .lane").waitFor({state:"visible"});await settled({page:dpage});await dpage.locator("#editMode").click();const dc=dpage.locator('[data-clip-id="'+waveClip.id+'"]');await dc.scrollIntoViewIfNeeded();const dr=await dc.boundingBox(),dt=await dpage.locator('.lane[data-track-id="'+second+'"]').boundingBox();await dpage.mouse.move(dr.x+dr.width/2,dr.y+dr.height/2);await dpage.mouse.down();await dpage.mouse.move(dr.x+dr.width/2,dt.y+20,{steps:8});await dpage.mouse.up();await dpage.waitForFunction(()=>document.querySelector("#status").textContent==="Synchronisé");assert.equal(manifest().clips.find(c=>c.id===waveClip.id).trackId,second);await desk.close();await b.page.setViewportSize({width:412,height:830});await click(b,"sync");await b.page.waitForFunction(({id,track})=>document.querySelector('[data-clip-id="'+id+'"]')?.parentElement.dataset.trackId===track,{id:waveClip.id,track:second});console.log("PASS cross-track desktop drag and synchronized destination");
 
 
+
+ {
+ // Scene activation migrates existing resources in place, keeping one project and immutable audio.
+ const beforeScenes=manifest(),originalClips=JSON.stringify(beforeScenes.clips),originalAudio=new Map([...files].filter(([p])=>p.includes("/audio/")).map(([p,v])=>[p,v.content]));
+ await click(b,"createScene");await b.page.locator("#field-name").fill("Grotte");await b.page.locator("#field-description").fill("Suite de la même histoire");await click(b,"editorSubmit");
+ await synced(b,()=>manifest().schemaVersion===2&&manifest().scenes.length===2);
+ const scene=manifest().scenes.find(s=>s.name==="Grotte"),initialScene=beforeScenes.id;
+ assert.equal(await b.page.locator("#scenes").inputValue(),scene.id);assert.equal(await b.page.locator(".clip").count(),0);
+ assert.equal(JSON.stringify(manifest().clips),originalClips);assert.equal(manifest().tracks.filter(t=>t.sceneId===scene.id).length,5);
+ assert.equal(manifest().tracks.filter(t=>t.sceneId===initialScene).length,beforeScenes.tracks.length);assert.equal(scene.description,"Suite de la même histoire");
+ const sceneText=manifest().tracks.find(t=>t.sceneId===scene.id&&t.type==="text_note").id;
+ await b.page.locator("#tracks").selectOption(sceneText);await click(b,"note");await b.page.locator("#field-text").fill("Note de la grotte");await click(b,"editorSubmit");
+ await synced(b,()=>manifest().clips.some(c=>c.text==="Note de la grotte"));assert.equal(await b.page.locator(".clip").count(),1);
+ await click(b,"sceneUp");await synced(b,()=>manifest().scenes.find(s=>s.id===scene.id).order===0);
+ await click(b,"editScene");await b.page.locator("#field-name").fill("La grotte");await b.page.locator("#field-description").fill("Suite modifiée");await click(b,"editorSubmit");
+ await synced(b,()=>manifest().scenes.find(s=>s.id===scene.id).name==="La grotte");
+ await b.page.locator(".projectmenu summary").click();await click(b,"artDirection");await b.page.locator("#field-direction").fill("Cartoon doux, mêmes personnages");await click(b,"editorSubmit");
+ await synced(b,()=>manifest().artDirection==="Cartoon doux, mêmes personnages");
+ await click(a,"sync");await a.page.waitForFunction(()=>[...document.querySelector("#scenes").options].some(o=>o.textContent==="1. La grotte"));
+ await a.page.locator("#scenes").selectOption(scene.id);await a.page.locator(".clip").filter({hasText:"Note de la grotte"}).waitFor();assert.equal(await a.page.locator(".clip").count(),1);
+ await a.page.locator("#scenes").selectOption(initialScene);await a.page.waitForFunction(n=>document.querySelectorAll(".clip").length===n,beforeScenes.clips.length);assert.equal(await a.page.locator(".clip").filter({hasText:"Note de la grotte"}).count(),0);
+ await b.page.reload();await settled(b);assert.equal(await b.page.locator("#scenes").inputValue(),scene.id);
+ assert.ok([...originalAudio].every(([p,v])=>files.get(p).content===v));assert.equal(manifest().id,id);
+ console.log("PASS scenes migrate, isolate timelines, reorder, synchronize metadata and preserve audio and selection");
+ }
+
  // Deletion uses an archived tombstone, never deletes audio or unrelated files.
  const audioPaths=[...files.keys()].filter(k=>k.includes("/audio/"));const unrelated="unrelated/file.txt";files.set(unrelated,{content:"YWJj",sha:"preserved"});
  await b.page.locator(".projectmenu summary").click();await click(b,"archive");await b.page.locator("#editorSubmit").click();await synced(b,()=>manifest().archived===true);assert.equal(await b.page.locator("#projects option").filter({hasText:"Test partagé"}).count(),0);

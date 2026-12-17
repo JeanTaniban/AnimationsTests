@@ -122,3 +122,14 @@ footer{grid-area:controls;position:relative;min-width:0;padding:8px 10px max(8px
 .mic-report{border:1px solid var(--line);background:#142033;padding:10px;border-radius:10px;font-size:12px;color:var(--muted);display:grid;gap:5px}.mic-report strong{color:#f1f5f9}
 @media (orientation:portrait){footer{gap:4px}.mic-settings{min-height:30px}}
 @media (orientation:landscape) and (max-height:430px){.mic-settings{min-height:27px;font-size:11px;padding:3px}}
+
+/* V0.14 — project-scoped scene selector and order. */
+.workspace{grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto}
+.scenebar{display:flex;align-items:center;gap:4px;min-width:0;padding:5px 0 0;color:var(--muted)}
+.scenebar label{font-size:11px;white-space:nowrap}
+#scenes{flex:1;min-width:0;width:0;color:#e3f7f1;font-weight:600;min-height:32px;padding:4px 6px}
+.scenebar button{min-width:32px;min-height:32px;padding:4px 7px;font-size:15px;line-height:1}
+#sceneDescription{max-width:28%;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sceneDescription:empty{display:none}
+@media(max-width:600px){#sceneDescription{display:none}.scenebar button{min-width:34px}}
+@media(orientation:landscape) and (max-height:430px){.scenebar{padding:3px 0 0}.scenebar button,#scenes{min-height:28px;padding:3px 5px}}

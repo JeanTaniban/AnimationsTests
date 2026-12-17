@@ -3,25 +3,41 @@ import {C} from "./core.mjs";
 "use strict";
 const $=id=>document.getElementById(id),copy=x=>structuredClone(x),uid=()=>crypto.randomUUID(),root="Sync-Data/projects",repo="JeanTaniban/AnimationsTests",branch="main",api="https://api.github.com/repos/"+repo;
 const labels={dialogue:"Dialogue",voiceover:"Voix off",vocal_note:"Commentaire vocal",text_note:"Commentaire écrit"};
-let config={name:"",color:"#3885e8",id:uid(),token:"",remember:false},records={},selected="",trackId="",position=0,zoom=45,db,busy=false,polling=false,recording=null,playing=null,timer,etag="",status="Local",persistChain=Promise.resolve(),monitorEnabled=false,lastPan=0,suppressClickUntil=0,gesture=null,syncAgain=false,folderShas=new Map(),editMode=false,selectedClip='',drag=null,scrub=null,preparing=false,micPrefs=C.micPreset(),micLast=null;
+let config={name:"",color:"#3885e8",id:uid(),token:"",remember:false},records={},selected="",sceneId="",trackId="",position=0,zoom=45,db,busy=false,polling=false,recording=null,playing=null,timer,etag="",status="Local",persistChain=Promise.resolve(),monitorEnabled=false,lastPan=0,suppressClickUntil=0,gesture=null,syncAgain=false,folderShas=new Map(),editMode=false,selectedClip='',drag=null,scrub=null,preparing=false,micPrefs=C.micPreset(),micLast=null;
 function msg(s=""){ $("message").textContent=s;}
 function setStatus(s){status=s;$("status").textContent=s;}
-function project(){return records[selected]?.local;}
+function fullProject(){return records[selected]?.local;}
+function currentScene(){const p=fullProject();if(!p)return null;const scenes=C.orderedScenes(p);return scenes.find(s=>s.id===sceneId)||scenes[0];}
+function project(){const p=fullProject();return p?C.sceneView(p,currentScene().id):p;}
+function renderSceneBar(){const p=fullProject(),s=currentScene();if(s&&sceneId!==s.id){sceneId=s.id;trackId="";selectedClip="";position=0;}else if(!s)sceneId="";
+ const scenes=p?C.orderedScenes(p):[];options($("scenes"),scenes.length?scenes.map((s,i)=>[s.id,(i+1)+". "+s.name]):[["","Aucune scène"]],sceneId);
+ $("sceneDescription").textContent=s?.description||"";$("sceneDescription").title=s?.description||"";
+ renderSceneControls();}
+function renderSceneControls(){const p=fullProject(),scenes=p?C.orderedScenes(p):[],i=scenes.findIndex(s=>s.id===currentScene()?.id),lock=busy||!!playing||!!recording||!!drag||!!scrub||!p;
+ for(const id of ["scenes","createScene","editScene","artDirection","sceneUp","sceneDown"])$(id).disabled=lock;
+ $("sceneUp").disabled=lock||i<=0;$("sceneDown").disabled=lock||i<0||i>=scenes.length-1;}
+function chooseScene(id){const p=fullProject();if(!p||!C.orderedScenes(p).some(s=>s.id===id))throw Error("Scène absente");sceneId=id;trackId="";selectedClip="";closeMenu();position=0;render();$("timeline").scrollLeft=0;$("timeline").scrollTop=0;refreshNavigation();}
+function sceneFields(s){return [{key:"name",label:"Nom de la scène",value:s.name},{key:"description",label:"Description",kind:"textarea",required:false,value:s.description}];}
+async function createScene(){const p=fullProject(),v=await ask("Nouvelle scène",sceneFields({name:"Scène "+(C.orderedScenes(p).length+1),description:""}),{submit:"Créer",description:"Cette scène fait partie de « "+p.name+" » et partage sa direction artistique."});if(!v?.name.trim())return;const id=uid();await editFull(d=>C.addScene(d,{id,name:v.name.trim(),description:v.description},makeProject("Pistes").tracks));chooseScene(id);await persist();}
+async function editSceneProperties(){const s=currentScene(),v=await ask("Propriétés de la scène",sceneFields(s));if(!v?.name.trim())return;await editFull(d=>{const p=C.withScenes(d);return {...p,scenes:p.scenes.map(x=>x.id===s.id?{...x,name:v.name.trim(),description:v.description}:x)};});}
+async function editArtDirection(){const p=fullProject(),v=await ask("Direction artistique du projet",[{key:"direction",label:"Direction artistique commune",kind:"textarea",required:false,value:p.artDirection||""}],{description:"Style, personnages et règles de continuité pour toutes les scènes du projet."});if(!v)return;await editFull(d=>({...C.withScenes(d),artDirection:v.direction}));}
+
 function length(){return Math.max(20,...(project()?.clips||[]).map(c=>c.start+c.duration+2),recording?recording.info.start+elapsed(recording)+12:0);}
 function elapsed(r){return Math.max(0,(performance.now()-r.started)/1000);}
 function req(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});}
 async function openDB(){const r=indexedDB.open("sync-animations-v1",1);r.onupgradeneeded=()=>{r.result.createObjectStore("meta");r.result.createObjectStore("audio");};return req(r);}
 function get(store,key){return req(db.transaction(store).objectStore(store).get(key));}
 function put(store,key,value){return new Promise((ok,no)=>{const t=db.transaction(store,"readwrite");t.objectStore(store).put(value,key);t.oncomplete=ok;t.onerror=()=>no(t.error);t.onabort=()=>no(t.error||Error("Sauvegarde interrompue"));});}
-function persist(){const state=copy({records,selected});persistChain=persistChain.catch(()=>{}).then(()=>put("meta","state",state));return persistChain;}
+function persist(){const state=copy({records,selected,sceneId});persistChain=persistChain.catch(()=>{}).then(()=>put("meta","state",state));return persistChain;}
 function saveConfig(){const local={...config,token:config.remember?config.token:""};localStorage.setItem("sync-profile",JSON.stringify(local));}
 function schedule(){if(!polling&&config.token&&navigator.onLine)setStatus("Modifications en attente");clearTimeout(timer);timer=setTimeout(()=>sync(),2000);}
 function idle(){return !busy&&!recording&&!playing&&!drag&&!scrub&&!$("config").open&&!$("editor").open&&!$("micDialog").open;}
 async function task(fn){if(!idle())return;busy=true;renderControls();try{await fn();}catch(e){msg(e.message||String(e));}finally{busy=false;render();}}
 const HISTORY_LIMIT=50;
 function historyOf(r){return r?.history||{undo:[],redo:[]};}
-async function edit(fn){if(!project())throw Error("Créez un projet.");const id=selected,old=copy(records[id]),r=records[id];try{
- const draft=copy(old.local);fn(draft);C.validate(draft);const patch=C.historyPatch(old.local,draft);
+async function edit(fn){const s=currentScene();if(!s)throw Error("Créez un projet.");return editFull(d=>C.editScene(d,s.id,fn));}
+async function editFull(fn){if(!fullProject())throw Error("Créez un projet.");const id=selected,old=copy(records[id]),r=records[id];try{
+ const original=copy(old.local),draft=fn(original)||original;C.validate(draft);const patch=C.historyPatch(old.local,draft);
  if(C.eq(old.local,draft))return;
  const hist=historyOf(r);r.history={undo:patch.length?[...hist.undo,patch].slice(-HISTORY_LIMIT):hist.undo,redo:[]};
  r.local=draft;r.dirty=true;await persist();
@@ -44,7 +60,7 @@ function renderHistoryControls(){
  $("undo").title="Annuler (Ctrl+Z) · "+hist.undo.length+" action(s)";$("redo").title="Rétablir (Ctrl+Y) · "+hist.redo.length+" action(s)";
 }
 function makeProject(name){const id=uid();return {schemaVersion:1,id,name,archived:false,tracks:[["dialogue","Dialogue 1"],["dialogue","Dialogue 2"],...Object.entries(labels).filter(([type])=>type!=="dialogue")].map(([type,name],order)=>({id:uid(),name,type,order,volume:1,muted:false,solo:false})),clips:[]};}
-function choose(id){selected=id;trackId="";selectedClip="";closeMenu();position=0;render();$("timeline").scrollLeft=0;$("timeline").scrollTop=0;refreshNavigation();}
+function choose(id){selected=id;sceneId="";trackId="";selectedClip="";closeMenu();position=0;render();$("timeline").scrollLeft=0;$("timeline").scrollTop=0;refreshNavigation();}
 function track(){return project()?.tracks.find(t=>t.id===trackId);}
 function needTrack(text){const t=track();if(!t||((t.type==="text_note")!==text))throw Error(text?"Choisissez une piste de commentaires écrits.":"Choisissez une piste audio.");return t;}
 function clipInfo(t){if(!config.name.trim())throw Error("Renseignez votre prénom dans Configuration.");return {id:uid(),trackId:t.id,start:position,duration:1,offset:0,authorId:config.id,authorName:config.name,color:config.color};}
@@ -99,7 +115,7 @@ function bindMic(){
  $("micDialog").addEventListener("close",()=>{queueWavePaint();});
  showMicSummary();
 }
-function renderControls(){const p=project(),lock=busy||!!playing||!!recording,has=!!p;for(const id of ["projects","create","rename","archive","sync","play","record","import","note","addTrack","export","tracks","settings"])$(id).disabled=lock||(!has&&["rename","archive","play","record","import","note","addTrack","export","tracks"].includes(id));$("record").disabled=busy||(!recording&&!!playing)||!has;$("record").textContent=preparing?"Préparation…":recording?"■ Terminer":"● Micro";$("record").classList.toggle("preparing",preparing);$("record").classList.toggle("recording",!!recording);$("stop").disabled=!playing||!!recording;$("micSettings").disabled=lock;$("monitor").disabled=lock;$("monitor").checked=monitorEnabled;$("rewind").disabled=lock||!has;const target=conflictTarget();$("resolve").hidden=!target;$("resolve").disabled=lock||!!(target?.resolution&&polling);$("resolve").textContent=target?.resolution?"Résolution en attente":"Résoudre le conflit";$("position").disabled=lock;$("zoom").disabled=lock;renderEditControls();renderHistoryControls();}
+function renderControls(){const p=project(),lock=busy||!!playing||!!recording,has=!!p;for(const id of ["projects","create","rename","archive","sync","play","record","import","note","addTrack","export","tracks","settings"])$(id).disabled=lock||(!has&&["rename","archive","play","record","import","note","addTrack","export","tracks"].includes(id));$("record").disabled=busy||(!recording&&!!playing)||!has;$("record").textContent=preparing?"Préparation…":recording?"■ Terminer":"● Micro";$("record").classList.toggle("preparing",preparing);$("record").classList.toggle("recording",!!recording);$("stop").disabled=!playing||!!recording;$("micSettings").disabled=lock;$("monitor").disabled=lock;$("monitor").checked=monitorEnabled;$("rewind").disabled=lock||!has;const target=conflictTarget();$("resolve").hidden=!target;$("resolve").disabled=lock||!!(target?.resolution&&polling);$("resolve").textContent=target?.resolution?"Résolution en attente":"Résoudre le conflit";$("position").disabled=lock;$("zoom").disabled=lock;renderEditControls();renderHistoryControls();renderSceneControls();}
 function headWidth(){return $("timeline").querySelector(".trackhead")?.offsetWidth||110;}
 function setPosition(n){position=Math.min(86400,Math.max(0,Number(n)||0));$("position").value=position.toFixed(2);if(editMode)renderEditControls();const cur=$("timeline").querySelector(".cursor");if(cur)cur.style.left=headWidth()+position*zoom+"px";}
 function refreshNavigation(){
@@ -281,7 +297,7 @@ function refreshWaves(){
 }
 function attachWave(node){node.classList.add("audio-clip");const canvas=el("canvas",undefined,"waveform");canvas.setAttribute("aria-hidden","true");canvas.dataset.state="pending";node.append(canvas);}
 function render(){
-const p=project(),items=Object.values(records).filter(r=>!r.local.archived||r.local.id===selected||r.conflict).sort((a,b)=>a.local.name.localeCompare(b.local.name));
+ renderSceneBar();const p=project(),items=Object.values(records).filter(r=>!r.local.archived||r.local.id===selected||r.conflict).sort((a,b)=>a.local.name.localeCompare(b.local.name));
 options($("projects"),[["","Choisir un projet"],...items.map(r=>[r.local.id,r.local.name+(r.local.archived?" (archivé)":"")+(r.conflict?" ⚠":r.dirty?" •":"")])],selected);
 const ts=(p?.tracks||[]).slice().sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));if(!ts.some(t=>t.id===trackId))trackId=ts[0]?.id||"";
 options($("tracks"),ts.map(t=>[t.id,t.name]),trackId);
@@ -353,7 +369,7 @@ async function waitToIntegrate(){
  while(!idle()||gesture||drag||performance.now()-lastPan<350)await new Promise(r=>setTimeout(r,100));
 }
 function integrate(results){
- const before=project();let changed=false;
+ const before=fullProject();let changed=false;
  for(const {id,remote,base,missing,operation} of results){
   const live=records[id];
   if(operation){
@@ -386,7 +402,7 @@ function integrate(results){
   }
  }
  if(project()?.archived&&!records[selected]?.conflict){selected="";trackId="";position=0;changed=true;}
- if(changed||before!==project())render();else{refreshProjectList();renderControls();}
+ if(changed||before!==fullProject())render();else{refreshProjectList();renderControls();}
 }
 async function sync(force=false){
  if(polling){if(force)syncAgain=true;return;}
@@ -581,11 +597,14 @@ function stop(){if(!playing)return;const p=playing;playing=null;stopSources(p);p
 function download(name,data){const a=el("a");const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:"application/json"}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 async function init(){
 if(navigator.locks){let ready;const acquired=new Promise(resolve=>ready=resolve);navigator.locks.request("sync-animations-v1",{ifAvailable:true},async lock=>{ready(!!lock);if(lock)await new Promise(()=>{});}).catch(()=>ready(true));if(!await acquired){document.querySelectorAll("button,input,select").forEach(e=>e.disabled=true);setStatus("Autre onglet actif");msg("Fermez l’autre onglet Sync puis rechargez cette page.");return;}}
-db=await openDB();try{const c=JSON.parse(localStorage.getItem("sync-profile")||"null");if(c)config={...config,...c};monitorEnabled=localStorage.getItem("sync-monitor")==="true";micPrefs=C.micPrefs(JSON.parse(localStorage.getItem("sync-mic-v1")||"null"));}catch(_){}const state=await get("meta","state");if(state){records=state.records||{};selected=state.selected||"";}if(!records[selected])selected=Object.keys(records).find(k=>!records[k].local.archived)||"";
+db=await openDB();try{const c=JSON.parse(localStorage.getItem("sync-profile")||"null");if(c)config={...config,...c};monitorEnabled=localStorage.getItem("sync-monitor")==="true";micPrefs=C.micPrefs(JSON.parse(localStorage.getItem("sync-mic-v1")||"null"));}catch(_){}const state=await get("meta","state");if(state){records=state.records||{};selected=state.selected||"";sceneId=state.sceneId||"";}if(!records[selected])selected=Object.keys(records).find(k=>!records[k].local.archived)||"";
 $("settings").onclick=()=>{$("name").value=config.name;$("color").value=config.color;$("token").value=config.token;$("remember").checked=config.remember;$("config").showModal();};$("closeConfig").onclick=()=>{$("config").close();queueWavePaint();};$("configForm").onsubmit=e=>{e.preventDefault();config={...config,name:$("name").value.trim(),color:$("color").value,token:$("token").value.trim(),remember:$("remember").checked};saveConfig();etag="";folderShas.clear();$("config").close();queueWavePaint();sync(true);};
 $("projects").onchange=()=>task(async()=>{choose($("projects").value);await persist();});
+ $("scenes").onchange=()=>task(async()=>{chooseScene($("scenes").value);await persist();});
+ $("createScene").onclick=()=>task(createScene);$("editScene").onclick=()=>task(editSceneProperties);$("artDirection").onclick=()=>{document.querySelector(".projectmenu").open=false;task(editArtDirection);};
+ for(const [id,delta] of [["sceneUp",-1],["sceneDown",1]])$(id).onclick=()=>task(()=>editFull(p=>C.moveScene(p,currentScene().id,delta)));
 $("create").onclick=()=>task(async()=>{const v=await ask("Nouveau projet",[{key:"name",label:"Nom du projet",value:""}],{submit:"Créer"});if(!v?.name.trim())return;const p=makeProject(v.name.trim());records[p.id]={local:p,base:null,sha:null,dirty:true};choose(p.id);await persist();schedule();});
-$("rename").onclick=()=>task(async()=>{const v=await ask("Renommer le projet",[{key:"name",label:"Nom du projet",value:project().name}]);if(v?.name.trim())await edit(p=>p.name=v.name.trim());});
+$("rename").onclick=()=>task(async()=>{const v=await ask("Renommer le projet",[{key:"name",label:"Nom du projet",value:project().name}]);if(v?.name.trim())await editFull(p=>{p.name=v.name.trim();return p;});});
 $("archive").onclick=()=>task(async()=>{const r=records[selected];if(!r)return;document.querySelector(".projectmenu").open=false;if(await confirmAction("Supprimer le projet ?","« "+r.local.name+" » disparaîtra de Sync sur tous les appareils après synchronisation. Les audios et l’historique Git seront conservés.","Supprimer"))await queueResolution(r,"delete");});
 $("sync").onclick=()=>sync(true);$("resolve").onclick=()=>task(resolveConflict);$("rewind").onclick=()=>{setPosition(0);navigateTo(0);lastPan=0;};
 $("tracks").onchange=()=>{trackId=$("tracks").value;render();};$("position").onchange=()=>{setPosition(Number($("position").value));render();followCursor(true);};$("zoom").oninput=()=>changeZoom(Number($("zoom").value));
