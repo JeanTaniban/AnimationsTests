@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "388f12f5-f7c8-4108-8be0-f747d0d0100a",
   "name": "Marc et Phil",
   "archived": false,
@@ -11,7 +11,8 @@
       "order": 0,
       "volume": 1,
       "muted": false,
-      "solo": false
+      "solo": false,
+      "sceneId": "388f12f5-f7c8-4108-8be0-f747d0d0100a"
     },
     {
       "id": "1adfd5f0-8a5d-4e84-aa7d-0729b9f76b57",
@@ -20,7 +21,8 @@
       "order": 1,
       "volume": 1,
       "muted": false,
-      "solo": false
+      "solo": false,
+      "sceneId": "388f12f5-f7c8-4108-8be0-f747d0d0100a"
     },
     {
       "id": "64e64cc8-04aa-4a54-8598-b5c41800a955",
@@ -29,7 +31,8 @@
       "order": 2,
       "volume": 1,
       "muted": false,
-      "solo": false
+      "solo": false,
+      "sceneId": "388f12f5-f7c8-4108-8be0-f747d0d0100a"
     },
     {
       "id": "93bcab9b-865d-4ece-9899-d1d84454608b",
@@ -38,7 +41,8 @@
       "order": 3,
       "volume": 1,
       "muted": false,
-      "solo": false
+      "solo": false,
+      "sceneId": "388f12f5-f7c8-4108-8be0-f747d0d0100a"
     },
     {
       "id": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
@@ -47,8 +51,18 @@
       "order": 4,
       "volume": 1,
       "muted": false,
-      "solo": false
+      "solo": false,
+      "sceneId": "388f12f5-f7c8-4108-8be0-f747d0d0100a"
     }
   ],
-  "clips": []
+  "clips": [],
+  "artDirection": "",
+  "scenes": [
+    {
+      "id": "388f12f5-f7c8-4108-8be0-f747d0d0100a",
+      "name": "1_Découverte Du quotidien",
+      "description": "",
+      "order": 0
+    }
+  ]
 }
