@@ -79,6 +79,17 @@
       "sourceDuration": 10.9935,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/b5b38fbf-5fb2-41c0-8af4-dc71598dfa20.webm"
+    },
+    {
+      "id": "d1847cda-11c3-486e-9a84-4db5afa8bffa",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 0.9333333333333333,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "On entend la télé et le commentateur. Avec un filtre de son de téléviseur."
     }
   ],
   "artDirection": "",
