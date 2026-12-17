@@ -381,17 +381,26 @@
       "audioPath": "audio/777f91b6-4244-441d-9426-4ac52102c575.webm"
     },
     {
-      "id": "69b15b73-44d9-4720-9c2b-f9a5a5802050",
-      "trackId": "ea0c0681-6028-4b81-b997-6636be5bf8eb",
-      "start": 19.728148057725694,
-      "duration": 2.5915,
-      "offset": 1.202,
+      "id": "5ee573e0-e3ca-4e2f-8aa2-f064ec737c5a",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 24.90592583550347,
+      "duration": 3,
+      "offset": 0,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
       "authorName": "MatthisPC",
       "color": "#3885e8",
-      "sourceDuration": 3.7935,
-      "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/69b15b73-44d9-4720-9c2b-f9a5a5802050.webm"
+      "text": "Plan change, ca coupe en même temps que la fin de la télé. On ne l'entend plus. Il va dans sa cuisine. Il entre. Il s'avance vers son frigo. Lentement."
+    },
+    {
+      "id": "9cb718f3-b058-44e5-836e-0ce758a446b7",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 28.37259250217014,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Il se cogne contre un meuble."
     }
   ],
   "artDirection": "",
