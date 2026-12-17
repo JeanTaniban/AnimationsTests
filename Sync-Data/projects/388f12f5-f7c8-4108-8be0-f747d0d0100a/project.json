@@ -55,7 +55,19 @@
       "sceneId": "388f12f5-f7c8-4108-8be0-f747d0d0100a"
     }
   ],
-  "clips": [],
+  "clips": [
+    {
+      "id": "03eec741-ab30-4bb4-95a2-5a30052467be",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 0,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Plan sur marc affalé dans son canapé. On voit l'arrière de la télé un peu et l'éclairage de la télé brille dans l'obscurité de son appartement. éclairant sa silouette. Il regarde un match. Un zoom lent vers lui."
+    }
+  ],
   "artDirection": "",
   "scenes": [
     {
