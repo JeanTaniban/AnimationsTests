@@ -21,3 +21,6 @@ Les anciennes missions (dont Taxi V14) décrivent des choix spécifiques et ne s
 
 ## Direction artistique — univers des asticots
 [ANIMATION_BIBLE.md](ANIMATION_BIBLE.md) est la référence artistique et technique pour les missions de cet univers, dont Test. Le CDC global reste générique pour les autres projets Sync. En cas de mission explicitement différente, ses contraintes propres priment ; les données Sync originales restent intactes.
+
+## Continuité narrative — scènes Sync
+Le projet est l'unité d'une histoire, pas la scène. Avant de produire, lire le manifeste complet et sa direction artistique commune (`artDirection` en v2), puis parcourir les scènes selon leur champ `order` croissant (UUID en cas d'égalité). Chaque scène a son nom et sa description ; les pistes sont associées par `sceneId`, les clips par `trackId`. Les temps de clip sont locaux à chaque scène, et non cumulés sur l'ensemble du projet. Ne pas traiter les scènes comme des histoires indépendantes ou réinventer personnages et style entre elles. Respecter les ressources du projet, la continuité des personnages, de l'univers et du récit ; ne jamais déplacer une scène dans un autre projet. Si v1, considérer l'intégralité comme une seule scène. Voir docs/SYNC_DATA.md.
