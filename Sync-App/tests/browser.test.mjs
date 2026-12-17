@@ -238,6 +238,20 @@ try{
  await b.page.reload();await settled(b);assert.equal(await b.page.locator("#scenes").inputValue(),scene.id);
  assert.ok([...originalAudio].every(([p,v])=>files.get(p).content===v));assert.equal(manifest().id,id);
  console.log("PASS scenes migrate, isolate timelines, reorder, synchronize metadata and preserve audio and selection");
+ const note=manifest().clips.find(c=>c.text==="Note de la grotte"),noteNode=b.page.locator('[data-clip-id="'+note.id+'"]');
+ await noteNode.click();await b.page.locator("#field-name").fill("Plan de grotte");await b.page.locator("#field-description").fill("Caméra de face");await click(b,"editorSubmit");
+ await synced(b,()=>manifest().clips.find(c=>c.id===note.id).name==="Plan de grotte");
+ assert.equal(manifest().clips.find(c=>c.id===note.id).text,note.text);assert.ok((await noteNode.textContent()).includes("Plan de grotte"));assert.ok((await noteNode.getAttribute("title")).includes("Caméra de face"));
+ await click(b,"undo");await synced(b,()=>!manifest().clips.find(c=>c.id===note.id).name);
+ await click(b,"redo");await synced(b,()=>manifest().clips.find(c=>c.id===note.id).name==="Plan de grotte");
+ await click(a,"sync");await a.page.locator("#scenes").selectOption(scene.id);const remoteNote=a.page.locator('[data-clip-id="'+note.id+'"]');await remoteNote.filter({hasText:"Plan de grotte"}).waitFor();
+ await remoteNote.click();assert.equal(await a.page.locator("#field-description").inputValue(),"Caméra de face");assert.equal(await a.page.locator("#field-text").inputValue(),note.text);await click(a,"editorCancel");
+ await b.page.reload();await settled(b);await noteNode.click();assert.equal(await b.page.locator("#field-name").inputValue(),"Plan de grotte");await click(b,"editorCancel");console.log("PASS text clip name and description synchronize, persist and support undo redo");
+ await b.page.locator("#scenes").selectOption(initialScene);const audio=manifest().clips.find(c=>c.audioPath),audioNode=b.page.locator('[data-clip-id="'+audio.id+'"]'),audioPath="Sync-Data/projects/"+id+"/"+audio.audioPath,bytes=files.get(audioPath).content;
+ await audioNode.click();await b.page.locator("#field-name").fill("Réplique de Marc");await b.page.locator("#field-description").fill("Voix calme");await click(b,"editorSubmit");
+ await synced(b,()=>manifest().clips.find(c=>c.id===audio.id).name==="Réplique de Marc");assert.equal(files.get(audioPath).content,bytes);assert.equal(manifest().clips.find(c=>c.id===audio.id).audioPath,audio.audioPath);assert.ok((await audioNode.textContent()).includes("Réplique de Marc"));
+ await audioNode.click();await b.page.locator("#field-name").fill("");await b.page.locator("#field-description").fill("");await click(b,"editorSubmit");
+ await synced(b,()=>manifest().clips.find(c=>c.id===audio.id).name===undefined);assert.equal(manifest().clips.find(c=>c.id===audio.id).description,undefined);assert.ok((await audioNode.textContent()).includes(audio.authorName));assert.equal(files.get(audioPath).content,bytes);console.log("PASS audio clip metadata and clearing preserve original audio");
  }
 
  // Deletion uses an archived tombstone, never deletes audio or unrelated files.

@@ -94,3 +94,13 @@ check("old track history survives migration",C.applyHistory(m,C.historyPatch({..
 check("scene reorder undo and redo",C.eq(C.applyHistory(reversed,C.historyPatch(changed,reversed)),changed)&&C.eq(C.applyHistory(changed,C.historyPatch(changed,reversed),true),reversed));
 check("shared direction history",C.applyHistory(edited,C.historyPatch(n,edited)).artDirection==="");
 }
+
+{
+const named=C.withClipMetadata(baseClip,{name:"  Réplique  ",description:"  Voix calme  "});
+check("clip metadata trims and preserves immutable audio reference",named.name==="Réplique"&&named.description==="Voix calme"&&named.audioPath===baseClip.audioPath&&named.authorName===baseClip.authorName&&C.eq(C.withClipMetadata(named,{name:" ",description:""}),baseClip));
+check("clip metadata optional and validated in legacy and scene manifests",C.validate(proj)===proj&&C.validate({...proj,clips:[named]}).clips[0].name==="Réplique"&&C.validate(C.withScenes({...proj,clips:[named]})).clips[0].description==="Voix calme"&&!C.validClipMetadata({...named,name:42})&&!C.validClipMetadata({...named,description:"a".repeat(301)}));
+check("clip label uses name or historical fallback",C.clipLabel(named)==="Réplique"&&C.clipLabel(baseClip)==="♪ Test"&&C.clipLabel({text:"Commentaire"})==="Commentaire");
+const next={...proj,clips:[named]},patch=C.historyPatch(proj,next);
+check("clip metadata undo redo and split preservation",C.eq(C.applyHistory(next,patch),proj)&&C.eq(C.applyHistory(proj,patch,true),next)&&C.split(named,9,testId(6)).every(x=>x.name===named.name&&x.description===named.description));
+check("clip metadata survives silence compaction and independent merge",C.compactClips(named,[{offset:1,duration:1}],[])[0].description===named.description&&C.merge(proj,next,{...proj,name:"Autre nom"}).clips[0].name===named.name);
+}

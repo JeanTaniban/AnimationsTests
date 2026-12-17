@@ -72,7 +72,7 @@ function ask(title,fields,{submit="Enregistrer",description="",danger=""}={}){
   const label=el("label",f.label),node=el(f.kind==="select"?"select":f.kind==="textarea"?"textarea":"input");
   node.id="field-"+f.key;node.name=f.key;label.htmlFor=node.id;
   if(f.kind==="select")options(node,f.options,String(f.value??""));else{if(f.kind!=="textarea")node.type=f.kind||"text";node.value=String(f.value??"");if(f.min!==undefined)node.min=f.min;if(f.max!==undefined)node.max=f.max;if(f.kind==="number")node.step="any";if(f.kind==="textarea")node.rows=4;}
-  node.required=f.required!==false;label.append(node);body.append(label);nodes[f.key]=node;
+  if(f.maxLength!==undefined)node.maxLength=f.maxLength;if(f.placeholder!==undefined)node.placeholder=f.placeholder;node.required=f.required!==false;label.append(node);body.append(label);nodes[f.key]=node;
  }
  return new Promise(resolve=>{
   let value=null;
@@ -164,13 +164,14 @@ function bindNavigation(){
 }
 function currentClip(){return project()?.clips.find(c=>c.id===selectedClip);}
 function closeMenu(){$("contextMenu").hidden=true;}
+function clipMetadataFields(c={}){return [{key:"name",label:"Nom du clip (facultatif)",value:c.name||"",required:false,maxLength:C.clipMetadataLimits.name,placeholder:"Ex. Réplique de Marc"},{key:"description",label:"Description courte (facultative)",kind:"textarea",value:c.description||"",required:false,maxLength:C.clipMetadataLimits.description,placeholder:"Intention, contexte, indication de jeu…"}];}
 function renderEditControls(){
  const lock=busy||!!playing||!!recording||!!drag,c=currentClip(),has=!!project();
  $("editMode").disabled=lock||!has;$("editMode").setAttribute("aria-pressed",String(editMode));$("editMode").textContent=editMode?"✓ Édition":"✎ Édition";
  $("editActions").hidden=!editMode;
  $("splitClip").disabled=lock||!c||position-c.start<C.minClip-1e-8||c.start+c.duration-position<C.minClip-1e-8;
  $("clipEffects").disabled=lock||!c?.audioPath;$("clipProperties").disabled=lock||!c;$("removeClip").disabled=lock||!c;
- $("selectionInfo").textContent=c?c.authorName+" · "+c.start.toFixed(2)+" s · "+c.duration.toFixed(2)+" s":"Sélectionnez un clip";
+ $("selectionInfo").textContent=c?(c.name?.trim()||c.authorName)+" · "+c.start.toFixed(2)+" s · "+c.duration.toFixed(2)+" s":"Sélectionnez un clip";$("selectionInfo").title=c?.description||"";
 }
 function changeZoom(value,x){const main=$("timeline"),w=Math.max(0,main.clientWidth-headWidth()),anchor=Math.min(w,Math.max(0,x??w/2)),time=(main.scrollLeft+anchor)/zoom;const next=Math.max(15,Math.min(120,Math.round(value)));if(next===zoom)return;zoom=next;$("zoom").value=String(zoom);render();navigateTo(Math.max(0,time*zoom-anchor));}
 function selectClip(id){const c=project()?.clips.find(x=>x.id===id);selectedClip=c?.id||"";if(c){trackId=c.trackId;$("tracks").value=trackId;}const main=$("timeline");main.querySelectorAll("[data-clip-id]").forEach(n=>n.classList.toggle("clip-selected",n.dataset.clipId===selectedClip));main.querySelectorAll(".trackhead").forEach(n=>n.classList.toggle("selected",n.nextElementSibling?.dataset.trackId===trackId));renderEditControls();}
@@ -314,7 +315,7 @@ tools.append(mute,solo,button("⋯",async()=>{
  if(!v.name.trim())throw Error("Nom vide");await edit(p=>{const target=p.tracks.find(x=>x.id===t.id);target.name=v.name.trim();target.volume=v.volume/100;const a=ts.map(x=>x.id);a.splice(a.indexOf(t.id),1);a.splice(Number(v.order),0,t.id);p.tracks.forEach(x=>x.order=a.indexOf(x.id));});
 }));h.append(tools);
 const lane=el("div",undefined,"lane");lane.dataset.trackId=t.id;lane.style.width=width+"px";lane.style.backgroundSize=zoom+"px 100%";lane.onclick=e=>{if(idle()){trackId=t.id;laneClick(e);if(editMode){selectedClip="";main.querySelectorAll(".clip-selected").forEach(x=>x.classList.remove("clip-selected"));renderEditControls();}$("tracks").value=trackId;main.querySelectorAll(".trackhead").forEach(x=>x.classList.remove("selected"));h.classList.add("selected");}};
-const layout=C.layout(p.clips.filter(c=>c.trackId===t.id),22/zoom);lane.style.minHeight=((layout.levels+(recording?.info.trackId===t.id?1:0))*63+13)+"px";for(const {clip:c,level} of layout.rows){const b=el("button",t.type==="text_note"?c.text:"♪ "+c.authorName,"clip");b.type="button";b.dataset.clipId=c.id;b.classList.toggle("clip-selected",editMode&&selectedClip===c.id);b.onclick=e=>{e.stopPropagation();if(!idle())return;if(editMode){selectClip(c.id);setPosition(c.start+Math.max(0,Math.min(c.duration,(e.clientX-b.getBoundingClientRect().left)/zoom)));renderEditControls();}else task(()=>modifyClip(c));};b.ondblclick=e=>{if(editMode&&idle()){e.preventDefault();task(()=>modifyClip(c));}};if(editMode){b.addEventListener("pointerdown",e=>beginClipDrag(e,c,b));if(c.audioPath){for(const edge of ["left","right"]){const grip=el("span",undefined,"trim-grip "+edge);grip.dataset.edge=edge;grip.title=edge==="left"?"Rogner le début":"Rogner la fin";b.append(grip);}}}b.style.left=c.start*zoom+"px";b.style.top=(10+level*63)+"px";b.style.width=Math.max(22,c.duration*zoom)+"px";b.style.backgroundColor=c.color;b.title=(c.text||"Audio")+" — "+c.authorName+(c.effects?" · FX":"");b.append(el("small",c.authorName+" · "+c.duration.toFixed(1)+" s"));if(c.audioPath)attachWave(b);lane.append(b);}if(recording?.info.trackId===t.id){const live=el("div","● Enregistrement","clip live");live.dataset.live="true";live.style.left=recording.info.start*zoom+"px";live.style.top=(10+layout.levels*63)+"px";live.style.backgroundColor=recording.info.color;live.append(el("small","0,0 s"));lane.append(live);}row.append(h,lane);sheet.append(row);}
+const layout=C.layout(p.clips.filter(c=>c.trackId===t.id),22/zoom);lane.style.minHeight=((layout.levels+(recording?.info.trackId===t.id?1:0))*63+13)+"px";for(const {clip:c,level} of layout.rows){const b=el("button",C.clipLabel(c),"clip");b.type="button";b.dataset.clipId=c.id;b.classList.toggle("clip-selected",editMode&&selectedClip===c.id);b.onclick=e=>{e.stopPropagation();if(!idle())return;if(editMode){selectClip(c.id);setPosition(c.start+Math.max(0,Math.min(c.duration,(e.clientX-b.getBoundingClientRect().left)/zoom)));renderEditControls();}else task(()=>modifyClip(c));};b.ondblclick=e=>{if(editMode&&idle()){e.preventDefault();task(()=>modifyClip(c));}};if(editMode){b.addEventListener("pointerdown",e=>beginClipDrag(e,c,b));if(c.audioPath){for(const edge of ["left","right"]){const grip=el("span",undefined,"trim-grip "+edge);grip.dataset.edge=edge;grip.title=edge==="left"?"Rogner le début":"Rogner la fin";b.append(grip);}}}b.style.left=c.start*zoom+"px";b.style.top=(10+level*63)+"px";b.style.width=Math.max(22,c.duration*zoom)+"px";b.style.backgroundColor=c.color;b.title=[c.name,(c.text||"Audio")+" — "+c.authorName+(c.effects?" · FX":""),c.description].filter(Boolean).join("\n");b.append(el("small",c.authorName+" · "+c.duration.toFixed(1)+" s"));if(c.audioPath)attachWave(b);lane.append(b);}if(recording?.info.trackId===t.id){const live=el("div","● Enregistrement","clip live");live.dataset.live="true";live.style.left=recording.info.start*zoom+"px";live.style.top=(10+layout.levels*63)+"px";live.style.backgroundColor=recording.info.color;live.append(el("small","0,0 s"));lane.append(live);}row.append(h,lane);sheet.append(row);}
 sheet.append(el("div",undefined,"cursor"));main.append(sheet);main.scrollLeft=sx;main.scrollTop=sy;setPosition(position);renderControls();refreshNavigation();if(recording)updateLive(false);
 }
 async function clipEffects(c){
@@ -341,11 +342,11 @@ async function clipEffects(c){
 async function modifyClip(c){
  const type=project().tracks.find(t=>t.id===c.trackId).type,ts=project().tracks.filter(t=>(t.type==="text_note")===(type==="text_note"));
  const fields=[{key:"start",label:"Début (s)",kind:"number",min:0,max:86400,value:c.start},{key:"duration",label:"Durée (s)",kind:"number",min:.01,max:c.audioPath?c.duration:86400,value:c.duration},{key:"trackId",label:"Piste",kind:"select",value:c.trackId,options:ts.map(t=>[t.id,t.name])}];
- if(type==="text_note")fields.unshift({key:"text",label:"Commentaire",kind:"textarea",value:c.text});
+ if(type==="text_note")fields.unshift({key:"text",label:"Commentaire",kind:"textarea",value:c.text});fields.unshift(...clipMetadataFields(c));
  const v=await ask(type==="text_note"?"Modifier le commentaire":"Modifier le clip audio",fields,{description:c.authorName+" · "+c.duration.toFixed(2)+" s",danger:"Supprimer le clip"});
  if(!v)return;
  if(v.danger){if(await confirmAction("Supprimer ce clip ?","Le fichier source reste dans l’historique Git.","Supprimer"))await edit(p=>p.clips=p.clips.filter(x=>x.id!==c.id));return;}
- await edit(p=>{const x=p.clips.find(x=>x.id===c.id);Object.assign(x,v);});
+ const {name,description,...rest}=v;await edit(p=>{const i=p.clips.findIndex(x=>x.id===c.id);p.clips[i]=C.withClipMetadata({...p.clips[i],...rest},{name,description});});
 }
 function path(p,suffix){return root+"/"+p.id+"/"+suffix;}
 function enc(s){return b64(new TextEncoder().encode(s));}
@@ -609,7 +610,7 @@ $("archive").onclick=()=>task(async()=>{const r=records[selected];if(!r)return;d
 $("sync").onclick=()=>sync(true);$("resolve").onclick=()=>task(resolveConflict);$("rewind").onclick=()=>{setPosition(0);navigateTo(0);lastPan=0;};
 $("tracks").onchange=()=>{trackId=$("tracks").value;render();};$("position").onchange=()=>{setPosition(Number($("position").value));render();followCursor(true);};$("zoom").oninput=()=>changeZoom(Number($("zoom").value));
 $("addTrack").onclick=()=>task(async()=>{const v=await ask("Ajouter une piste",[{key:"type",label:"Type",kind:"select",value:"dialogue",options:Object.entries(labels)},{key:"name",label:"Nom (facultatif)",required:false,value:""}],{submit:"Ajouter"});if(!v)return;const id=uid();await edit(p=>p.tracks.push({id,type:v.type,name:v.name.trim()||labels[v.type],order:Math.max(-1,...p.tracks.map(t=>t.order))+1,volume:1,muted:false,solo:false}));trackId=id;});
-$("note").onclick=()=>task(async()=>{const c=clipInfo(needTrack(true)),v=await ask("Nouveau commentaire",[{key:"text",label:"Commentaire",kind:"textarea",value:""},{key:"duration",label:"Durée (s)",kind:"number",min:.01,max:86400,value:3}],{submit:"Ajouter"});if(v?.text.trim())await edit(p=>p.clips.push({...c,text:v.text,duration:v.duration}));});
+$("note").onclick=()=>task(async()=>{const c=clipInfo(needTrack(true)),v=await ask("Nouveau commentaire",[{key:"text",label:"Commentaire",kind:"textarea",value:""},...clipMetadataFields(),{key:"duration",label:"Durée (s)",kind:"number",min:.01,max:86400,value:3}],{submit:"Ajouter"});if(v?.text.trim())await edit(p=>p.clips.push(C.withClipMetadata({...c,text:v.text,duration:v.duration},v)));});
 $("monitor").onchange=()=>{monitorEnabled=$("monitor").checked;localStorage.setItem("sync-monitor",String(monitorEnabled));};
 $("recover").onclick=()=>task(async()=>{const id=$("recover").dataset.key,blob=await get("audio","recovery/"+id);if(blob)download("prise-"+id+"."+extension(blob,blob.type),blob);});
 
