@@ -355,6 +355,17 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "Il se lève difficilement. Et rampe en direction de la cuisine avec des cernes sous les yeux et les yeux à moitié ouverts."
+    },
+    {
+      "id": "eb2d96c8-4859-4635-a341-84ee2c2a2b2a",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 23.639259168836805,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "AU fur et a mesure qu'il s'éloigne, le son de la télé se fait moins fort. Il arrive dans le couloir."
     }
   ],
   "artDirection": "",
