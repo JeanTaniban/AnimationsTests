@@ -103,6 +103,58 @@
       "sourceDuration": 6.7335,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/393edc79-f218-4569-9301-14ee7bee3681.webm"
+    },
+    {
+      "id": "7b22ed81-8002-4e6d-939d-ad91312fa6b0",
+      "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
+      "start": 0,
+      "duration": 4.2125,
+      "offset": 1.201,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 5.4135,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/7b22ed81-8002-4e6d-939d-ad91312fa6b0.webm"
+    },
+    {
+      "id": "3b565b7d-be88-45e6-82c9-1fd866c3da37",
+      "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
+      "start": 0,
+      "duration": 7.1114999999999995,
+      "offset": 1.202,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 8.3135,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/3b565b7d-be88-45e6-82c9-1fd866c3da37.webm"
+    },
+    {
+      "id": "1080db2b-a020-4381-a221-e975470e364d",
+      "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
+      "start": 0,
+      "duration": 3.4324999999999997,
+      "offset": 1.201,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 4.6335,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/1080db2b-a020-4381-a221-e975470e364d.webm"
+    },
+    {
+      "id": "c3eec0f1-b0f6-4a7a-8ddf-2f869518edaa",
+      "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
+      "start": 0,
+      "duration": 4.8735,
+      "offset": 1.2,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 6.0735,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/c3eec0f1-b0f6-4a7a-8ddf-2f869518edaa.webm"
     }
   ],
   "artDirection": "",
