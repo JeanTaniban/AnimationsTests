@@ -2,11 +2,22 @@ const core=function core(){
 const types=["dialogue","voiceover","vocal_note","text_note"], uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const canon=x=>x===undefined?"undefined":JSON.stringify(x,(_,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const eq=(a,b)=>canon(a)===canon(b),finite=x=>typeof x==="number"&&Number.isFinite(x);
-function validate(p){if(!p||p.schemaVersion!==1||!uuid.test(p.id)||typeof p.name!=="string"||!p.name.trim()||typeof p.archived!=="boolean"||!Array.isArray(p.tracks)||!Array.isArray(p.clips))throw Error("Manifeste invalide");
-const tracks=new Map(),ids=new Set();for(const t of p.tracks){if(!uuid.test(t.id)||tracks.has(t.id)||!types.includes(t.type)||typeof t.name!=="string"||!t.name.trim()||!finite(t.order)||!finite(t.volume)||t.volume<0||t.volume>1||typeof t.muted!=="boolean"||typeof t.solo!=="boolean")throw Error("Piste invalide");tracks.set(t.id,t);}
+
+ // A legacy project is one implicit scene; the project UUID is its stable initial scene ID.
+ function orderedScenes(p){return p.schemaVersion===1?[{id:p.id,name:"Scène 1",description:"",order:0}]:[...p.scenes].sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));}
+ function withScenes(p){validate(p);if(p.schemaVersion===2)return p;return validate({...p,schemaVersion:2,artDirection:"",scenes:orderedScenes(p),tracks:p.tracks.map(t=>({...t,sceneId:p.id}))});}
+ function sceneView(p,id){if(!p)return p;const scene=orderedScenes(p).find(s=>s.id===id);if(!scene)throw Error("Scène absente");if(p.schemaVersion===1)return p;const tracks=p.tracks.filter(t=>t.sceneId===id),ids=new Set(tracks.map(t=>t.id));return {...p,tracks,clips:p.clips.filter(c=>ids.has(c.trackId))};}
+ function replaceSubset(all,old,updated){const ids=new Set(old.map(x=>x.id)),next=new Map(updated.map(x=>[x.id,x]));const result=all.flatMap(x=>ids.has(x.id)?(next.has(x.id)?[next.get(x.id)]:[]):[x]);for(const x of updated)if(!ids.has(x.id))result.push(x);return result;}
+ function editScene(p,id,fn){if(p.schemaVersion===1){if(id!==p.id)throw Error("Scène absente");fn(p);return validate(p);}const old=sceneView(p,id),draft=cloneJSON(old);fn(draft);const tracks=draft.tracks.map(t=>({...t,sceneId:id})),ids=new Set(tracks.map(t=>t.id));if(draft.clips.some(c=>!ids.has(c.trackId)))throw Error("Clip hors scène");return validate({...p,tracks:replaceSubset(p.tracks,old.tracks,tracks),clips:replaceSubset(p.clips,old.clips,draft.clips)});}
+ function addScene(p,scene,tracks){p=withScenes(p);if(p.scenes.some(s=>s.id===scene.id))throw Error("Scène existante");return validate({...p,scenes:[...p.scenes,{id:scene.id,name:scene.name,description:scene.description,order:Math.max(-1,...p.scenes.map(s=>s.order))+1}],tracks:[...p.tracks,...tracks.map(t=>({...t,sceneId:scene.id}))]});}
+ function moveScene(p,id,delta){p=withScenes(p);if(![-1,1].includes(delta))throw Error("Déplacement invalide");const scenes=orderedScenes(p),i=scenes.findIndex(s=>s.id===id);if(i<0)throw Error("Scène absente");const j=i+delta;if(j<0||j>=scenes.length)return p;[scenes[i],scenes[j]]=[scenes[j],scenes[i]];const orders=new Map(scenes.map((s,order)=>[s.id,order]));return validate({...p,scenes:p.scenes.map(s=>({...s,order:orders.get(s.id)}))});}
+
+function validate(p){if(!p||![1,2].includes(p.schemaVersion)||!uuid.test(p.id)||typeof p.name!=="string"||!p.name.trim()||typeof p.archived!=="boolean"||!Array.isArray(p.tracks)||!Array.isArray(p.clips))throw Error("Manifeste invalide");
+const scenes=new Set();if(p.schemaVersion===2){if(typeof p.artDirection!=="string"||!Array.isArray(p.scenes)||!p.scenes.length)throw Error("Scènes invalides");for(const s of p.scenes){if(!s||!uuid.test(s.id)||scenes.has(s.id)||typeof s.name!=="string"||!s.name.trim()||typeof s.description!=="string"||!Number.isSafeInteger(s.order)||s.order<0)throw Error("Scène invalide");scenes.add(s.id);}}else if(p.scenes!==undefined||p.artDirection!==undefined)throw Error("Version de scènes invalide");
+const tracks=new Map(),ids=new Set();for(const t of p.tracks){if(!uuid.test(t.id)||tracks.has(t.id)||!types.includes(t.type)||typeof t.name!=="string"||!t.name.trim()||!finite(t.order)||!finite(t.volume)||t.volume<0||t.volume>1||typeof t.muted!=="boolean"||typeof t.solo!=="boolean")throw Error("Piste invalide");if(p.schemaVersion===2?!scenes.has(t.sceneId):t.sceneId!==undefined)throw Error("Piste hors scène");tracks.set(t.id,t);}
 for(const c of p.clips){if(!uuid.test(c.id)||ids.has(c.id)||!tracks.has(c.trackId)||!uuid.test(c.authorId)||typeof c.authorName!=="string"||!/^#[0-9a-f]{6}$/i.test(c.color)||![c.start,c.duration,c.offset].every(finite)||c.start<0||c.duration<=0||c.offset<0)throw Error("Clip invalide");ids.add(c.id);if(tracks.get(c.trackId).type==="text_note"){if(typeof c.text!=="string")throw Error("Texte invalide");}else if(typeof c.mimeType!=="string"||!c.mimeType||typeof c.audioPath!=="string"||!c.audioPath.startsWith("audio/"+c.id+".")||!/^audio\/[0-9a-f-]+\.(webm|ogg|wav|mp3|m4a|aac|flac|mp4)$/i.test(c.audioPath))throw Error("Référence audio invalide");if(c.effects!==undefined&&(!c.audioPath||!validEffects(c.effects)))throw Error("Effets audio invalides");}
 return p;}
-function merge(base,local,remote,preference){if(preference!==undefined&&!['local','remote'].includes(preference))throw Error('Préférence invalide');validate(local);validate(remote);if(base)validate(base);if(local.id!==remote.id||(base&&base.id!==local.id))throw Error("Conflit : projet différent");if(!base){if(eq(local,remote))return local;throw Error("Conflit : création");}function pick(b,l,r,label){if(eq(l,r))return l;if(eq(b,l))return r;if(eq(b,r))return l;if(preference==="local")return l;if(preference==="remote")return r;throw Error("Conflit : "+label);}function list(key){const maps=[base,local,remote].map(p=>new Map(p[key].map(x=>[x.id,x])));return [...new Set(maps.flatMap(m=>[...m.keys()]))].map(id=>pick(...maps.map(m=>m.get(id)),key+"/"+id)).filter(x=>x!==undefined);}try{return validate({...base,name:pick(base.name,local.name,remote.name,"nom"),archived:pick(base.archived,local.archived,remote.archived,"archivage"),tracks:list("tracks"),clips:list("clips")});}catch(e){throw Error("Conflit : "+e.message);}}
+function merge(base,local,remote,preference){if(preference!==undefined&&!['local','remote'].includes(preference))throw Error('Préférence invalide');validate(local);validate(remote);if(base)validate(base);if(local.id!==remote.id||(base&&base.id!==local.id))throw Error("Conflit : projet différent");if([base,local,remote].some(p=>p?.schemaVersion===2)){if(base)base=withScenes(base);local=withScenes(local);remote=withScenes(remote);}if(!base){if(eq(local,remote))return local;throw Error("Conflit : création");}function pick(b,l,r,label){if(eq(l,r))return l;if(eq(b,l))return r;if(eq(b,r))return l;if(preference==="local")return l;if(preference==="remote")return r;throw Error("Conflit : "+label);}function list(key){const maps=[base,local,remote].map(p=>new Map(p[key].map(x=>[x.id,x])));return [...new Set(maps.flatMap(m=>[...m.keys()]))].map(id=>pick(...maps.map(m=>m.get(id)),key+"/"+id)).filter(x=>x!==undefined);}try{return validate({...base,name:pick(base.name,local.name,remote.name,"nom"),archived:pick(base.archived,local.archived,remote.archived,"archivage"),tracks:list("tracks"),clips:list("clips"),...(base.schemaVersion===2?{scenes:list("scenes"),artDirection:pick(base.artDirection,local.artDirection,remote.artDirection,"direction artistique")}: {})});}catch(e){throw Error("Conflit : "+e.message);}}
 function active(p){const ts=p.tracks.filter(t=>t.type!=="text_note");const solo=ts.some(t=>t.solo&&!t.muted);return p.clips.filter(c=>ts.some(t=>t.id===c.trackId&&!t.muted&&(!solo||t.solo)));}
 function layout(clips,minDuration=0){const ends=[],rows=[];for(const clip of [...clips].sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id))){let level=ends.findIndex(e=>e<=clip.start+1e-9);if(level<0)level=ends.length;ends[level]=clip.start+Math.max(clip.duration,minDuration);rows.push({clip,level});}return {rows,levels:Math.max(1,ends.length)};}
 const minClip=.05;
@@ -28,9 +39,11 @@ function split(c,time,id){
 const cloneJSON=x=>JSON.parse(JSON.stringify(x));
 function historyPatch(before,after){
  validate(before);validate(after);if(before.id!==after.id)throw Error("Projet différent");
+ if(before.schemaVersion===2||after.schemaVersion===2){before=withScenes(before);after=withScenes(after);}
  const changes=[];
  if(!eq(before.name,after.name))changes.push({key:"name",before:before.name,after:after.name});
- for(const key of ["tracks","clips"]){
+ if(before.schemaVersion===2&&!eq(before.artDirection,after.artDirection))changes.push({key:"artDirection",before:before.artDirection,after:after.artDirection});
+ for(const key of before.schemaVersion===2?["tracks","clips","scenes"]:["tracks","clips"]){
   const a=new Map(before[key].map(x=>[x.id,x])),b=new Map(after[key].map(x=>[x.id,x]));
   for(const id of new Set([...a.keys(),...b.keys()])){const l=a.get(id)??null,r=b.get(id)??null;if(!eq(l,r))changes.push({key,id,before:l,after:r});}
  }
@@ -38,9 +51,12 @@ function historyPatch(before,after){
 }
 function applyHistory(p,patch,redo=false){
  validate(p);const from=redo?"before":"after",to=redo?"after":"before",next=cloneJSON(p);
- for(const ch of patch){
+ if(p.schemaVersion===1&&patch.some(ch=>ch.key==="scenes"||ch.key==="artDirection"))Object.assign(next,withScenes(next));
+ for(let ch of patch){
+   if(next.schemaVersion===2&&ch.key==="tracks"){const adapt=t=>t&&!t.sceneId?{...t,sceneId:p.id}:t;ch={...ch,before:adapt(ch.before),after:adapt(ch.after)};}
+   if(ch.key==="artDirection"){if(!eq(next.artDirection,ch[from]))throw Error("Direction artistique modifiée");next.artDirection=ch[to];continue;}
   if(ch.key==="name"){if(!eq(next.name,ch[from]))throw Error("Le nom a été modifié depuis cette action.");next.name=ch[to];continue;}
-  if(!["tracks","clips"].includes(ch.key))throw Error("Historique invalide");
+  if(!["tracks","clips","scenes"].includes(ch.key))throw Error("Historique invalide");
   const list=next[ch.key],i=list.findIndex(x=>x.id===ch.id),current=i<0?null:list[i];
   if(!eq(current,ch[from]))throw Error("Un élément de cette action a été modifié depuis.");
   if(ch[to]===null){if(i>=0)list.splice(i,1);}
@@ -120,5 +136,5 @@ function compactClips(c,regions,ids){
   previous=r.offset+r.duration;time+=r.duration;return out;
  });
 }
-return {types,validate,merge,active,eq,layout,trim,move,split,minClip,historyPatch,applyHistory,wavePeaks,waveColumns,micKeys,micPreset,micPrefs,micProfile,micConstraints,micReport,effects,validEffects,playbackEnd,silenceRegions,compactClips,waveSpec,waveAmplitude};};
+return {orderedScenes,withScenes,sceneView,editScene,addScene,moveScene,types,validate,merge,active,eq,layout,trim,move,split,minClip,historyPatch,applyHistory,wavePeaks,waveColumns,micKeys,micPreset,micPrefs,micProfile,micConstraints,micReport,effects,validEffects,playbackEnd,silenceRegions,compactClips,waveSpec,waveAmplitude};};
 export const C=core();
