@@ -497,6 +497,17 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "Il continue de s'avancer, rampe sur la lettre et passe dessus. Il arrive face au frigo."
+    },
+    {
+      "id": "58fe5574-5e0d-469a-aa27-8e1e29177ab2",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 54.41703694661458,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Il donne un coup de tete dans le frigo. Suite au choc, le frigo s'ouvre après avoir été secoué."
     }
   ],
   "artDirection": "",
