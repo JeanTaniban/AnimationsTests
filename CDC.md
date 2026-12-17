@@ -20,3 +20,6 @@ Tests de contrat, conflits, persistance, audio, deux appareils, export, installa
 
 ## Sync V0.14 — scènes
 Un projet représente une seule histoire et une seule direction artistique. Il contient des scènes ordonnées, chacune avec nom, description et timeline autonome. Aucun transfert de scène entre projets. La direction artistique est commune au niveau du projet. Les projets existants apparaissent comme une scène implicite ; lors de la première modification de scène ou de direction artistique, le manifeste passe en v2 sans réécriture des audios. La réorganisation des scènes ne modifie pas les positions locales des clips. La synchronisation, les conflits et l’historique restent gérés au niveau du projet. Voir docs/CDC_SYNC_V014_SCENES.md et docs/SYNC_DATA.md.
+
+## Sync V0.15 — métadonnées des clips
+Chaque clip audio ou texte accepte un nom et une description facultatifs, synchronisés, annulables et conservés lors du montage. Le contenu original reste distinct des métadonnées.
