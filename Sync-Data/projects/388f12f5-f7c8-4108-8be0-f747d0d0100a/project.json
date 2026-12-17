@@ -486,6 +486,17 @@
       "sourceDuration": 4.8335,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/fb093bf8-e2b8-42c2-bd40-1fae2db90888.webm"
+    },
+    {
+      "id": "cf9b7835-4b97-4ed8-b73d-3a4111ee01b2",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 50.99481472439236,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Il continue de s'avancer, rampe sur la lettre et passe dessus. Il arrive face au frigo."
     }
   ],
   "artDirection": "",
