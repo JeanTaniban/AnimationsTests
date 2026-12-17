@@ -414,6 +414,28 @@
       "sourceDuration": 5.0735,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/00f1dcd1-1353-41fd-9acc-89ff2ee732ae.webm"
+    },
+    {
+      "id": "6a63ba6f-19c4-4f75-8311-9ce8c667804a",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 31.37259250217014,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "En secouant le meuble après le choc, il y fait tomber une lettre qui était posée dessus. Elle tombe au sol, devant lui. Il s'arrête net et baisse les yeux pour la regarder."
+    },
+    {
+      "id": "d90c3840-1efb-4b86-97c8-da404a3eb8e9",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 34.19481472439236,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Un plan POV de Marc où on voit la lettre à moitié repliée. Un bout laisse apparaitre un avis de licenciement d'une société de production de Lucioladaire. Avec le motif ecrit de dessous : Piétaclysme. Destruction de l'usine par un pied de géant."
     }
   ],
   "artDirection": "",
