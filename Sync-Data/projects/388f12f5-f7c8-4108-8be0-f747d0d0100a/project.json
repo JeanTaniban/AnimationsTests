@@ -344,6 +344,17 @@
       "sourceDuration": 3.6135,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/d1b935cb-6c28-45fa-b018-3ec33bf6e476.webm"
+    },
+    {
+      "id": "53acc4d0-cd27-48db-bef4-d1c0e90eafdd",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 22.128148057725696,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Il se lève difficilement. Et rampe en direction de la cuisine avec des cernes sous les yeux et les yeux à moitié ouverts."
     }
   ],
   "artDirection": "",
