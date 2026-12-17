@@ -318,6 +318,19 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "Marc attrape un paquet de chips. Regarde à l'intérieur. Il est vide. Il le jette ensuite plus loin au sol. Il grogne."
+    },
+    {
+      "id": "67d3e8b9-bc87-4054-8392-6d361828369e",
+      "trackId": "ea0c0681-6028-4b81-b997-6636be5bf8eb",
+      "start": 13.933333333333334,
+      "duration": 6.273499999999999,
+      "offset": 1.2,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 7.4735,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/67d3e8b9-bc87-4054-8392-6d361828369e.webm"
     }
   ],
   "artDirection": "",
