@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "388f12f5-f7c8-4108-8be0-f747d0d0100a",
+  "name": "Marc et Phil",
+  "archived": false,
+  "tracks": [
+    {
+      "id": "ea0c0681-6028-4b81-b997-6636be5bf8eb",
+      "name": "Dialogue 1",
+      "type": "dialogue",
+      "order": 0,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "1adfd5f0-8a5d-4e84-aa7d-0729b9f76b57",
+      "name": "Dialogue 2",
+      "type": "dialogue",
+      "order": 1,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "64e64cc8-04aa-4a54-8598-b5c41800a955",
+      "name": "Voix off",
+      "type": "voiceover",
+      "order": 2,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "93bcab9b-865d-4ece-9899-d1d84454608b",
+      "name": "Commentaire vocal",
+      "type": "vocal_note",
+      "order": 3,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    },
+    {
+      "id": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "name": "Commentaire écrit",
+      "type": "text_note",
+      "order": 4,
+      "volume": 1,
+      "muted": false,
+      "solo": false
+    }
+  ],
+  "clips": []
+}
