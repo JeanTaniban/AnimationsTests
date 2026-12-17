@@ -403,19 +403,6 @@
       "text": "Il se cogne contre un meuble."
     },
     {
-      "id": "00f1dcd1-1353-41fd-9acc-89ff2ee732ae",
-      "trackId": "ea0c0681-6028-4b81-b997-6636be5bf8eb",
-      "start": 36.08370361328125,
-      "duration": 3.8725,
-      "offset": 1.201,
-      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
-      "authorName": "MatthisPC",
-      "color": "#3885e8",
-      "sourceDuration": 5.0735,
-      "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/00f1dcd1-1353-41fd-9acc-89ff2ee732ae.webm"
-    },
-    {
       "id": "6a63ba6f-19c4-4f75-8311-9ce8c667804a",
       "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
       "start": 38.03925916883681,
