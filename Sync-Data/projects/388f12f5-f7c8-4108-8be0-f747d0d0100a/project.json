@@ -592,6 +592,19 @@
       "sourceDuration": 3.8935,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/3b9f433a-5054-4717-a2fc-430eb86bb8e3.webm"
+    },
+    {
+      "id": "f35a4801-c57c-474b-8bb9-aa269e8f3128",
+      "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
+      "start": 56.49166666666667,
+      "duration": 2.6535,
+      "offset": 1.22,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 3.8735,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/f35a4801-c57c-474b-8bb9-aa269e8f3128.webm"
     }
   ],
   "artDirection": "",
