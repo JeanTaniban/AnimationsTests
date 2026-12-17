@@ -17,3 +17,6 @@ Tests de contrat, conflits, persistance, audio, deux appareils, export, installa
 
 ## Direction artistique — univers des asticots
 [ANIMATION_BIBLE.md](ANIMATION_BIBLE.md) est la référence artistique et technique pour les missions de cet univers, dont Test. Le CDC global reste générique pour les autres projets Sync. En cas de mission explicitement différente, ses contraintes propres priment ; les données Sync originales restent intactes.
+
+## Sync V0.14 — scènes
+Un projet représente une seule histoire et une seule direction artistique. Il contient des scènes ordonnées, chacune avec nom, description et timeline autonome. Aucun transfert de scène entre projets. La direction artistique est commune au niveau du projet. Les projets existants apparaissent comme une scène implicite ; lors de la première modification de scène ou de direction artistique, le manifeste passe en v2 sans réécriture des audios. La réorganisation des scènes ne modifie pas les positions locales des clips. La synchronisation, les conflits et l’historique restent gérés au niveau du projet. Voir docs/CDC_SYNC_V014_SCENES.md et docs/SYNC_DATA.md.
