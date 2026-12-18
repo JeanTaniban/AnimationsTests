@@ -447,7 +447,7 @@
     {
       "id": "d482b4f0-39d7-4c05-9b25-5b5b84db1119",
       "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
-      "start": 55.209999999999994,
+      "start": 55.21,
       "duration": 2.3325,
       "offset": 1.201,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -461,12 +461,13 @@
         "compressor": true,
         "threshold": -24,
         "ratio": 4
-      }
+      },
+      "name": "Choc frigo"
     },
     {
       "id": "12fbc474-2117-4dec-a7f9-d3fd006aa73a",
       "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
-      "start": 55.343332248263884,
+      "start": 55.3433322482639,
       "duration": 2.2715,
       "offset": 1.202,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -474,12 +475,13 @@
       "color": "#3885e8",
       "sourceDuration": 3.4735,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/12fbc474-2117-4dec-a7f9-d3fd006aa73a.webm"
+      "audioPath": "audio/12fbc474-2117-4dec-a7f9-d3fd006aa73a.webm",
+      "name": "Choc frigo"
     },
     {
       "id": "cbd1f0c2-acd4-48dc-9c92-ac5df82c3d24",
       "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
-      "start": 55.443332248263886,
+      "start": 55.4433322482639,
       "duration": 2.1515,
       "offset": 1.222,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -487,20 +489,22 @@
       "color": "#3885e8",
       "sourceDuration": 3.3735,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/cbd1f0c2-acd4-48dc-9c92-ac5df82c3d24.webm"
+      "audioPath": "audio/cbd1f0c2-acd4-48dc-9c92-ac5df82c3d24.webm",
+      "name": "Choc frigo"
     },
     {
       "id": "77c24664-614d-450d-816c-bce86c1f6afe",
       "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
-      "start": 55.55999891493055,
-      "duration": 1.9934999999999998,
+      "start": 55.5599989149306,
+      "duration": 1.9934,
       "offset": 1.22,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "sourceDuration": 3.2135,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/77c24664-614d-450d-816c-bce86c1f6afe.webm"
+      "audioPath": "audio/77c24664-614d-450d-816c-bce86c1f6afe.webm",
+      "name": "Choc frigo"
     },
     {
       "id": "3b9f433a-5054-4717-a2fc-430eb86bb8e3",
@@ -513,7 +517,8 @@
       "color": "#3885e8",
       "sourceDuration": 3.8935,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/3b9f433a-5054-4717-a2fc-430eb86bb8e3.webm"
+      "audioPath": "audio/3b9f433a-5054-4717-a2fc-430eb86bb8e3.webm",
+      "name": "Choc frigo"
     },
     {
       "id": "a5f6c95d-5b8b-49da-8970-3b46aa9fb948",
@@ -526,7 +531,8 @@
       "color": "#3885e8",
       "sourceDuration": 3.6535,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/a5f6c95d-5b8b-49da-8970-3b46aa9fb948.webm"
+      "audioPath": "audio/a5f6c95d-5b8b-49da-8970-3b46aa9fb948.webm",
+      "name": "Porte frigo qui s'ouvre en grincant"
     },
     {
       "id": "260aca38-0522-4563-b72c-f80823621869",
