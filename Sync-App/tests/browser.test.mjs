@@ -91,7 +91,7 @@ try{
  async function longPressClip(clipId){
   const node=b.page.locator('[data-clip-id="'+clipId+'"]');await node.scrollIntoViewIfNeeded();const box=await node.boundingBox();
   const x=Math.round(box.x+Math.min(box.width/2,30)),y=Math.round(box.y+box.height/2);
-  await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});await b.page.waitForTimeout(700);await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+  await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});await b.page.waitForTimeout(1600);await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
   await b.page.locator("#contextMenu").waitFor({state:"visible"});assert.equal(await b.page.locator("#editor").isVisible(),false);
  }
  await longPressClip(c.id);await b.page.getByRole("button",{name:"Mute · Couper le son",exact:true}).click();await synced(b,()=>manifest().clips.find(x=>x.id===c.id)?.muted===true);assert.ok(await b.page.locator('[data-clip-id="'+c.id+'"]').evaluate(e=>e.classList.contains("clip-muted")));

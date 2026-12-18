@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id),copy=x=>structuredClone(x),uid=()=>crypt
 const labels={dialogue:"Dialogue",voiceover:"Voix off",vocal_note:"Commentaire vocal",text_note:"Commentaire écrit"};
 let config={name:"",color:"#3885e8",id:uid(),token:"",remember:false},records={},selected="",sceneId="",trackId="",position=0,zoom=45,db,busy=false,polling=false,recording=null,playing=null,timer,etag="",status="Local",persistChain=Promise.resolve(),monitorEnabled=false,lastPan=0,suppressClickUntil=0,gesture=null,syncAgain=false,folderShas=new Map(),editMode=false,selectedClip='',drag=null,scrub=null,preparing=false,micPrefs=C.micPreset(),micLast=null;
 function msg(s=""){ $("message").textContent=s;}
-function setStatus(s){status=s;$("status").textContent=s;$("foldScope").dataset.status=s;}
+function setStatus(s){status=s;$("status").textContent=s;$("foldScope").dataset.status=s;$("foldTop").dataset.alert=String(/conflit|erreur/i.test(s));}
 function fullProject(){return records[selected]?.local;}
 function currentScene(){const p=fullProject();if(!p)return null;const scenes=C.orderedScenes(p);return scenes.find(s=>s.id===sceneId)||scenes[0];}
 function project(){const p=fullProject();return p?C.sceneView(p,currentScene().id):p;}
@@ -238,12 +238,12 @@ function bindEditing(){
  const main=$("timeline");$("undo").onclick=()=>task(()=>historyStep(false));$("redo").onclick=()=>task(()=>historyStep(true));$("editMode").onclick=toggleEdit;$("splitClip").onclick=()=>task(splitSelected);$("clipProperties").onclick=()=>{const c=currentClip();if(c)task(()=>modifyClip(c));};$("removeClip").onclick=()=>task(removeSelected);$("clipEffects").onclick=()=>{const c=currentClip();if(c?.audioPath)task(()=>clipEffects(c));};
  main.addEventListener("pointermove",moveClipDrag);main.addEventListener("pointerup",e=>endClipDrag(e));main.addEventListener("pointercancel",e=>endClipDrag(e,true));main.addEventListener("lostpointercapture",e=>{if(drag?.id===e.pointerId)endClipDrag(e,true);});
  // Android can dispatch a native contextmenu or no contextmenu at all. Use the same menu for both input paths.
- let hold=null,ignoreContextUntil=0;
+ let hold=null,heldPointerId=null,ignoreContextUntil=0;
  const cancelHold=()=>{if(hold){clearTimeout(hold.timer);hold=null;}};
  const openHeld=(target,x,y,id)=>{
   cancelHold();if(!target.isConnected||drag?.moved||scrub)return;
   if(drag?.id===id){const d=drag;drag=null;if(d.node.hasPointerCapture(id))d.node.releasePointerCapture(id);}
-  if(!idle())return;gesture=null;suppressClickUntil=performance.now()+900;ignoreContextUntil=performance.now()+900;
+  if(!idle())return;gesture=null;heldPointerId=id;suppressClickUntil=Infinity;ignoreContextUntil=Infinity;
   showMenu({target,clientX:x,clientY:y,preventDefault(){}});
  };
  main.addEventListener("pointerdown",e=>{
@@ -252,7 +252,10 @@ function bindEditing(){
   hold={id,x,y,timer:setTimeout(()=>openHeld(target,x,y,id),500)};
  },true);
  main.addEventListener("pointermove",e=>{if(hold?.id===e.pointerId&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>5)cancelHold();},true);
- for(const type of ["pointerup","pointercancel","lostpointercapture"])main.addEventListener(type,e=>{if(hold?.id===e.pointerId)cancelHold();if(type==="pointerup"&&performance.now()<ignoreContextUntil)suppressClickUntil=performance.now()+350;},true);
+ for(const type of ["pointerup","pointercancel","lostpointercapture"])main.addEventListener(type,e=>{if(hold?.id===e.pointerId)cancelHold();},true);
+ for(const type of ["pointerup","pointercancel"])document.addEventListener(type,e=>{if(heldPointerId!==e.pointerId)return;heldPointerId=null;suppressClickUntil=performance.now()+350;ignoreContextUntil=performance.now()+500;},true);
+ // A browser may cancel a touch without delivering pointerup on a page losing focus.
+ window.addEventListener("blur",()=>{cancelHold();if(heldPointerId!==null){heldPointerId=null;suppressClickUntil=performance.now()+350;ignoreContextUntil=performance.now()+500;}});
  main.addEventListener("contextmenu",e=>{
   e.preventDefault();if(performance.now()<ignoreContextUntil)return;
   if(hold){openHeld(e.target,e.clientX,e.clientY,hold.id);return;}
