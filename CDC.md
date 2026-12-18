@@ -23,3 +23,6 @@ Un projet représente une seule histoire et une seule direction artistique. Il c
 
 ## Sync V0.15 — métadonnées des clips
 Chaque clip audio ou texte accepte un nom et une description facultatifs, synchronisés, annulables et conservés lors du montage. Le contenu original reste distinct des métadonnées.
+
+## Sync V0.16 — entrée micro, mute par clip et paysage
+Gain manuel numérique -24 à +24 dB et anti-clip optionnel (compression des crêtes avant l’encodage). Mute/unmute individuel non destructif dans le menu contextuel, avec appui long tactile. Les commandes hautes sont repliables en paysage et la préférence est locale. Voir docs/CDC_SYNC_V016_MIC_GAIN.md et docs/CDC_SYNC_V016_CONTEXT_LAYOUT.md.

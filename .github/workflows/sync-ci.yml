@@ -24,6 +24,7 @@ jobs:
         run: |
           node Sync-App/tests/core.test.mjs
           node --check Sync-App/app.mjs
+          node --check Sync-App/mic-limiter.mjs
           node --check Sync-App/sw.js
       - name: Install browser test dependencies
         run: |

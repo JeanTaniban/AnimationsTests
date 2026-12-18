@@ -133,3 +133,30 @@ footer{grid-area:controls;position:relative;min-width:0;padding:8px 10px max(8px
 #sceneDescription:empty{display:none}
 @media(max-width:600px){#sceneDescription{display:none}.scenebar button{min-width:34px}}
 @media(orientation:landscape) and (max-height:430px){.scenebar{padding:3px 0 0}.scenebar button,#scenes{min-height:28px;padding:3px 5px}}
+
+.mic-input{padding:10px 0 8px;border-block:1px solid var(--line)}
+.mic-input label{display:flex;justify-content:space-between;margin:0;font-size:14px;color:#f1f5f9}
+.mic-input output{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+#inputGainDb{width:100%;margin:0;min-height:32px}
+.mic-scale{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
+
+.clip-muted{opacity:.55;border-style:dashed}
+.clip-muted small{font-weight:700}
+#timeline .clip:not(.live){-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.context-menu{max-height:calc(100dvh - 10px);max-width:calc(100vw - 10px);overflow:auto}
+.context-menu button{white-space:normal}
+#foldTop{display:none}
+@media (orientation:landscape) and (max-height:600px){
+ #foldTop{display:block;min-height:32px;font-size:12px;padding:4px 7px;background:#24394d;color:#c2eddf}
+ body.top-folded{grid-template-rows:minmax(0,1fr);grid-template-areas:"workspace controls"}
+ body.top-folded>header,body.top-folded>.projectbar,body.top-folded .scenebar{display:none}
+ body.top-folded .workspace{grid-template-rows:auto auto minmax(0,1fr) auto auto auto}
+ body.top-folded #foldTop{border-color:var(--accent)}
+}
+@media(pointer:coarse){.context-menu button{min-height:42px}}
+
+#foldScope{display:none}
+@media (orientation:landscape) and (max-height:600px) and (min-width:720px){
+ body.top-folded #foldScope{display:block;flex:1;min-width:0;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body.top-folded .timelinebar{justify-content:flex-start}
+}

@@ -5,13 +5,14 @@ const $=id=>document.getElementById(id),copy=x=>structuredClone(x),uid=()=>crypt
 const labels={dialogue:"Dialogue",voiceover:"Voix off",vocal_note:"Commentaire vocal",text_note:"Commentaire écrit"};
 let config={name:"",color:"#3885e8",id:uid(),token:"",remember:false},records={},selected="",sceneId="",trackId="",position=0,zoom=45,db,busy=false,polling=false,recording=null,playing=null,timer,etag="",status="Local",persistChain=Promise.resolve(),monitorEnabled=false,lastPan=0,suppressClickUntil=0,gesture=null,syncAgain=false,folderShas=new Map(),editMode=false,selectedClip='',drag=null,scrub=null,preparing=false,micPrefs=C.micPreset(),micLast=null;
 function msg(s=""){ $("message").textContent=s;}
-function setStatus(s){status=s;$("status").textContent=s;}
+function setStatus(s){status=s;$("status").textContent=s;$("foldScope").dataset.status=s;}
 function fullProject(){return records[selected]?.local;}
 function currentScene(){const p=fullProject();if(!p)return null;const scenes=C.orderedScenes(p);return scenes.find(s=>s.id===sceneId)||scenes[0];}
 function project(){const p=fullProject();return p?C.sceneView(p,currentScene().id):p;}
 function renderSceneBar(){const p=fullProject(),s=currentScene();if(s&&sceneId!==s.id){sceneId=s.id;trackId="";selectedClip="";position=0;}else if(!s)sceneId="";
  const scenes=p?C.orderedScenes(p):[];options($("scenes"),scenes.length?scenes.map((s,i)=>[s.id,(i+1)+". "+s.name]):[["","Aucune scène"]],sceneId);
  $("sceneDescription").textContent=s?.description||"";$("sceneDescription").title=s?.description||"";
+ const scope=[p?.name,s?.name].filter(Boolean).join(" / ")||"Aucun projet";$("foldScope").textContent=scope;$("foldScope").title=scope;$("foldTop").title=scope;
  renderSceneControls();}
 function renderSceneControls(){const p=fullProject(),scenes=p?C.orderedScenes(p):[],i=scenes.findIndex(s=>s.id===currentScene()?.id),lock=busy||!!playing||!!recording||!!drag||!!scrub||!p;
  for(const id of ["scenes","createScene","editScene","artDirection","sceneUp","sceneDown"])$(id).disabled=lock;
@@ -91,10 +92,12 @@ const micLabels={noiseSuppression:"Réduction du bruit",echoCancellation:"Annula
 const micNames={raw:"Son brut",processed:"Son traité",custom:"Personnalisé"};
 function supportedMic(){return navigator.mediaDevices?.getSupportedConstraints?.()||{};}
 function showMicSummary(){const profile=C.micProfile(micPrefs);$("micSettings").textContent="Micro : "+micNames[profile];$("micSettings").title="Réglages du microphone — "+micNames[profile];}
+function gainLabel(db){return (db>0?"+":"")+db+" dB";}
 function renderMicDialog(p){
  const supported=supportedMic(),profile=C.micProfile(p);
  $("micRaw").setAttribute("aria-pressed",String(profile==="raw"));$("micProcessed").setAttribute("aria-pressed",String(profile==="processed"));$("micProfileName").textContent=micNames[profile];
  for(const key of C.micKeys){$(key).checked=p[key];$(key+"Support").textContent=supported[key]?"":"Non annoncé par ce navigateur";}
+ $("inputGainDb").value=p.inputGainDb;$("inputGainValue").textContent=gainLabel(p.inputGainDb);$("antiClip").checked=p.antiClip;
  const report=$("micActual");report.replaceChildren();
  if(!micLast){report.textContent="Aucune mesure depuis l’ouverture de Sync. Lancez une prise pour vérifier les réglages réellement appliqués.";return;}
  report.append(el("strong","Dernière acquisition — "+micNames[C.micProfile(micLast.requested)]));
@@ -102,6 +105,7 @@ function renderMicDialog(p){
   const state=row.actual===null?"Non renseigné":row.actual?"Activé":"Désactivé";
   report.append(el("div",micLabels[row.key]+" : "+state+(row.actual!==null&&row.actual!==row.requested?" (différent du choix)":"")));
  }
+ if(micLast.captureReady)report.append(el("div","Gain d’entrée : "+gainLabel(micLast.requested.inputGainDb)+" · Anti-clip : "+(micLast.requested.antiClip?"Activé":"Désactivé")));
  const format=[Number.isFinite(micLast.settings.sampleRate)?micLast.settings.sampleRate+" Hz":"",Number.isFinite(micLast.settings.channelCount)?micLast.settings.channelCount+" canal(aux)":"",Number.isFinite(micLast.settings.sampleSize)?micLast.settings.sampleSize+" bits":""].filter(Boolean).join(" · ");if(format)report.append(el("small",format));
 }
 function bindMic(){
@@ -110,6 +114,8 @@ function bindMic(){
  $("micRaw").onclick=()=>{draft=C.micPreset(true);renderMicDialog(draft);};
  $("micProcessed").onclick=()=>{draft=C.micPreset();renderMicDialog(draft);};
  for(const key of C.micKeys)$(key).onchange=()=>{draft={...draft,[key]:$(key).checked};renderMicDialog(draft);};
+ $("inputGainDb").oninput=()=>{draft=C.micPrefs({...draft,inputGainDb:Number($("inputGainDb").value)});renderMicDialog(draft);};
+ $("antiClip").onchange=()=>{draft={...draft,antiClip:$("antiClip").checked};renderMicDialog(draft);};
  $("micCancel").onclick=()=>$("micDialog").close();
  $("micForm").onsubmit=e=>{e.preventDefault();try{localStorage.setItem("sync-mic-v1",JSON.stringify(draft));}catch(err){msg("Réglages micro non sauvegardés : "+err.message);return;}micPrefs=C.micPrefs(draft);$("micDialog").close();showMicSummary();queueWavePaint();};
  $("micDialog").addEventListener("close",()=>{queueWavePaint();});
@@ -131,6 +137,11 @@ function followCursor(force=false){const main=$("timeline"),w=Math.max(1,main.cl
  refreshNavigation();
 }
 function navigateTo(px){lastPan=performance.now();$("timeline").scrollLeft=px;refreshNavigation();}
+function bindTopFold(){
+ const control=$("foldTop");let folded=false;try{folded=localStorage.getItem("sync-top-folded")==="true";}catch(_){}
+ const update=()=>{document.body.classList.toggle("top-folded",folded);control.setAttribute("aria-expanded",String(!folded));control.setAttribute("aria-label",folded?"Afficher les commandes projet et scènes":"Replier les commandes projet et scènes");control.textContent=folded?"Projets ▾":"Projets ▴";};
+ update();control.onclick=()=>{folded=!folded;update();closeMenu();document.querySelector(".projectmenu").open=false;try{localStorage.setItem("sync-top-folded",String(folded));}catch(_){}requestAnimationFrame(()=>{setPosition(position);refreshNavigation();});};
+}
 function bindNavigation(){
  const main=$("timeline");
  main.addEventListener("scroll",refreshNavigation,{passive:true});
@@ -210,19 +221,43 @@ async function splitSelected(){
  await edit(p=>{const i=p.clips.findIndex(x=>x.id===c.id);p.clips.splice(i,1,left,right);});selectedClip=right.id;msg("Clip découpé sans modifier la source audio.");
 }
 async function removeSelected(){const c=currentClip();if(c&&await confirmAction("Supprimer ce clip ?","La source audio reste conservée.","Supprimer")){await edit(p=>p.clips=p.clips.filter(x=>x.id!==c.id));selectedClip="";}}
+async function toggleClipMute(c){
+ await edit(p=>{const target=p.clips.find(x=>x.id===c.id);if(!target?.audioPath)throw Error("Clip audio indisponible");if(target.muted)delete target.muted;else target.muted=true;});
+ msg(c.muted?"Son du clip rétabli.":"Clip muet.");
+}
 function showMenu(e){
  if(!project()||!idle())return;e.preventDefault();const lane=e.target.closest(".lane"),node=e.target.closest("[data-clip-id]");if(!lane)return;
  if(lane.dataset.trackId){trackId=lane.dataset.trackId;$("tracks").value=trackId;}setPosition(Math.max(0,(e.clientX-lane.getBoundingClientRect().left)/zoom));selectClip(node?.dataset.clipId||"");
  const menu=$("contextMenu");menu.replaceChildren();const add=(label,fn,disabled=false)=>{const item=el("button",label);item.disabled=disabled;item.onclick=()=>{closeMenu();fn();};menu.append(item);};
  const c=currentClip();add(editMode?"Quitter le mode édition":"Activer le mode édition",toggleEdit);
- if(c){add("Propriétés du clip",()=>task(()=>modifyClip(c)));if(c.audioPath)add("Effets audio",()=>task(()=>clipEffects(c)));add("Découper ici",()=>task(splitSelected),position-c.start<C.minClip||c.start+c.duration-position<C.minClip);add("Supprimer le clip",()=>task(removeSelected));}
- else{add("Enregistrer ici",recordToggle,!track()||track().type==="text_note");add("Ajouter un commentaire",()=>$("note").click(),track()?.type!=="text_note");}
+ if(c){add("Propriétés du clip",()=>task(()=>modifyClip(c)));if(c.audioPath){add(c.muted?"Unmute · Réactiver le son":"Mute · Couper le son",()=>task(()=>toggleClipMute(c)));add("Effets audio",()=>task(()=>clipEffects(c)));}add("Découper ici",()=>task(splitSelected),position-c.start<C.minClip||c.start+c.duration-position<C.minClip);add("Supprimer le clip",()=>task(removeSelected));}
+ else{const t=track();if(t&&t.type!=="text_note"&&lane.dataset.trackId)add(t.muted?"Unmute · Réactiver la piste":"Mute · Couper la piste",()=>task(()=>edit(p=>{const target=p.tracks.find(x=>x.id===t.id);target.muted=!target.muted;})));add("Enregistrer ici",recordToggle,!track()||track().type==="text_note");add("Ajouter un commentaire",()=>$("note").click(),track()?.type!=="text_note");}
  menu.hidden=false;menu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-menu.offsetWidth-5))+"px";menu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-menu.offsetHeight-5))+"px";
 }
 function bindEditing(){
  const main=$("timeline");$("undo").onclick=()=>task(()=>historyStep(false));$("redo").onclick=()=>task(()=>historyStep(true));$("editMode").onclick=toggleEdit;$("splitClip").onclick=()=>task(splitSelected);$("clipProperties").onclick=()=>{const c=currentClip();if(c)task(()=>modifyClip(c));};$("removeClip").onclick=()=>task(removeSelected);$("clipEffects").onclick=()=>{const c=currentClip();if(c?.audioPath)task(()=>clipEffects(c));};
  main.addEventListener("pointermove",moveClipDrag);main.addEventListener("pointerup",e=>endClipDrag(e));main.addEventListener("pointercancel",e=>endClipDrag(e,true));main.addEventListener("lostpointercapture",e=>{if(drag?.id===e.pointerId)endClipDrag(e,true);});
- main.addEventListener("contextmenu",showMenu);
+ // Android can dispatch a native contextmenu or no contextmenu at all. Use the same menu for both input paths.
+ let hold=null,ignoreContextUntil=0;
+ const cancelHold=()=>{if(hold){clearTimeout(hold.timer);hold=null;}};
+ const openHeld=(target,x,y,id)=>{
+  cancelHold();if(!target.isConnected||drag?.moved||scrub)return;
+  if(drag?.id===id){const d=drag;drag=null;if(d.node.hasPointerCapture(id))d.node.releasePointerCapture(id);}
+  if(!idle())return;gesture=null;suppressClickUntil=performance.now()+900;ignoreContextUntil=performance.now()+900;
+  showMenu({target,clientX:x,clientY:y,preventDefault(){}});
+ };
+ main.addEventListener("pointerdown",e=>{
+  cancelHold();if(e.pointerType!=="touch"||e.button!==0||!idle()||!e.target.closest(".lane[data-track-id]")||e.target.closest(".trim-grip"))return;
+  const target=e.target,x=e.clientX,y=e.clientY,id=e.pointerId;
+  hold={id,x,y,timer:setTimeout(()=>openHeld(target,x,y,id),500)};
+ },true);
+ main.addEventListener("pointermove",e=>{if(hold?.id===e.pointerId&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>5)cancelHold();},true);
+ for(const type of ["pointerup","pointercancel","lostpointercapture"])main.addEventListener(type,e=>{if(hold?.id===e.pointerId)cancelHold();if(type==="pointerup"&&performance.now()<ignoreContextUntil)suppressClickUntil=performance.now()+350;},true);
+ main.addEventListener("contextmenu",e=>{
+  e.preventDefault();if(performance.now()<ignoreContextUntil)return;
+  if(hold){openHeld(e.target,e.clientX,e.clientY,hold.id);return;}
+  if(drag||gesture?.moved||e.pointerType==="touch")return;showMenu(e);
+ });
  document.addEventListener("pointerdown",e=>{if(!e.target.closest("#contextMenu"))closeMenu();});
  document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){closeMenu();return;}
@@ -315,7 +350,7 @@ tools.append(mute,solo,button("⋯",async()=>{
  if(!v.name.trim())throw Error("Nom vide");await edit(p=>{const target=p.tracks.find(x=>x.id===t.id);target.name=v.name.trim();target.volume=v.volume/100;const a=ts.map(x=>x.id);a.splice(a.indexOf(t.id),1);a.splice(Number(v.order),0,t.id);p.tracks.forEach(x=>x.order=a.indexOf(x.id));});
 }));h.append(tools);
 const lane=el("div",undefined,"lane");lane.dataset.trackId=t.id;lane.style.width=width+"px";lane.style.backgroundSize=zoom+"px 100%";lane.onclick=e=>{if(idle()){trackId=t.id;laneClick(e);if(editMode){selectedClip="";main.querySelectorAll(".clip-selected").forEach(x=>x.classList.remove("clip-selected"));renderEditControls();}$("tracks").value=trackId;main.querySelectorAll(".trackhead").forEach(x=>x.classList.remove("selected"));h.classList.add("selected");}};
-const layout=C.layout(p.clips.filter(c=>c.trackId===t.id),22/zoom);lane.style.minHeight=((layout.levels+(recording?.info.trackId===t.id?1:0))*63+13)+"px";for(const {clip:c,level} of layout.rows){const b=el("button",C.clipLabel(c),"clip");b.type="button";b.dataset.clipId=c.id;b.classList.toggle("clip-selected",editMode&&selectedClip===c.id);b.onclick=e=>{e.stopPropagation();if(!idle())return;if(editMode){selectClip(c.id);setPosition(c.start+Math.max(0,Math.min(c.duration,(e.clientX-b.getBoundingClientRect().left)/zoom)));renderEditControls();}else task(()=>modifyClip(c));};b.ondblclick=e=>{if(editMode&&idle()){e.preventDefault();task(()=>modifyClip(c));}};if(editMode){b.addEventListener("pointerdown",e=>beginClipDrag(e,c,b));if(c.audioPath){for(const edge of ["left","right"]){const grip=el("span",undefined,"trim-grip "+edge);grip.dataset.edge=edge;grip.title=edge==="left"?"Rogner le début":"Rogner la fin";b.append(grip);}}}b.style.left=c.start*zoom+"px";b.style.top=(10+level*63)+"px";b.style.width=Math.max(22,c.duration*zoom)+"px";b.style.backgroundColor=c.color;b.title=[c.name,(c.text||"Audio")+" — "+c.authorName+(c.effects?" · FX":""),c.description].filter(Boolean).join("\n");b.append(el("small",c.authorName+" · "+c.duration.toFixed(1)+" s"));if(c.audioPath)attachWave(b);lane.append(b);}if(recording?.info.trackId===t.id){const live=el("div","● Enregistrement","clip live");live.dataset.live="true";live.style.left=recording.info.start*zoom+"px";live.style.top=(10+layout.levels*63)+"px";live.style.backgroundColor=recording.info.color;live.append(el("small","0,0 s"));lane.append(live);}row.append(h,lane);sheet.append(row);}
+const layout=C.layout(p.clips.filter(c=>c.trackId===t.id),22/zoom);lane.style.minHeight=((layout.levels+(recording?.info.trackId===t.id?1:0))*63+13)+"px";for(const {clip:c,level} of layout.rows){const b=el("button",C.clipLabel(c),"clip");b.type="button";b.dataset.clipId=c.id;b.classList.toggle("clip-selected",editMode&&selectedClip===c.id);b.classList.toggle("clip-muted",!!c.muted);b.onclick=e=>{e.stopPropagation();if(!idle())return;if(editMode){selectClip(c.id);setPosition(c.start+Math.max(0,Math.min(c.duration,(e.clientX-b.getBoundingClientRect().left)/zoom)));renderEditControls();}else task(()=>modifyClip(c));};b.ondblclick=e=>{if(editMode&&idle()){e.preventDefault();task(()=>modifyClip(c));}};if(editMode){b.addEventListener("pointerdown",e=>beginClipDrag(e,c,b));if(c.audioPath){for(const edge of ["left","right"]){const grip=el("span",undefined,"trim-grip "+edge);grip.dataset.edge=edge;grip.title=edge==="left"?"Rogner le début":"Rogner la fin";b.append(grip);}}}b.style.left=c.start*zoom+"px";b.style.top=(10+level*63)+"px";b.style.width=Math.max(22,c.duration*zoom)+"px";b.style.backgroundColor=c.color;b.title=[c.name,(c.text||"Audio")+" — "+c.authorName+(c.effects?" · FX":""),c.description,c.muted?"Son coupé":""].filter(Boolean).join("\n");b.append(el("small",(c.muted?"Muet · ":"")+c.authorName+" · "+c.duration.toFixed(1)+" s"));if(c.audioPath)attachWave(b);lane.append(b);}if(recording?.info.trackId===t.id){const live=el("div","● Enregistrement","clip live");live.dataset.live="true";live.style.left=recording.info.start*zoom+"px";live.style.top=(10+layout.levels*63)+"px";live.style.backgroundColor=recording.info.color;live.append(el("small","0,0 s"));lane.append(live);}row.append(h,lane);sheet.append(row);}
 sheet.append(el("div",undefined,"cursor"));main.append(sheet);main.scrollLeft=sx;main.scrollTop=sy;setPosition(position);renderControls();refreshNavigation();if(recording)updateLive(false);
 }
 async function clipEffects(c){
@@ -552,27 +587,48 @@ function startRecorderReady(rec){
 }
 async function recordToggle(){
  if(recording){if(recording.rec.state!=="inactive")recording.rec.stop();return;}
- if(!idle())return;busy=true;preparing=true;renderControls();msg("Préparation du micro… attendez le signal d’enregistrement.");let stream,ac,rec;
+ if(!idle())return;busy=true;preparing=true;renderControls();msg("Préparation du micro… attendez le signal d’enregistrement.");let stream,captureStream,ac,rec,limiter,failed=false;
+ const cleanup=()=>{if(captureStream!==stream)captureStream?.getTracks().forEach(t=>t.stop());stream?.getTracks().forEach(t=>t.stop());if(ac&&ac.state!=="closed")ac.close().catch(()=>{});};
+ const failCapture=()=>{failed=true;if(rec?.state==="recording")rec.stop();};
  try{
   const info=clipInfo(needTrack(false)),p=copy(project()),monitor=monitorEnabled;
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error("Micro indisponible : HTTPS et navigateur compatible requis");
-  if(monitor){ac=new AudioContext();await ac.resume();}
-  const requested=C.micPrefs(micPrefs),supported=supportedMic();
+  const requested=C.micPrefs(micPrefs),supported=supportedMic(),processed=C.micNeedsGraph(requested);
+  if(monitor||processed){ac=new AudioContext();await ac.resume();}
   micLast=null;
   stream=await navigator.mediaDevices.getUserMedia({audio:C.micConstraints(requested,supported)});
   micLast={requested,supported,settings:stream.getAudioTracks()[0]?.getSettings?.()||{}};
   const discrepancies=C.micReport(requested,micLast.settings,supported).filter(x=>x.actual!==x.requested);
   if(discrepancies.length)msg("Micro en préparation — certains traitements ne sont pas vérifiables ou diffèrent du choix.");
+  captureStream=stream;
+  if(processed){
+   // The microphone graph terminates at the recorder, not the speakers.
+   const source=ac.createMediaStreamSource(stream),gain=ac.createGain(),destination=ac.createMediaStreamDestination();
+   captureStream=destination.stream;
+   const channels=micLast.settings.channelCount;
+   if(channels===1||channels===2)destination.channelCount=channels;
+   gain.gain.value=C.micGainFactor(requested.inputGainDb);source.connect(gain);
+   if(requested.antiClip){
+    if(!ac.audioWorklet||!window.AudioWorkletNode)throw Error("Anti-clip non pris en charge par ce navigateur. Désactivez-le ou utilisez un navigateur compatible.");
+    await ac.audioWorklet.addModule(new URL("./mic-limiter.mjs",import.meta.url));
+    limiter=new AudioWorkletNode(ac,"sync-mic-limiter",{outputChannelCount:[destination.channelCount]});
+    limiter.onprocessorerror=failCapture;gain.connect(limiter);limiter.connect(destination);
+   }else gain.connect(destination);
+  }
+  for(const t of stream.getAudioTracks())t.addEventListener("ended",failCapture,{once:true});
+  if(stream.getAudioTracks().some(t=>t.readyState==="ended")||failed)throw Error("Le microphone s’est interrompu.");
+  micLast.captureReady=true;
   const decoded=monitor?await prepareMix(ac,p,info.start):[];
   const type=["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(x=>MediaRecorder.isTypeSupported(x));
-  rec=new MediaRecorder(stream,type?{mimeType:type}:undefined);const chunks=[];let bytes=0,failed=false;
+  if(failed)throw Error("Le microphone s’est interrompu.");
+  rec=new MediaRecorder(captureStream,type?{mimeType:type}:undefined);const chunks=[];let bytes=0;
   rec.ondataavailable=e=>{if(e.data.size){chunks.push(e.data);bytes+=e.data.size;if(bytes>=9*1024*1024&&rec.state==="recording")rec.stop();}};
   rec.onerror=e=>{failed=true;msg(e.error?.message||"Erreur micro");if(rec.state==="recording")rec.stop();};
   rec.onstop=async()=>{
-   const r=recording;if(!r)return;busy=true;recording=null;stop();setPosition(r.info.start);followCursor(true);stream.getTracks().forEach(t=>t.stop());$("recordClock").textContent="";
+   const r=recording;if(!r)return;busy=true;recording=null;stop();setPosition(r.info.start);followCursor(true);cleanup();$("recordClock").textContent="";
    const blob=new Blob(chunks,{type:rec.mimeType||type||"audio/webm"});
    try{if(failed)throw Error("Capture interrompue");await addAudio(blob,info,r.preRoll);msg("Enregistrement sauvegardé.");}
-   catch(e){if(blob.size){try{await put("audio","recovery/"+info.id,blob);msg(e.message+" — copie brute conservée localement. Exportez-la avec Récupérer la prise.");$("recover").hidden=false;$("recover").dataset.key=info.id; }catch(_){msg(e.message+" — sauvegarde de secours impossible.");}}else msg(e.message);}
+   catch(e){if(blob.size){try{await put("audio","recovery/"+info.id,blob);msg(e.message+" — copie de la prise conservée localement. Exportez-la avec Récupérer la prise.");$("recover").hidden=false;$("recover").dataset.key=info.id; }catch(_){msg(e.message+" — sauvegarde de secours impossible.");}}else msg(e.message);}
    finally{busy=false;render();followCursor(true);}
   };
   const capturedAt=await startRecorderReady(rec);
@@ -582,7 +638,7 @@ async function recordToggle(){
   if(monitor)startMix(ac,p,info.start,decoded,ac.currentTime+.02,true);
   render();const current=recording;function frame(){if(recording!==current)return;updateLive();requestAnimationFrame(frame);}requestAnimationFrame(frame);
   msg((monitor?"Enregistrement en cours · lecture active · casque conseillé.":"Enregistrement en cours · vous pouvez parler.")+(discrepancies.length?" Réglages micro partiellement vérifiés.":""));
- }catch(e){if(rec&&rec.state==="recording"){rec.onstop=null;rec.stop();}recording=null;stop();stream?.getTracks().forEach(t=>t.stop());if(ac&&ac.state!=="closed")ac.close();msg(e.message);}
+ }catch(e){if(rec&&rec.state==="recording"){rec.onstop=null;rec.stop();}recording=null;stop();cleanup();msg(e.message);}
  finally{preparing=false;busy=false;renderControls();}
 }
 async function play(){
@@ -616,7 +672,7 @@ $("recover").onclick=()=>task(async()=>{const id=$("recover").dataset.key,blob=a
 
 $("record").onclick=recordToggle;$("import").onclick=()=>{try{needTrack(false);$("audioFile").click();}catch(e){msg(e.message);}};$("audioFile").onchange=()=>{const f=$("audioFile").files[0];$("audioFile").value="";if(f)task(()=>addAudio(f,clipInfo(needTrack(false))));};
 $("play").onclick=play;$("stop").onclick=stop;$("export").onclick=()=>task(async()=>{const r=records[selected];download(r.local.id+".json",JSON.stringify(r.conflict?{local:r.local,base:r.base,remote:r.remote?.p,conflict:r.conflict}:r.local,null,2));});
-window.addEventListener("online",()=>{waveFailed.clear();queueWavePaint();sync(true);});window.addEventListener("offline",()=>setStatus("Hors connexion"));document.addEventListener("visibilitychange",()=>{if(!document.hidden){queueWavePaint();sync(true);}});setInterval(()=>{if(!document.hidden){queueWavePaint();sync();}},10000);bindNavigation();bindEditing();bindMic();render();setStatus(config.token?"Connexion…":"Local · token absent");if(!config.name)$("settings").click();else if(config.token)sync(true);
+window.addEventListener("online",()=>{waveFailed.clear();queueWavePaint();sync(true);});window.addEventListener("offline",()=>setStatus("Hors connexion"));document.addEventListener("visibilitychange",()=>{if(!document.hidden){queueWavePaint();sync(true);}});setInterval(()=>{if(!document.hidden){queueWavePaint();sync();}},10000);bindNavigation();bindEditing();bindMic();bindTopFold();render();setStatus(config.token?"Connexion…":"Local · token absent");if(!config.name)$("settings").click();else if(config.token)sync(true);
 if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(e=>msg("Cache PWA indisponible : "+e.message));
 }
 init().catch(e=>{setStatus("Erreur");msg(e.message);});

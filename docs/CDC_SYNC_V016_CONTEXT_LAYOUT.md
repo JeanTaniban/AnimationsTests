@@ -1,0 +1,6 @@
+# Mission Sync V0.16 — menu des clips et espace paysage
+- Objectif : couper/rétablir le son d'un clip audio individuellement par clic droit ou appui long tactile (sans désactiver la piste ni modifier le fichier). Sur une zone vide d'une piste audio, proposer également le mute de piste.
+- Contrat : booléen facultatif muted sur les clips audio, absent = actif ; export et sync, historique et découpe préservent cet état. La durée de la timeline reste inchangée. Les clients précédents ignorent ce champ à la lecture : mettre les appareils à jour.
+- Tactile : menu à l'appui long de 500 ms, annulation si mouvement, relâchement anticipé, pointeur annulé, changement de cible ; ne pas déclencher les propriétés ou un déplacement à la suite d'un menu. Même menu que sur PC.
+- Paysage compact : bouton dans la barre de timeline pour replier l'en-tête, les projets et les scènes ; garder transport, édition et accès au bouton. Préférence locale persistante, sans perte de sélection, de position ni d'ordre. Mode portrait non modifié.
+- Tests : mute audio seul et compatibilité, undo/redo et découpe, menu clic droit et appui long (avec/sans édition), scroll tactile, taille de timeline paysage avant/après, conservation des sélections et retour à l'affichage normal. Aucun changement de données humaines.

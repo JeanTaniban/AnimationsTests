@@ -104,3 +104,36 @@ const next={...proj,clips:[named]},patch=C.historyPatch(proj,next);
 check("clip metadata undo redo and split preservation",C.eq(C.applyHistory(next,patch),proj)&&C.eq(C.applyHistory(proj,patch,true),next)&&C.split(named,9,testId(6)).every(x=>x.name===named.name&&x.description===named.description));
 check("clip metadata survives silence compaction and independent merge",C.compactClips(named,[{offset:1,duration:1}],[])[0].description===named.description&&C.merge(proj,next,{...proj,name:"Autre nom"}).clips[0].name===named.name);
 }
+
+check("legacy microphone raw remains unprocessed; legacy processed enables anti-clip",C.eq(C.micPrefs({noiseSuppression:false,echoCancellation:false,autoGainControl:false}),C.micPreset(true))&&C.micPrefs({noiseSuppression:true}).antiClip);
+check("manual gain normalization and independent switch",C.micPrefs({inputGainDb:99,antiClip:false}).inputGainDb===24&&!C.micPrefs({antiClip:false}).antiClip&&C.micPrefs({inputGainDb:-99}).inputGainDb===-24&&C.micPrefs({inputGainDb:"12"}).inputGainDb===0);
+check("gain conversion and bypass",Math.abs(C.micGainFactor(6)-1.9952623)<1e-6&&C.micGainFactor(0)===1&&!C.micNeedsGraph(C.micPreset(true))&&C.micNeedsGraph({...C.micPreset(true),inputGainDb:6})&&C.micNeedsGraph(C.micPreset()));
+check("manual options change profile but not browser constraints",C.micProfile({...C.micPreset(true),antiClip:true})==="custom"&&C.eq(C.micConstraints({...C.micPreset(),inputGainDb:12,antiClip:false},{autoGainControl:true}),{autoGainControl:true}));
+
+{
+const {MicLimiter,peakGain,threshold,ceiling}=await import("../mic-limiter.mjs");
+const limiter=new MicLimiter(48000),N=128;
+function block(l,r=l){const input=[Float32Array.from(l),Float32Array.from(r)],output=[new Float32Array(N),new Float32Array(N)];limiter.process(input,output);return output;}
+const quiet=Array.from({length:N},(_,i)=>.1*Math.sin(i/8)),zeros=Array(N).fill(0);
+check("limiter transparent below threshold with one block latency",block(quiet)[0].every(v=>v===0)&&block(zeros)[0].every((v,i)=>Math.abs(v-quiet[i])<1e-7));
+const spikes=zeros.slice();spikes[0]=16;spikes[127]=-8;const right=Array(N).fill(.25);
+block(spikes,right);const processed=block(zeros);
+check("limiter anticipates both polarities and links stereo",processed.flatMap(c=>Array.from(c)).every(v=>Math.abs(v)<=ceiling+1e-7)&&Math.abs(processed[1][0]/.25-processed[0][0]/16)<1e-6&&processed[0][0]>0&&processed[0][127]<0);
+check("limiter compresses high levels without hard clipping",peakGain(.4)===1&&peakGain(threshold)===1&&peakGain(1)<1&&peakGain(16)*16<=ceiling+1e-10);
+const startGain=limiter.gain;for(let i=0;i<200;i++)block(quiet);
+check("limiter gradually releases and recovers toward unity",startGain<.2&&limiter.gain>.99);
+const random=new MicLimiter(44100);let previous=[zeros,zeros],safe=true;
+for(let n=0;n<200;n++){
+ const data=[0,1].map(c=>Float32Array.from({length:N},(_,i)=>Math.sin(i*1.7+n*2.9+c)*(n%5===0?15.85:.7)));
+ const out=[new Float32Array(N),new Float32Array(N)];random.process(data,out);
+ safe&&=out.every(ch=>ch.every(v=>Number.isFinite(v)&&Math.abs(v)<=ceiling+1e-7));previous=data;
+}
+check("limiter remains below ceiling over changing stereo peaks",safe);
+}
+
+{
+const muted={...baseClip,muted:true},p={...proj,clips:[muted]};
+check("clip mute excludes audio without changing timeline duration",C.validate(p)===p&&C.active(p).length===0&&C.playbackEnd(p)===C.playbackEnd({...proj,clips:[baseClip]}));
+check("clip mute is optional and invalid values are rejected",C.active({...proj,clips:[baseClip]}).length===1&&(()=>{try{C.validate({...proj,clips:[{...baseClip,muted:"true"}]});return false;}catch{return true;}})());
+check("clip mute survives split, undo and scene migration",C.split(muted,9,testId(6)).every(c=>c.muted===true)&&C.eq(C.applyHistory(p,C.historyPatch(proj,p)),proj)&&C.withScenes(p).clips[0].muted===true);
+}

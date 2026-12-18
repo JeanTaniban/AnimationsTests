@@ -32,11 +32,12 @@ jobs:
       - run: |
           node Sync-App/tests/core.test.mjs
           node --check Sync-App/app.mjs
+          node --check Sync-App/mic-limiter.mjs
           node --check Sync-App/sw.js
       - name: Stage only public application shell
         run: |
           mkdir -p _site
-          for file in index.html style.css core.mjs app.mjs manifest.webmanifest icon.svg sw.js; do
+          for file in index.html style.css core.mjs app.mjs mic-limiter.mjs manifest.webmanifest icon.svg sw.js; do
             cp "Sync-App/$file" "_site/$file"
           done
           touch _site/.nojekyll
