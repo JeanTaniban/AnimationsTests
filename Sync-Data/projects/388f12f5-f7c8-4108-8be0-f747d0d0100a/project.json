@@ -577,6 +577,30 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "La camera est dans le frigo et on voit la tête de Marc qui s'approche pour chercher quelque chose dans le frigo."
+    },
+    {
+      "id": "b9f313da-9e4b-4f9d-b21e-55e3e5bdeabb",
+      "trackId": "ea0c0681-6028-4b81-b997-6636be5bf8eb",
+      "start": 56.873758518949465,
+      "duration": 9.5325,
+      "offset": 1.221,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 10.7535,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/b9f313da-9e4b-4f9d-b21e-55e3e5bdeabb.webm"
+    },
+    {
+      "id": "332ccbc5-6f0e-4440-9942-afc32582cef3",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 64.64042501246675,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Sur le Toi, on passe a un plan pov de Marc où on voit sa main qui pointe une bière parmi pleins d'autres dans un frigo pleins de bières. Il y a uniquement des bières dans le frigo."
     }
   ],
   "artDirection": "",
