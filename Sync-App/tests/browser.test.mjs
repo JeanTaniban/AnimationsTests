@@ -52,7 +52,9 @@ try{
  await a.page.locator(".clip").filter({hasText:"Idée Alice"}).waitFor();await b.page.locator(".clip").filter({hasText:"Idée Bob"}).waitFor();
  offline.delete('Alice');await synced(a,()=>manifest().clips.some(c=>c.text==='Idée Alice'));offline.delete('Bob');await synced(b,()=>manifest().clips.length===2);await click(a,"sync");await a.page.locator(".clip").filter({hasText:"Idée Bob"}).waitFor();
  console.log("PASS concurrent independent notes on two devices");
- await click(b,"rewind");const audioBefore=await b.page.evaluate(()=>window.__audioStarts);await click(b,"play");await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>.3);await b.page.locator(".ruler .lane").click({position:{x:90,y:15}});await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>2&& !document.querySelector("#stop").disabled);await b.page.locator(".ruler .lane").click({position:{x:22,y:15}});await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>.5&&Number(document.querySelector("#position").value)<1.5);await b.page.waitForFunction(()=>document.querySelector("#stop").disabled&&Number(document.querySelector("#position").value)===4);assert.equal(await b.page.evaluate(()=>window.__audioStarts),audioBefore);await click(b,"rewind");console.log("PASS text-only timeline playback, forward/backward seek and natural stop");
+ await click(b,"rewind");const audioBefore=await b.page.evaluate(()=>window.__audioStarts);await click(b,"play");await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>.3);
+ assert.ok(await b.page.locator("#zoom").isEnabled());await b.page.locator("#zoom").fill("60");assert.equal(await b.page.locator("#zoom").inputValue(),"60");assert.ok(await b.page.locator("#stop").isEnabled());await b.page.locator("#zoom").fill("45");await click(b,"navCursor");console.log("PASS zoom during text-only playback without changing transport");
+ await b.page.locator(".ruler .lane").click({position:{x:90,y:15}});await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>2&& !document.querySelector("#stop").disabled);await b.page.locator(".ruler .lane").click({position:{x:22,y:15}});await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>.5&&Number(document.querySelector("#position").value)<1.5);await b.page.waitForFunction(()=>document.querySelector("#stop").disabled&&Number(document.querySelector("#position").value)===4);assert.equal(await b.page.evaluate(()=>window.__audioStarts),audioBefore);await click(b,"rewind");console.log("PASS text-only timeline playback, forward/backward seek and natural stop");
  offline.add('Alice');offline.add('Bob');
  for(const [d,txt] of [[a,"Alice modifie"],[b,"Bob modifie"]]){await d.page.locator(".clip").filter({hasText:"Idée Alice"}).click();await d.page.locator("#field-text").fill(txt);await d.page.locator("#editorSubmit").click();await d.page.locator(".clip").filter({hasText:txt}).waitFor();}
  offline.delete("Alice");await synced(a,()=>manifest().clips.some(c=>c.text==="Alice modifie"));offline.delete("Bob");await click(b,"sync");await b.page.locator("#resolve").waitFor({state:"visible"});const conflictGate=hold("GET","/git/ref/heads/main");await click(b,"sync");await conflictGate.entered;assert.ok(await b.page.locator("#resolve").isEnabled());await click(b,"resolve");await b.page.locator("#takeLocal").click();conflictGate.release();await b.page.locator("#resolve").waitFor({state:"hidden"});await synced(b,()=>manifest().clips.some(c=>c.text==="Bob modifie"));assert.ok(manifest().clips.some(c=>c.text==="Bob modifie"));assert.ok(manifest().clips.some(c=>c.text==="Idée Bob"));
@@ -284,6 +286,49 @@ try{
  await synced(b,()=>manifest().clips.find(c=>c.id===audio.id).name===undefined);assert.equal(manifest().clips.find(c=>c.id===audio.id).description,undefined);assert.ok((await audioNode.textContent()).includes(audio.authorName));assert.equal(files.get(audioPath).content,bytes);console.log("PASS audio clip metadata and clearing preserve original audio");
  }
 
+ // Independent navigation test with a long real PCM source, while the audio graph is running.
+ const navCtx=await browser.newContext({viewport:{width:1000,height:480},serviceWorkers:"block"});
+ await navCtx.addInitScript(()=>{window.__navStarts=0;window.__navStops=0;const start=AudioBufferSourceNode.prototype.start,stop=AudioBufferSourceNode.prototype.stop;AudioBufferSourceNode.prototype.start=function(...args){window.__navStarts++;return start.apply(this,args);};AudioBufferSourceNode.prototype.stop=function(...args){window.__navStops++;return stop.apply(this,args);};});
+ await navCtx.route("https://api.github.com/**",r=>mock(r,"NavPC"));
+ const navPage=await navCtx.newPage(),nav={page:navPage,answers:[]};navPage.on("pageerror",e=>failures.push(e.message));
+ await navPage.goto(origin);await navPage.locator("#config").waitFor();await navPage.locator("#name").fill("Navigation");await navPage.locator("#token").fill("fake-test-token");await navPage.locator("#configForm button[type=submit]").click();
+ await navPage.waitForFunction(()=>document.querySelector("#status").textContent==="Synchronisé");await navPage.locator("#projects").selectOption(id);
+ await navPage.locator("#scenes").selectOption(id);await navPage.locator("#tracks").selectOption(manifest().tracks.find(t=>t.sceneId===id&&t.type==="dialogue").id);
+ await click(nav,"rewind");
+ const navRate=24000,navFrames=navRate*12,navWav=Buffer.alloc(44+navFrames*2);
+ navWav.write("RIFF",0);navWav.writeUInt32LE(navWav.length-8,4);navWav.write("WAVEfmt ",8);navWav.writeUInt32LE(16,16);navWav.writeUInt16LE(1,20);navWav.writeUInt16LE(1,22);navWav.writeUInt32LE(navRate,24);navWav.writeUInt32LE(navRate*2,28);navWav.writeUInt16LE(2,32);navWav.writeUInt16LE(16,34);navWav.write("data",36);navWav.writeUInt32LE(navFrames*2,40);
+ for(let i=0;i<navFrames;i++)navWav.writeInt16LE(Math.round(1800*Math.sin(i*2*Math.PI*440/navRate)),44+i*2);
+ await navPage.locator("#audioFile").setInputFiles({name:"navigation.wav",mimeType:"audio/wav",buffer:navWav});
+ await synced(nav,()=>manifest().clips.some(c=>c.audioPath?.endsWith(".wav")&&c.duration>11.9));const navManifest=JSON.stringify(manifest());
+ await navPage.locator("#zoom").fill("60");await click(nav,"rewind");await click(nav,"editMode");await click(nav,"play");
+ await navPage.waitForFunction(()=>Number(document.querySelector("#position").value)>.2&&!document.querySelector("#stop").disabled);
+ const view=()=>navPage.evaluate(()=>{const main=document.querySelector("#timeline"),head=main.querySelector(".trackhead");return {left:main.scrollLeft,top:main.scrollTop,max:main.scrollWidth-main.clientWidth,zoom:Number(document.querySelector("#zoom").value),position:Number(document.querySelector("#position").value),starts:window.__navStarts,stops:window.__navStops,manual:document.querySelector("#navCursor").classList.contains("follow-suspended"),playing:!document.querySelector("#stop").disabled,head:head.offsetWidth};});
+ const startView=await view(),navBox=await navPage.locator("#timeline").boundingBox(),anchor=120;
+ assert.ok(startView.starts>0&&await navPage.locator("#zoom").isEnabled());assert.ok(await navPage.locator("#editMode").isDisabled()&&await navPage.locator("#addTrack").isDisabled()&&await navPage.locator("#projects").isDisabled());
+ await navPage.mouse.move(navBox.x+startView.head+anchor,navBox.y+75);
+ await navPage.keyboard.down("Control");await navPage.mouse.wheel(0,-120);await navPage.keyboard.up("Control");
+ await navPage.waitForFunction(z=>Number(document.querySelector("#zoom").value)>z,startView.zoom);
+ const zoomed=await view();assert.ok(Math.abs((zoomed.left+anchor)/zoomed.zoom-(startView.left+anchor)/startView.zoom)<.05,{startView,zoomed});
+ await navPage.keyboard.down("Shift");await navPage.mouse.wheel(0,250);await navPage.keyboard.up("Shift");
+ await navPage.waitForFunction(left=>document.querySelector("#timeline").scrollLeft>left+100,zoomed.left);
+ await navPage.mouse.wheel(0,180);await navPage.waitForFunction(()=>document.querySelector("#timeline").scrollTop>0);
+ await navPage.locator("#zoom").fill("90");assert.equal((await view()).zoom,90);
+ const maxView=await view();await navPage.locator("#navScroll").fill(String(Math.floor(maxView.max)));
+ const manualView=await view();assert.ok(manualView.manual&&manualView.left>600,JSON.stringify(manualView));
+ await navPage.waitForTimeout(3600);
+ const afterView=await view();assert.ok(afterView.playing&&afterView.manual&&Math.abs(afterView.left-manualView.left)<2&&afterView.position>manualView.position+3&&afterView.starts===startView.starts&&afterView.stops===startView.stops,{manualView,afterView,startView});
+ await click(nav,"navCursor");const centeredView=await view();assert.ok(!centeredView.manual&&centeredView.left<afterView.left&&centeredView.starts===startView.starts&&centeredView.stops===startView.stops,{centeredView,afterView});
+ await click(nav,"stop");assert.equal(JSON.stringify(manifest()),navManifest);await navCtx.close();console.log("PASS live desktop zoom, Ctrl/Shift wheel, vertical scroll, manual view and recenter without audio restart or edit");
+ // Touch viewport: slider and swipe while an audio clip is playing, including locked edit mode.
+ await click(b,"sync");await b.page.waitForFunction(()=>[...document.querySelectorAll(".clip")].some(n=>n.textContent.includes("12.0 s")));await settled(b);
+ await click(b,"rewind");if(await b.page.locator("#editMode").getAttribute("aria-pressed")!=="true")await click(b,"editMode");
+ await click(b,"play");await b.page.waitForFunction(()=>Number(document.querySelector("#position").value)>.2&&!document.querySelector("#stop").disabled);
+ const mobileStarts=await b.page.evaluate(()=>window.__audioStarts),mobileStartPos=Number(await b.page.locator("#position").inputValue());
+ await b.page.locator("#zoom").fill("90");assert.equal(await b.page.locator("#zoom").inputValue(),"90");assert.ok(await b.page.locator("#timeline").evaluate(n=>n.classList.contains("view-playing")));
+ await click(b,"navCursor");const mobileBefore=await geometry();await swipe();const mobileAfter=await geometry();
+ assert.ok(mobileAfter.left>mobileBefore.left+30&&mobileAfter.position>mobileStartPos&&await b.page.locator("#stop").isEnabled()&&await b.page.evaluate(()=>window.__audioStarts)===mobileStarts,{mobileBefore,mobileAfter});
+ await click(b,"navCursor");await click(b,"stop");if(await b.page.locator("#editMode").getAttribute("aria-pressed")==="true")await click(b,"editMode");assert.equal(JSON.stringify(manifest()),navManifest);
+ console.log("PASS touch playback zoom and swipe with edit mode locked, no audio restart");
  // Deletion uses an archived tombstone, never deletes audio or unrelated files.
  const audioPaths=[...files.keys()].filter(k=>k.includes("/audio/"));const unrelated="unrelated/file.txt";files.set(unrelated,{content:"YWJj",sha:"preserved"});
  await b.page.locator(".projectmenu summary").click();await click(b,"archive");await b.page.locator("#editorSubmit").click();await synced(b,()=>manifest().archived===true);assert.equal(await b.page.locator("#projects option").filter({hasText:"Test partagé"}).count(),0);

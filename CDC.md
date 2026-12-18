@@ -26,3 +26,6 @@ Chaque clip audio ou texte accepte un nom et une description facultatifs, synchr
 
 ## Sync V0.16 — entrée micro, mute par clip et paysage
 Gain manuel numérique -24 à +24 dB et anti-clip optionnel (compression des crêtes avant l’encodage). Mute/unmute individuel non destructif dans le menu contextuel, avec appui long tactile. Les commandes hautes sont repliables en paysage et la préférence est locale. Voir docs/CDC_SYNC_V016_MIC_GAIN.md et docs/CDC_SYNC_V016_CONTEXT_LAYOUT.md.
+
+## Sync V0.17 — navigation en lecture
+Le zoom et le déplacement de la vue restent utilisables pendant la lecture sans modifier le transport ni les clips. La navigation manuelle suspend le suivi automatique jusqu'au recentrage ou à la prochaine lecture. Voir docs/CDC_SYNC_V017_PLAYBACK_VIEW.md.
