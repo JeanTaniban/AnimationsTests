@@ -18,6 +18,23 @@ function withClipMetadata(c,fields){
  const out={...c};for(const key of Object.keys(clipMetadataLimits)){if(typeof fields[key]!=="string")throw Error("Métadonnées du clip invalides");const value=fields[key].trim();if(value)out[key]=value;else delete out[key];}
  if(!validClipMetadata(out))throw Error("Nom ou description du clip trop long");return out;
 }
+// Clip property times are parsed only when explicitly edited, never through an HTML max constraint.
+function clipTimeValue(c,key,raw){
+ if(!["start","duration"].includes(key)||typeof raw!=="string"||!/^[-+]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][-+]?\d+)?$/.test(raw.trim()))throw Error("Saisissez un nombre de secondes valide (point ou virgule).");
+ const n=Number(raw.trim().replace(",",".")),original=c[key];
+ if(!finite(n))throw Error("Saisissez un nombre de secondes fini.");
+ if(key==="start"&&n<0)throw Error("Le début ne peut pas être négatif.");
+ if(key==="duration"&&n<=0)throw Error("La durée doit être strictement positive.");
+ const near=(a,b)=>Math.abs(a-b)<=Number.EPSILON*8*Math.max(Math.abs(a),Math.abs(b),Number.MIN_VALUE);
+ if(n===original||near(n,original))return original;
+ const min=key==="start"?0:Math.min(.01,c.duration),max=key==="duration"&&c.audioPath?c.duration:86400;
+ if(n<min){if(near(n,min))return min;throw Error("La valeur minimale est de "+min+" s.");}
+ if(n>max){
+  if(near(n,max))return max;
+  throw Error(key==="duration"&&c.audioPath?"La durée ne peut pas dépasser "+max+" s (durée actuelle du clip). Pour l’étendre, utilisez la poignée de rognage.":"La valeur maximale est de "+max+" s.");
+ }
+ return n;
+}
 function clipLabel(c){return c.name?.trim()||(c.audioPath?"♪ "+c.authorName:c.text);}
 function validate(p){if(!p||![1,2].includes(p.schemaVersion)||!uuid.test(p.id)||typeof p.name!=="string"||!p.name.trim()||typeof p.archived!=="boolean"||!Array.isArray(p.tracks)||!Array.isArray(p.clips))throw Error("Manifeste invalide");
 const scenes=new Set();if(p.schemaVersion===2){if(typeof p.artDirection!=="string"||!Array.isArray(p.scenes)||!p.scenes.length)throw Error("Scènes invalides");for(const s of p.scenes){if(!s||!uuid.test(s.id)||scenes.has(s.id)||typeof s.name!=="string"||!s.name.trim()||typeof s.description!=="string"||!Number.isSafeInteger(s.order)||s.order<0)throw Error("Scène invalide");scenes.add(s.id);}}else if(p.scenes!==undefined||p.artDirection!==undefined)throw Error("Version de scènes invalide");
@@ -149,5 +166,5 @@ function compactClips(c,regions,ids){
   previous=r.offset+r.duration;time+=r.duration;return out;
  });
 }
-return {orderedScenes,withScenes,sceneView,editScene,addScene,moveScene,types,validate,merge,active,eq,layout,trim,move,split,minClip,historyPatch,applyHistory,wavePeaks,waveColumns,micKeys,micGainMin,micGainMax,micPreset,micPrefs,micProfile,micGainFactor,micNeedsGraph,micConstraints,micReport,effects,validEffects,playbackEnd,silenceRegions,compactClips,waveSpec,waveAmplitude,clipMetadataLimits,validClipMetadata,withClipMetadata,clipLabel};};
+return {orderedScenes,withScenes,sceneView,editScene,addScene,moveScene,types,validate,merge,active,eq,layout,trim,move,split,minClip,historyPatch,applyHistory,wavePeaks,waveColumns,micKeys,micGainMin,micGainMax,micPreset,micPrefs,micProfile,micGainFactor,micNeedsGraph,micConstraints,micReport,effects,validEffects,playbackEnd,silenceRegions,compactClips,waveSpec,waveAmplitude,clipMetadataLimits,validClipMetadata,withClipMetadata,clipTimeValue,clipLabel};};
 export const C=core();

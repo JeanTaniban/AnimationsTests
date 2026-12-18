@@ -69,16 +69,37 @@ function ask(title,fields,{submit="Enregistrer",description="",danger=""}={}){
  const dialog=$("editor"),form=$("editorForm"),body=$("editorFields");
  $("editorTitle").textContent=title;$("editorDescription").textContent=description;$("editorDescription").hidden=!description;$("editorSubmit").textContent=submit;
  $("editorDanger").hidden=!danger;$("editorDanger").textContent=danger;body.replaceChildren();
- const nodes={};for(const f of fields){
+ const nodes={},changed=new Set();for(const f of fields){
   const label=el("label",f.label),node=el(f.kind==="select"?"select":f.kind==="textarea"?"textarea":"input");
   node.id="field-"+f.key;node.name=f.key;label.htmlFor=node.id;
-  if(f.kind==="select")options(node,f.options,String(f.value??""));else{if(f.kind!=="textarea")node.type=f.kind||"text";node.value=String(f.value??"");if(f.min!==undefined)node.min=f.min;if(f.max!==undefined)node.max=f.max;if(f.kind==="number")node.step="any";if(f.kind==="textarea")node.rows=4;}
-  if(f.maxLength!==undefined)node.maxLength=f.maxLength;if(f.placeholder!==undefined)node.placeholder=f.placeholder;node.required=f.required!==false;label.append(node);body.append(label);nodes[f.key]=node;
+  if(f.kind==="select")options(node,f.options,String(f.value??""));else{
+   if(f.kind!=="textarea")node.type=f.kind==="decimal"?"text":f.kind||"text";
+   node.value=String(f.value??"");
+   if(f.kind==="decimal"){
+    // Text + decimal keyboard avoids browser floating-point min/max and locale conversions.
+    node.inputMode="decimal";node.autocomplete="off";
+    const markChanged=()=>{changed.add(f.key);node.setCustomValidity("");};
+    node.addEventListener("input",markChanged);node.addEventListener("change",markChanged);
+   }else{if(f.min!==undefined)node.min=f.min;if(f.max!==undefined)node.max=f.max;if(f.kind==="number")node.step="any";}
+   if(f.kind==="textarea")node.rows=4;
+  }
+  if(f.maxLength!==undefined)node.maxLength=f.maxLength;if(f.placeholder!==undefined)node.placeholder=f.placeholder;node.required=f.kind!=="decimal"&&f.required!==false;label.append(node);body.append(label);nodes[f.key]=node;
  }
  return new Promise(resolve=>{
   let value=null;
   function finish(v){value=v;dialog.close();}
-  form.onsubmit=e=>{e.preventDefault();if(!form.reportValidity())return;const out={};for(const f of fields){const n=nodes[f.key];out[f.key]=f.kind==="number"?Number(n.value):n.value;}finish(out);};
+  form.onsubmit=e=>{
+   e.preventDefault();if(!form.reportValidity())return;
+   const out={};for(const f of fields){
+    const n=nodes[f.key];
+    if(f.kind==="decimal"){
+     if(!changed.has(f.key)||n.value.trim()===String(f.value))continue;
+     try{const parsed=f.parse(n.value);if(parsed!==f.value)out[f.key]=parsed;}
+     catch(err){n.setCustomValidity(err.message);n.reportValidity();return;}
+    }else out[f.key]=f.kind==="number"?Number(n.value):n.value;
+   }
+   finish(out);
+  };
   $("editorCancel").onclick=()=>finish(null);$("editorDanger").onclick=()=>finish({danger:true});
   dialog.onclose=()=>resolve(value);dialog.showModal();
  });
@@ -388,7 +409,7 @@ async function clipEffects(c){
 }
 async function modifyClip(c){
  const type=project().tracks.find(t=>t.id===c.trackId).type,ts=project().tracks.filter(t=>(t.type==="text_note")===(type==="text_note"));
- const fields=[{key:"start",label:"Début (s)",kind:"number",min:0,max:86400,value:c.start},{key:"duration",label:"Durée (s)",kind:"number",min:.01,max:c.audioPath?c.duration:86400,value:c.duration},{key:"trackId",label:"Piste",kind:"select",value:c.trackId,options:ts.map(t=>[t.id,t.name])}];
+ const fields=[{key:"start",label:"Début (s)",kind:"decimal",value:c.start,parse:raw=>C.clipTimeValue(c,"start",raw)},{key:"duration",label:"Durée (s)",kind:"decimal",value:c.duration,parse:raw=>C.clipTimeValue(c,"duration",raw)},{key:"trackId",label:"Piste",kind:"select",value:c.trackId,options:ts.map(t=>[t.id,t.name])}];
  if(type==="text_note")fields.unshift({key:"text",label:"Commentaire",kind:"textarea",value:c.text});fields.unshift(...clipMetadataFields(c));
  const v=await ask(type==="text_note"?"Modifier le commentaire":"Modifier le clip audio",fields,{description:c.authorName+" · "+c.duration.toFixed(2)+" s",danger:"Supprimer le clip"});
  if(!v)return;

@@ -329,6 +329,55 @@ try{
  assert.ok(mobileAfter.left>mobileBefore.left+30&&mobileAfter.position>mobileStartPos&&await b.page.locator("#stop").isEnabled()&&await b.page.evaluate(()=>window.__audioStarts)===mobileStarts,{mobileBefore,mobileAfter});
  await click(b,"navCursor");await click(b,"stop");if(await b.page.locator("#editMode").getAttribute("aria-pressed")==="true")await click(b,"editMode");assert.equal(JSON.stringify(manifest()),navManifest);
  console.log("PASS touch playback zoom and swipe with edit mode locked, no audio restart");
+ // Properties must not revalidate or round untouched clip times, including sub-10 ms audio.
+ const navClip=manifest().clips.find(c=>c.audioPath?.endsWith(".wav")&&c.duration>11.9);
+ const navNode=b.page.locator('[data-clip-id="'+navClip.id+'"]');
+ const timing=c=>[c.start,c.duration,c.offset,c.sourceDuration,c.audioPath];
+ await navNode.scrollIntoViewIfNeeded();await navNode.click();
+ await b.page.locator("#field-start").fill("0,12345678901234567");
+ await b.page.locator("#field-duration").fill("2,123456789012345");
+ await click(b,"editorSubmit");
+ await synced(b,()=>manifest().clips.find(c=>c.id===navClip.id).duration===2.123456789012345);
+ const precise=manifest().clips.find(c=>c.id===navClip.id);
+ assert.equal(precise.start,0.12345678901234567);
+ assert.deepEqual(timing(precise).slice(2),timing(navClip).slice(2));
+ await navNode.scrollIntoViewIfNeeded();await navNode.click();
+ assert.equal(await b.page.locator("#field-start").inputValue(),String(precise.start));
+ assert.equal(await b.page.locator("#field-duration").inputValue(),String(precise.duration));
+ await b.page.locator("#field-name").fill("Précision conservée");
+ await b.page.locator("#field-description").fill("Aucune modification temporelle");
+ await click(b,"editorSubmit");
+ await synced(b,()=>manifest().clips.find(c=>c.id===navClip.id).name==="Précision conservée");
+ assert.deepEqual(timing(manifest().clips.find(c=>c.id===navClip.id)),timing(precise));
+ console.log("PASS fractional clip times, French decimal entry and metadata-only precision preservation");
+
+ const tiny=Buffer.from(navWav.subarray(0,44+120*2));tiny.writeUInt32LE(tiny.length-8,4);tiny.writeUInt32LE(120*2,40);
+ const oldIds=new Set(manifest().clips.map(c=>c.id));
+ await b.page.locator("#tracks").selectOption(manifest().tracks.find(t=>t.sceneId===id&&t.type==="dialogue").id);
+ await b.page.locator("#position").fill("20");await b.page.locator("#position").press("Tab");
+ await b.page.locator("#audioFile").setInputFiles({name:"tiny.wav",mimeType:"audio/wav",buffer:tiny});
+ const findTiny=()=>manifest().clips.find(c=>!oldIds.has(c.id)&&c.audioPath?.endsWith(".wav")&&c.duration>0&&c.duration<.01);
+ await synced(b,()=>!!findTiny());
+ const tinyClip=findTiny(),tinyNode=b.page.locator('[data-clip-id="'+tinyClip.id+'"]');
+ await tinyNode.scrollIntoViewIfNeeded();await tinyNode.click();
+ assert.equal(await b.page.locator("#field-duration").inputValue(),String(tinyClip.duration));
+ await b.page.locator("#field-name").fill("Clip très court");
+ await click(b,"editorSubmit");
+ await synced(b,()=>findTiny()?.name==="Clip très court");
+ assert.deepEqual(timing(findTiny()),timing(tinyClip));
+ await tinyNode.scrollIntoViewIfNeeded();await tinyNode.click();
+ await b.page.locator("#field-duration").fill("1");
+ await click(b,"editorSubmit");
+ assert.ok(await b.page.locator("#editor").isVisible());
+ assert.match(await b.page.locator("#field-duration").evaluate(n=>n.validationMessage),/ne peut pas dépasser/);
+ assert.deepEqual(timing(findTiny()),timing(tinyClip));
+ await b.page.locator("#field-duration").fill(String(tinyClip.duration));
+ await b.page.locator("#field-description").fill("Correction après erreur");
+ await click(b,"editorSubmit");
+ await synced(b,()=>findTiny()?.description==="Correction après erreur");
+ assert.deepEqual(timing(findTiny()),timing(tinyClip));
+ console.log("PASS sub-10 ms audio rename, invalid overrun rejection and correction without timing changes");
+
  // Deletion uses an archived tombstone, never deletes audio or unrelated files.
  const audioPaths=[...files.keys()].filter(k=>k.includes("/audio/"));const unrelated="unrelated/file.txt";files.set(unrelated,{content:"YWJj",sha:"preserved"});
  await b.page.locator(".projectmenu summary").click();await click(b,"archive");await b.page.locator("#editorSubmit").click();await synced(b,()=>manifest().archived===true);assert.equal(await b.page.locator("#projects option").filter({hasText:"Test partagé"}).count(),0);

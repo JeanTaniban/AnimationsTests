@@ -62,3 +62,6 @@ En paysage compact, bouton Projets ▴ pour replier l'en-tête, les projets et l
 
 ## Navigation V0.17
 Pendant Play, Ctrl/Cmd+molette zoome autour du pointeur, Maj+molette défile horizontalement ; molette normale, pavé tactile/glissement et curseur Zoom restent utilisables. Le curseur de lecture continue d'avancer et le son ne redémarre pas. En naviguant manuellement, la vue cesse de suivre automatiquement le curseur jusqu'au bouton ⌖ (recentrer/réactiver le suivi) ou à la prochaine lecture. Le seek se fait toujours sur la règle temporelle ; l'édition et les réglages de capture restent verrouillés en lecture.
+
+## Propriétés de clip V0.18
+Les champs début/durée d'un clip existant conservent leur précision et ne sont interprétés que si l'utilisateur les a modifiés. Le point et la virgule sont acceptés. Une modification réelle reste bornée (le dialogue permet de raccourcir un audio ; son extension se fait par les poignées de rognage). Les noms, descriptions et commentaires peuvent être changés même sur de très courtes prises ; aucune durée, offset ni référence source n'est arrondie ou réécrite à cette occasion. Une véritable saisie invalide reste dans le dialogue pour correction.

@@ -137,3 +137,17 @@ check("clip mute excludes audio without changing timeline duration",C.validate(p
 check("clip mute is optional and invalid values are rejected",C.active({...proj,clips:[baseClip]}).length===1&&(()=>{try{C.validate({...proj,clips:[{...baseClip,muted:"true"}]});return false;}catch{return true;}})());
 check("clip mute survives split, undo and scene migration",C.split(muted,9,testId(6)).every(c=>c.muted===true)&&C.eq(C.applyHistory(p,C.historyPatch(proj,p)),proj)&&C.withScenes(p).clips[0].muted===true);
 }
+
+{
+ const c={...baseClip,start:.12345678901234567,duration:1.2345678901234567,offset:.0987654321};
+ const fails=fn=>{try{fn();return false;}catch{return true;}};
+ check("clip time accepts exact untouched values and decimal comma",C.clipTimeValue(c,"start",String(c.start))===c.start&&C.clipTimeValue(c,"duration",String(c.duration))===c.duration&&C.clipTimeValue(c,"start","0,125")===.125);
+ check("clip time normalizes floating point noise at the current end",C.clipTimeValue(c,"duration",String(c.duration+Number.EPSILON*2))===c.duration&&C.clipTimeValue({...c,duration:.3},"duration","0.30000000000000004")===.3);
+ check("clip time permits meaningful edits without rounding",C.clipTimeValue(c,"duration","0,12345678901234567")===.12345678901234567&&C.clipTimeValue(c,"start","1e-3")===.001);
+ check("clip time rejects true overrun negative zero and invalid text",fails(()=>C.clipTimeValue(c,"duration",String(c.duration+.000001)))&&fails(()=>C.clipTimeValue(c,"duration","0"))&&fails(()=>C.clipTimeValue(c,"start","-1"))&&fails(()=>C.clipTimeValue(c,"duration","1,2.3"))&&fails(()=>C.clipTimeValue(c,"duration",""))&&fails(()=>C.clipTimeValue(c,"duration","1e999")));
+ const tiny={...c,duration:.005};
+ check("clip time preserves already valid sub-10ms audio",C.clipTimeValue(tiny,"duration","0.005")===.005&&C.clipTimeValue(tiny,"duration","0,005")===.005&&fails(()=>C.clipTimeValue(tiny,"duration","0.006")));
+ check("clip time keeps historical limits for intentional edits",fails(()=>C.clipTimeValue(c,"duration",".009"))&&fails(()=>C.clipTimeValue(c,"start","86401"))&&C.clipTimeValue({...c,audioPath:undefined},"duration","4")===4&&fails(()=>C.clipTimeValue({...c,audioPath:undefined},"duration","86401")));
+ const odd={...c,start:86401};
+ check("unchanged legacy timing remains editable",C.clipTimeValue(odd,"start","86401")===86401&&fails(()=>C.clipTimeValue(odd,"start","86402")));
+}

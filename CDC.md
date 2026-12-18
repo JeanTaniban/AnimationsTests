@@ -29,3 +29,6 @@ Gain manuel numérique -24 à +24 dB et anti-clip optionnel (compression des cr�
 
 ## Sync V0.17 — navigation en lecture
 Le zoom et le déplacement de la vue restent utilisables pendant la lecture sans modifier le transport ni les clips. La navigation manuelle suspend le suivi automatique jusqu'au recentrage ou à la prochaine lecture. Voir docs/CDC_SYNC_V017_PLAYBACK_VIEW.md.
+
+## Sync V0.18 — propriétés de clip et précision
+Modifier le nom, la description ou le texte conserve exactement les temps si ces champs n'ont pas changé. Les saisies temporelles modifiées sont validées explicitement, avec point ou virgule, sans validation HTML flottante des durées. Voir docs/CDC_SYNC_V018_CLIP_TIME.md.
