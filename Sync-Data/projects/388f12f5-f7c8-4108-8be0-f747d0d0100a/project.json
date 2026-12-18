@@ -846,6 +846,20 @@
       "sourceDuration": 6.9735,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/80dfe787-4bea-4526-8639-a36512cc64d9.webm"
+    },
+    {
+      "id": "770d8712-d3b5-4ab5-a84b-1bb16f41ea84",
+      "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
+      "start": 126.380000813802,
+      "duration": 6.1925,
+      "offset": 1.201,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 7.3935,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/770d8712-d3b5-4ab5-a84b-1bb16f41ea84.webm",
+      "name": "Impact du pieds. Puis résiduts de son."
     }
   ],
   "artDirection": "",
