@@ -759,7 +759,7 @@
     {
       "id": "a0e1e486-db26-4057-9092-46e7e370dcba",
       "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
-      "start": 120.38000081380208,
+      "start": 120.380000813802,
       "duration": 6.5735,
       "offset": 1.2,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -767,12 +767,13 @@
       "color": "#3885e8",
       "sourceDuration": 7.7735,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/a0e1e486-db26-4057-9092-46e7e370dcba.webm"
+      "audioPath": "audio/a0e1e486-db26-4057-9092-46e7e370dcba.webm",
+      "name": "Gens apeurés"
     },
     {
       "id": "76a1e1a7-ec9a-4d9f-ac0b-6ac9d8caa1ec",
       "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
-      "start": 120.38000081380208,
+      "start": 120.380000813802,
       "duration": 6.5335,
       "offset": 1.2,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -780,25 +781,27 @@
       "color": "#3885e8",
       "sourceDuration": 7.7335,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/76a1e1a7-ec9a-4d9f-ac0b-6ac9d8caa1ec.webm"
+      "audioPath": "audio/76a1e1a7-ec9a-4d9f-ac0b-6ac9d8caa1ec.webm",
+      "name": "Gens apeurés"
     },
     {
       "id": "d06be8f1-efb2-498d-ae13-bd228a8124d0",
       "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
-      "start": 120.38000081380208,
-      "duration": 5.9334999999999996,
+      "start": 120.380000813802,
+      "duration": 5.9334,
       "offset": 1.2,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "sourceDuration": 7.1335,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/d06be8f1-efb2-498d-ae13-bd228a8124d0.webm"
+      "audioPath": "audio/d06be8f1-efb2-498d-ae13-bd228a8124d0.webm",
+      "name": "Gens apeurés"
     },
     {
       "id": "6789719e-55eb-446c-92df-ed0bc22243cb",
       "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
-      "start": 120.38000081380208,
+      "start": 120.380000813802,
       "duration": 5.7335,
       "offset": 1.2,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -806,12 +809,13 @@
       "color": "#3885e8",
       "sourceDuration": 6.9335,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/6789719e-55eb-446c-92df-ed0bc22243cb.webm"
+      "audioPath": "audio/6789719e-55eb-446c-92df-ed0bc22243cb.webm",
+      "name": "Gens apeurés"
     },
     {
       "id": "1a269acd-6416-4697-84d9-d710b81ddaff",
       "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
-      "start": 120.38000081380208,
+      "start": 120.380000813802,
       "duration": 6.0135,
       "offset": 1.2,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -819,12 +823,13 @@
       "color": "#3885e8",
       "sourceDuration": 7.2135,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/1a269acd-6416-4697-84d9-d710b81ddaff.webm"
+      "audioPath": "audio/1a269acd-6416-4697-84d9-d710b81ddaff.webm",
+      "name": "Gens apeurés"
     },
     {
       "id": "8028f1ba-648e-4db4-ad6e-d6d762d67d46",
       "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
-      "start": 120.38000081380208,
+      "start": 120.380000813802,
       "duration": 5.9735,
       "offset": 1.2,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -832,20 +837,22 @@
       "color": "#3885e8",
       "sourceDuration": 7.1735,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/8028f1ba-648e-4db4-ad6e-d6d762d67d46.webm"
+      "audioPath": "audio/8028f1ba-648e-4db4-ad6e-d6d762d67d46.webm",
+      "name": "Gens apeurés"
     },
     {
       "id": "80dfe787-4bea-4526-8639-a36512cc64d9",
       "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
-      "start": 120.38000081380208,
-      "duration": 5.772499999999999,
+      "start": 120.380000813802,
+      "duration": 5.7724,
       "offset": 1.201,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "sourceDuration": 6.9735,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/80dfe787-4bea-4526-8639-a36512cc64d9.webm"
+      "audioPath": "audio/80dfe787-4bea-4526-8639-a36512cc64d9.webm",
+      "name": "Gens apeurés"
     },
     {
       "id": "770d8712-d3b5-4ab5-a84b-1bb16f41ea84",
