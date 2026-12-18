@@ -755,6 +755,32 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "Images du pieds à l'écran qui s'écrase lentement. Le pieds est vue de dessous. Il écrase le caméraman et ca coupe la diffusion, on voit un écran bruité. Sur la partie de l'écran des new qui diffusait les informations. La présentatrice est choquée. Puis, la diffusion se coupe pour revenir uniquement à la présentatrice."
+    },
+    {
+      "id": "a0e1e486-db26-4057-9092-46e7e370dcba",
+      "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
+      "start": 120.38000081380208,
+      "duration": 6.5735,
+      "offset": 1.2,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 7.7735,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/a0e1e486-db26-4057-9092-46e7e370dcba.webm"
+    },
+    {
+      "id": "76a1e1a7-ec9a-4d9f-ac0b-6ac9d8caa1ec",
+      "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
+      "start": 120.38000081380208,
+      "duration": 6.5335,
+      "offset": 1.2,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 7.7335,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/76a1e1a7-ec9a-4d9f-ac0b-6ac9d8caa1ec.webm"
     }
   ],
   "artDirection": "",
