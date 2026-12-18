@@ -742,7 +742,8 @@
       "color": "#3885e8",
       "sourceDuration": 24.9335,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/f3dc4fe6-d5dd-421d-98c9-7f39bc04ea81.webm"
+      "audioPath": "audio/f3dc4fe6-d5dd-421d-98c9-7f39bc04ea81.webm",
+      "muted": true
     },
     {
       "id": "fb1888b5-8903-4f73-ad4c-d19f58e5f704",
