@@ -377,7 +377,7 @@
     {
       "id": "d90c3840-1efb-4b86-97c8-da404a3eb8e9",
       "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
-      "start": 44.994814724392356,
+      "start": 44.9948147243924,
       "duration": 3,
       "offset": 0,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -434,9 +434,9 @@
     {
       "id": "fb606e21-a364-4ca6-bf46-87763c31a529",
       "trackId": "ea0c0681-6028-4b81-b997-6636be5bf8eb",
-      "start": 50.93333333333333,
-      "duration": 6.2105,
-      "offset": 1.203,
+      "start": 54.46666666666666,
+      "duration": 2.677166666666672,
+      "offset": 4.7363333333333335,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
       "authorName": "MatthisPC",
       "color": "#3885e8",
