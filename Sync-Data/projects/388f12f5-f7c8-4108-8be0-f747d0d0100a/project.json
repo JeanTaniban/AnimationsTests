@@ -712,13 +712,24 @@
     {
       "id": "d924796e-7dc1-4e71-8c15-326aaff555c3",
       "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
-      "start": 99.06666666666666,
+      "start": 99.0666666666667,
       "duration": 3,
       "offset": 0,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "Le clip est coupée avec une News importante."
+    },
+    {
+      "id": "fe070a06-be09-4e24-bc43-b053b7276d61",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 101.53333333333333,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "On y voit une présentatrice sur fond de news qui s'exprime."
     }
   ],
   "artDirection": "",
