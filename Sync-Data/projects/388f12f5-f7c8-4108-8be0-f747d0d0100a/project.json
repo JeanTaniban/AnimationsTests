@@ -732,20 +732,6 @@
       "text": "On y voit une présentatrice sur fond de news qui s'exprime."
     },
     {
-      "id": "f3dc4fe6-d5dd-421d-98c9-7f39bc04ea81",
-      "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
-      "start": 102.06666666666666,
-      "duration": 23.7135,
-      "offset": 1.22,
-      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
-      "authorName": "MatthisPC",
-      "color": "#3885e8",
-      "sourceDuration": 24.9335,
-      "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/f3dc4fe6-d5dd-421d-98c9-7f39bc04ea81.webm",
-      "muted": true
-    },
-    {
       "id": "fb1888b5-8903-4f73-ad4c-d19f58e5f704",
       "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
       "start": 102.046667480469,
@@ -758,6 +744,17 @@
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/fb1888b5-8903-4f73-ad4c-d19f58e5f704.webm",
       "name": "Voix de la présentatrice"
+    },
+    {
+      "id": "8bc20d00-509d-4810-9409-8531b4d78be1",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 120.580000813802,
+      "duration": 10,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Images du pieds à l'écran qui s'écrase lentement. Le pieds est vue de dessous. Il écrase le caméraman et ca coupe la diffusion, on voit un écran bruité. Sur la partie de l'écran des new qui diffusait les informations. La présentatrice est choquée. Puis, la diffusion se coupe pour revenir uniquement à la présentatrice."
     }
   ],
   "artDirection": "",
