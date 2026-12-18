@@ -320,32 +320,6 @@
       "text": "Marc attrape un paquet de chips. Regarde à l'intérieur. Il est vide. Il le jette ensuite plus loin au sol. Il grogne."
     },
     {
-      "id": "67d3e8b9-bc87-4054-8392-6d361828369e",
-      "trackId": "ea0c0681-6028-4b81-b997-6636be5bf8eb",
-      "start": 13.933333333333334,
-      "duration": 6.273499999999999,
-      "offset": 1.2,
-      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
-      "authorName": "MatthisPC",
-      "color": "#3885e8",
-      "sourceDuration": 7.4735,
-      "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/67d3e8b9-bc87-4054-8392-6d361828369e.webm"
-    },
-    {
-      "id": "d1b935cb-6c28-45fa-b018-3ec33bf6e476",
-      "trackId": "ea0c0681-6028-4b81-b997-6636be5bf8eb",
-      "start": 19.708592502170138,
-      "duration": 2.4125,
-      "offset": 1.201,
-      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
-      "authorName": "MatthisPC",
-      "color": "#3885e8",
-      "sourceDuration": 3.6135,
-      "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/d1b935cb-6c28-45fa-b018-3ec33bf6e476.webm"
-    },
-    {
       "id": "53acc4d0-cd27-48db-bef4-d1c0e90eafdd",
       "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
       "start": 22.75037027994792,
@@ -366,19 +340,6 @@
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "text": "AU fur et a mesure qu'il s'éloigne, le son de la télé se fait moins fort. Il arrive dans le couloir."
-    },
-    {
-      "id": "777f91b6-4244-441d-9426-4ac52102c575",
-      "trackId": "ea0c0681-6028-4b81-b997-6636be5bf8eb",
-      "start": 21.728148057725694,
-      "duration": 3.5534999999999997,
-      "offset": 1.2,
-      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
-      "authorName": "MatthisPC",
-      "color": "#3885e8",
-      "sourceDuration": 4.7535,
-      "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/777f91b6-4244-441d-9426-4ac52102c575.webm"
     },
     {
       "id": "5ee573e0-e3ca-4e2f-8aa2-f064ec737c5a",
