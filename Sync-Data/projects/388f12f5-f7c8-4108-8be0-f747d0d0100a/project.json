@@ -871,15 +871,16 @@
     {
       "id": "175f715a-daab-41b2-ad70-b082591f5d93",
       "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
-      "start": 126.27666625976562,
-      "duration": 21.199166666666667,
+      "start": 126.276666259766,
+      "duration": 21.19916,
       "offset": 1.201,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
       "authorName": "MatthisPC",
       "color": "#3885e8",
       "sourceDuration": 24.5335,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/175f715a-daab-41b2-ad70-b082591f5d93.webm"
+      "audioPath": "audio/175f715a-daab-41b2-ad70-b082591f5d93.webm",
+      "name": "Voix de la présentatrice"
     }
   ],
   "artDirection": "",
