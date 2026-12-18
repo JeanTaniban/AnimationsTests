@@ -748,7 +748,7 @@
     {
       "id": "fb1888b5-8903-4f73-ad4c-d19f58e5f704",
       "trackId": "64e64cc8-04aa-4a54-8598-b5c41800a955",
-      "start": 102.04666748046876,
+      "start": 102.046667480469,
       "duration": 19.5325,
       "offset": 1.201,
       "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
@@ -756,7 +756,8 @@
       "color": "#3885e8",
       "sourceDuration": 20.7335,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/fb1888b5-8903-4f73-ad4c-d19f58e5f704.webm"
+      "audioPath": "audio/fb1888b5-8903-4f73-ad4c-d19f58e5f704.webm",
+      "name": "Voix de la présentatrice"
     }
   ],
   "artDirection": "",
