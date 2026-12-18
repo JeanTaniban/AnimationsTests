@@ -647,6 +647,28 @@
       "sourceDuration": 24.0135,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/3c326245-5144-401f-81f5-7c87461201f2.webm"
+    },
+    {
+      "id": "73846c8e-68a4-46c5-a0b9-96965a78efb6",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 84.53688081781915,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Il la mâche lentement."
+    },
+    {
+      "id": "4dd81a6d-8df1-405e-8e8f-6314c831cddf",
+      "trackId": "fe023f31-ee0b-4d64-8036-c9bdf29407ca",
+      "start": 90.3354596077128,
+      "duration": 3,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "text": "Il fait un ahh, comme si il s'était régalé. Puis dit sur un ton blasé : \"dégeulasse\""
     }
   ],
   "artDirection": "",
