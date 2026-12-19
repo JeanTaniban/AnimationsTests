@@ -1,0 +1,57 @@
+name: Pocket TTS masculine voices
+on:
+  push:
+    branches: [test/patate-tts-neuronal]
+    paths: ['.github/workflows/patate-pocket-masculine.yml']
+permissions:
+  contents: read
+jobs:
+  pocket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install proven versions
+        run: |
+          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install 'pocket-tts==4.0.1' 'tokenizers==0.22.2' soundfile
+          pip check
+          python -c "import tokenizers; assert hasattr(tokenizers.Tokenizer, 'get_vocab_size')"
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version
+      - name: Generate variants
+        run: |
+          mkdir -p samples raw
+          pocket-tts generate --language french --voice marius --text "Chuuuuuuteeee... Ferme... ta gueule ! Tu sens le prouuut... après une raclette." --output-path raw/01.wav
+          pocket-tts generate --language french --voice javert --text "Chuuuuuuteeee... Ferme... ta gueule ! Tu sens le prouuut... après une raclette." --output-path raw/02.wav
+          pocket-tts generate --language french --voice jean --text "Chuuuuuuteeee... Ferme... ta gueule ! Tu sens le prouuut... après une raclette." --output-path raw/03.wav
+          for n in 01 02 03; do cp "raw/$n.wav" "samples/${n}_original.wav"; done
+          for n in 01 02 03; do
+            ffmpeg -hide_banner -loglevel error -y -i "raw/$n.wav" -af "atempo=0.78" "samples/${n}_ralenti.wav"
+          done
+      - name: Validate
+        run: |
+          python - <<'PY'
+          import glob, soundfile as sf, numpy as np
+          paths=sorted(glob.glob('samples/*.wav'))
+          assert len(paths)==6
+          for p in paths:
+              x,sr=sf.read(p)
+              rms=np.sqrt(np.mean(x*x))
+              peak=np.max(np.abs(x))
+              print(p,len(x)/sr,sr,rms,peak)
+              assert np.isfinite(x).all() and 2<len(x)/sr<25 and rms>.001 and np.mean(np.abs(x)>=.999)<.005
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: patate-pocket-masculine
+          path: samples/*.wav
+          retention-days: 7
