@@ -21,14 +21,19 @@ jobs:
           pip install 'pocket-tts==4.0.1' 'tokenizers==0.22.2' soundfile
           pip check
           python -c "import tokenizers; assert hasattr(tokenizers.Tokenizer, 'get_vocab_size')"
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version
       - name: Generate variants
         run: |
           mkdir -p samples raw
           pocket-tts generate --language french --text "Chuuuuuuteeee... Ferme... ta gueule ! Tu sens le prouuut... après une raclette." --output-path raw/01.wav
           pocket-tts generate --language french --text "Chhhhhut... Ferme ta gueule. Tu sens le prout... après une raclette !" --output-path raw/02.wav
           pocket-tts generate --language french --text "Chuuuuut ! Ferme ta gueule. Tu sens le prout après une raclette." --output-path raw/03.wav
+          for n in 01 02 03; do cp "raw/$n.wav" "samples/${n}_original.wav"; done
           for n in 01 02 03; do
-            cp "raw/$n.wav" "samples/${n}_original.wav"
             ffmpeg -hide_banner -loglevel error -y -i "raw/$n.wav" -af "atempo=0.78" "samples/${n}_ralenti.wav"
           done
       - name: Validate
