@@ -1,0 +1,76 @@
+name: Potato neural voice benchmark
+on:
+  push:
+    branches: [test/patate-tts-neuronal]
+    paths: ['.github/workflows/patate-tts-neuronal.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  voices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [pocket, qwen]
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsndfile1 sox ffmpeg
+          if [ "${{ matrix.engine }}" = pocket ]; then
+            pip install pocket-tts soundfile
+          else
+            pip install qwen-tts soundfile
+          fi
+      - name: Generate
+        run: |
+          mkdir -p samples
+          if [ "${{ matrix.engine }}" = pocket ]; then
+            pocket-tts generate --language french --text "Chuuut, ferme ta gueule. Tu sens le prout après une raclette." --output-path samples/pocket-fr.wav
+          else
+            python - <<'PY'
+          import torch, soundfile as sf
+          from qwen_tts import Qwen3TTSModel
+          torch.set_num_threads(2)
+          torch.manual_seed(42)
+          model = Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign", device_map="cpu", dtype=torch.bfloat16, attn_implementation="eager")
+          wavs, sr = model.generate_voice_design(
+              text="Chuuut, ferme ta gueule. Tu sens le prout après une raclette.",
+              language="French",
+              instruct="Native metropolitan French male. Very quiet breathy unvoiced whisper, close microphone, prolonged shushing, dry sarcastic delivery, a comedic pause after gueule. Never shout. Keep every word intelligible.",
+              max_new_tokens=256)
+          sf.write("samples/qwen-whisper-fr.wav", wavs[0], sr)
+          PY
+          fi
+      - name: Check generated WAV
+        run: |
+          python - <<'PY'
+          import glob, soundfile as sf, numpy as np
+          paths = glob.glob("samples/*.wav")
+          assert paths, "No audio"
+          for path in paths:
+              x,sr=sf.read(path)
+              duration=len(x)/sr
+              rms=float(np.sqrt(np.mean(x*x)))
+              peak=float(np.max(np.abs(x)))
+              print(path, duration, sr, rms, peak)
+              assert 2 <= duration <= 20 and sr >= 16000
+              assert np.isfinite(x).all() and rms > .001 and np.mean(np.abs(x)>=.999)<.005
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: patate-${{ matrix.engine }}
+          path: samples/*.wav
+          if-no-files-found: warn
+          retention-days: 7
