@@ -1,0 +1,41 @@
+name: Pocket TTS compatibility retry
+on:
+  push:
+    branches: [test/patate-tts-neuronal]
+    paths: ['.github/workflows/patate-pocket-retry.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pocket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install 'pocket-tts==4.0.1' 'tokenizers==0.22.2' soundfile
+          pip check
+          python -c "import tokenizers; assert hasattr(tokenizers.Tokenizer, 'get_vocab_size'); print(tokenizers.__version__)"
+      - name: Generate French reference
+        run: |
+          mkdir -p samples
+          pocket-tts generate --language french --text "Chuuut, ferme ta gueule. Tu sens le prout après une raclette." --output-path samples/pocket-fr.wav
+      - name: Validate audio
+        run: |
+          python - <<'PY'
+          import soundfile as sf, numpy as np
+          x,sr=sf.read('samples/pocket-fr.wav')
+          rms=np.sqrt(np.mean(x*x))
+          print('duration',len(x)/sr,'rms',rms)
+          assert np.isfinite(x).all() and 2<len(x)/sr<20 and rms>.001
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patate-pocket-fixed
+          path: samples/*.wav
+          retention-days: 7
