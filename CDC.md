@@ -32,3 +32,6 @@ Le zoom et le déplacement de la vue restent utilisables pendant la lecture sans
 
 ## Sync V0.18 — propriétés de clip et précision
 Modifier le nom, la description ou le texte conserve exactement les temps si ces champs n'ont pas changé. Les saisies temporelles modifiées sont validées explicitement, avec point ou virgule, sans validation HTML flottante des durées. Voir docs/CDC_SYNC_V018_CLIP_TIME.md.
+
+## Sync V0.19 — menu contextuel
+Le clic droit et l'appui long sur un clip ne déplacent pas le curseur. « Édition » ouvre directement les propriétés ; la bascule du mode édition reste dans la barre et au raccourci E. La découpe contextuelle utilise le curseur déjà placé. Voir docs/CDC_SYNC_V019_CONTEXT.md.

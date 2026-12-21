@@ -65,3 +65,6 @@ Pendant Play, Ctrl/Cmd+molette zoome autour du pointeur, Maj+molette défile hor
 
 ## Propriétés de clip V0.18
 Les champs début/durée d'un clip existant conservent leur précision et ne sont interprétés que si l'utilisateur les a modifiés. Le point et la virgule sont acceptés. Une modification réelle reste bornée (le dialogue permet de raccourcir un audio ; son extension se fait par les poignées de rognage). Les noms, descriptions et commentaires peuvent être changés même sur de très courtes prises ; aucune durée, offset ni référence source n'est arrondie ou réécrite à cette occasion. Une véritable saisie invalide reste dans le dialogue pour correction.
+
+## Menu contextuel V0.19
+Clic droit (PC) ou appui long (tactile) sur un clip : « Édition » est la première action et ouvre les propriétés, sans changer de mode ni déplacer le curseur. « Découper au curseur » utilise sa position actuelle et est désactivé si la découpe est impossible. Le mode édition se bascule uniquement avec son bouton ou E. Clic droit sur une zone vide : le positionnement et les actions de piste restent disponibles.

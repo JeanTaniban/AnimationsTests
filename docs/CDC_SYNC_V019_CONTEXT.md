@@ -1,0 +1,6 @@
+# Mission Sync V0.19 — menu contextuel et curseur
+- Objectif : sur un clip, première action « Édition », ouvrant directement son formulaire ; retirer les actions de bascule du mode édition de tous les menus contextuels. Le bouton dédié et le raccourci E restent disponibles.
+- Un clic droit ou appui long tactile sur un clip sélectionne la cible sans déplacer le curseur temporel, en mode normal et édition. Les actions de découpe utilisent le curseur préexistant et sont désactivées si la découpe est impossible. Le clic gauche, le montage et le clic droit sur une zone vide conservent leurs comportements.
+- Périmètre : showMenu dans Sync-App/app.mjs, tests Chromium PC et tactile, documentation et version/cache. Aucun changement de manifeste, données humaines ou fichiers audio.
+- Critères de test : menu ordonné et absence de bascule ; ouverture des propriétés et conservation du mode ; position précise (champ et curseur graphique) inchangée ; mute/unmute toujours disponible ; découpe au curseur à une position distincte du clic droit ; clic droit sur vide toujours positionnant. Tester la suite existante et le déploiement.
+- Risques : découpe à la position du clic plutôt qu'au curseur, interactions longues assimilées à un clic gauche. Tests Chromium avec événements souris et doigt ; Android physique non testé.

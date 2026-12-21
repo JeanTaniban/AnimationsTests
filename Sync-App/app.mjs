@@ -257,10 +257,13 @@ async function toggleClipMute(c){
 }
 function showMenu(e){
  if(!project()||!idle())return;e.preventDefault();const lane=e.target.closest(".lane"),node=e.target.closest("[data-clip-id]");if(!lane)return;
- if(lane.dataset.trackId){trackId=lane.dataset.trackId;$("tracks").value=trackId;}setPosition(Math.max(0,(e.clientX-lane.getBoundingClientRect().left)/zoom));selectClip(node?.dataset.clipId||"");
+ if(lane.dataset.trackId){trackId=lane.dataset.trackId;$("tracks").value=trackId;}
+ // A clip context menu targets the clip, not a new playback position. Empty lanes still seek.
+ if(!node)setPosition(Math.max(0,(e.clientX-lane.getBoundingClientRect().left)/zoom));
+ selectClip(node?.dataset.clipId||"");
  const menu=$("contextMenu");menu.replaceChildren();const add=(label,fn,disabled=false)=>{const item=el("button",label);item.disabled=disabled;item.onclick=()=>{closeMenu();fn();};menu.append(item);};
- const c=currentClip();add(editMode?"Quitter le mode édition":"Activer le mode édition",toggleEdit);
- if(c){add("Propriétés du clip",()=>task(()=>modifyClip(c)));if(c.audioPath){add(c.muted?"Unmute · Réactiver le son":"Mute · Couper le son",()=>task(()=>toggleClipMute(c)));add("Effets audio",()=>task(()=>clipEffects(c)));}add("Découper ici",()=>task(splitSelected),position-c.start<C.minClip||c.start+c.duration-position<C.minClip);add("Supprimer le clip",()=>task(removeSelected));}
+ const c=currentClip();
+ if(c){add("Édition",()=>task(()=>modifyClip(c)));if(c.audioPath){add(c.muted?"Unmute · Réactiver le son":"Mute · Couper le son",()=>task(()=>toggleClipMute(c)));add("Effets audio",()=>task(()=>clipEffects(c)));}add("Découper au curseur",()=>task(splitSelected),position-c.start<C.minClip||c.start+c.duration-position<C.minClip);add("Supprimer le clip",()=>task(removeSelected));}
  else{const t=track();if(t&&t.type!=="text_note"&&lane.dataset.trackId)add(t.muted?"Unmute · Réactiver la piste":"Mute · Couper la piste",()=>task(()=>edit(p=>{const target=p.tracks.find(x=>x.id===t.id);target.muted=!target.muted;})));add("Enregistrer ici",recordToggle,!track()||track().type==="text_note");add("Ajouter un commentaire",()=>$("note").click(),track()?.type!=="text_note");}
  menu.hidden=false;menu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-menu.offsetWidth-5))+"px";menu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-menu.offsetHeight-5))+"px";
 }
