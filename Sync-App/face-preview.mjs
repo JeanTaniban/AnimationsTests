@@ -1,4 +1,5 @@
 import {calibrateFrame,VISEME_STYLES,VISEMES} from "./face-calibration.mjs";
+import {HEAD_RANGES,headMotion} from "./face-head.mjs";
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
 const keys=Object.keys(VISEME_STYLES.a);
 
@@ -17,7 +18,17 @@ const refs={
  f:{c:{mouthRollLower:.8,...sym("mouthUpperUp",.55)},lip:[.13,.53]},
  s:{c:{...sym("mouthStretch",.65),jawOpen:.07},lip:[.10,.79]},
  ch:{c:{mouthFunnel:.61,mouthPucker:.42,jawOpen:.18},lip:[.20,.35]},
- happy:{...sym("mouthSmile",1),...sym("cheekSquint",.72),...sym("eyeSquint",.23),jawOpen:.50},
+ happy:{...sym("mouthSmile",.78),...sym("cheekSquint",.52),...sym("eyeSquint",.20),jawOpen:.42},
+ smileSmall:{...sym("mouthSmile",.24),...sym("cheekSquint",.06)},
+ smileShy:{mouthSmileLeft:.45,mouthSmileRight:.29,...sym("eyeLookDown",.40),...sym("cheekSquint",.12),...sym("mouthPress",.12)},
+ smileClosed:{...sym("mouthSmile",.55),...sym("cheekSquint",.25),...sym("mouthPress",.12)},
+ smileHuge:{...sym("mouthSmile",1),...sym("cheekSquint",.88),...sym("eyeSquint",.48),...sym("mouthStretch",.28),...sym("mouthUpperUp",.35),jawOpen:.66},
+ headPitchUp:{head:{pitch:-.85}},headPitchDown:{head:{pitch:.85}},
+ headYawLeft:{head:{yaw:.85}},headYawRight:{head:{yaw:-.85}},
+ headRollLeft:{head:{roll:.85}},headRollRight:{head:{roll:-.85}},
+ headMoveLeft:{head:{x:.9}},headMoveRight:{head:{x:-.9}},
+ headMoveUp:{head:{y:-.9}},headMoveDown:{head:{y:.9}},
+ headNear:{head:{z:.9}},headFar:{head:{z:-.9}},
  sad:{...sym("mouthFrown",.92),browInnerUp:1,...sym("eyeSquint",.12),jawOpen:.04},
  angry:{...sym("browDown",1),...sym("eyeSquint",.65),...sym("mouthPress",.7),...sym("noseSneer",.38),jawOpen:.04},
  surprise:{...sym("eyeWide",1),browInnerUp:.85,...sym("browOuterUp",1),mouthFunnel:.92,jawOpen:1},
@@ -35,7 +46,8 @@ const refs={
 };
 export function referencePose(id,strength=1){
  const entry=refs[id];if(!entry)throw Error("Pose de référence inconnue : "+id);
- const t=clamp(strength),coeffs=Object.fromEntries(Object.entries(entry.c||entry).map(([k,v])=>[k,v*t]));
+ const t=clamp(strength);if(entry.head)return {coeffs:{},headControls:Object.fromEntries(Object.entries(entry.head).map(([k,v])=>[k,v*t])),timeMs:0};
+ const coeffs=Object.fromEntries(Object.entries(entry.c||entry).map(([k,v])=>[k,v*t]));
  if(entry.lip){
   const style=Object.fromEntries(keys.map(k=>[k,VISEME_STYLES[id][k]*t]));
   return {coeffs,timeMs:0,lips:{open:mix(0,entry.lip[0],t),width:mix(.52,entry.lip[1],t),round:style.round,style:{...style,confidence:1,weights:VISEMES.map(p=>p.id===id?t:0)}}};
@@ -53,11 +65,12 @@ export function faceRig(frame,profile){
  if(!lips&&frame?.mouth){const [gap,width,curve]=frame.mouth;lips={open:clamp((gap-.007)/.28),width:clamp((width-.30)/.54),round:clamp(v("mouthPucker")*.86+v("mouthFunnel")*.74),curve};}
  const eyeL=frame?.eyes?.[0],eyeR=frame?.eyes?.[1],nose=frame?.nose;let roll=0,yaw=0;
  if(eyeL&&eyeR&&nose){roll=clamp(Math.atan2(eyeR[1]-eyeL[1],eyeR[0]-eyeL[0]),-.6,.6);const dx=eyeR[0]-eyeL[0];if(Math.abs(dx)>.01)yaw=clamp((nose[0]-(eyeL[0]+eyeR[0])/2)/dx,-.5,.5);}
+ const head=headMotion(frame);
  const eyes=[[-1,"Right"],[1,"Left"]].map(([sign,side])=>{
   const blink=v("eyeBlink"+side),squint=v("eyeSquint"+side),wide=v("eyeWide"+side),smile=v("mouthSmile"+side),cheek=v("cheekSquint"+side),down=v("browDown"+side),innerUp=v("browInnerUp"),outerUp=v("browOuterUp"+side);
   return {side,sign,x:sign*29,blink,wide,squint,cheek,smile,down,innerUp,outerUp,
    aperture:clamp((20+11*wide)*(1-blink)-12*squint-5*cheek-4*smile,0,31),
-   gazeX:clamp(sign*(v("eyeLookOut"+side)-v("eyeLookIn"+side))*16+yaw*5,-17,17),
+   gazeX:clamp(sign*(v("eyeLookOut"+side)-v("eyeLookIn"+side))*16,-17,17),
    gazeY:clamp((v("eyeLookDown"+side)-v("eyeLookUp"+side))*16,-16,16),
    inner:-43-19*innerUp+22*down,outer:-42-17*outerUp+2*down+4*avg("mouthFrown")};
  });
@@ -71,12 +84,13 @@ export function faceRig(frame,profile){
  // Emotion coefficients add asymmetric corners without replacing the measured gap.
  const sides=["Right","Left"].map(side=>({side,corner:center-22*v("mouthSmile"+side)+18*v("mouthFrown"+side)-6*v("mouthDimple"+side)-7*v("mouthUpperUp"+side),sneer:v("noseSneer"+side),upper:v("mouthUpperUp"+side),lower:v("mouthLowerDown"+side),press:v("mouthPress"+side),smile:v("mouthSmile"+side)}));
  const expression={joy:clamp(.78*smile+.22*avg("cheekSquint")),sadness:clamp(.70*frown+.30*v("browInnerUp")*(.3+.7*frown)),anger:clamp(.65*avg("browDown")+.19*avg("eyeSquint")+.16*press),surprise:clamp((.38*avg("eyeWide")+.28*avg("browOuterUp")+.34*jaw)*(1-.55*stretch)),disgust:clamp(.65*avg("noseSneer")+.27*avg("mouthUpperUp")+.08*frown),fear:clamp(.38*avg("eyeWide")+.26*v("browInnerUp")+.36*stretch)*(1-.6*art.round)};
- return {roll,yaw,eyes,jaw,smile,frown,pucker:art.round,funnel,press,stretch,close,center,shift,width,opening,sides,cheekPuff:v("cheekPuff"),art,expression,coeffs:c,visemeConfidence:confidence,visemes:lips?.style?.weights?.map(w=>w*confidence)||VISEMES.map(()=>0)};
+ return {roll,yaw,head,eyes,jaw,smile,frown,pucker:art.round,funnel,press,stretch,close,center,shift,width,opening,sides,cheekPuff:v("cheekPuff"),art,expression,coeffs:c,visemeConfidence:confidence,visemes:lips?.style?.weights?.map(w=>w*confidence)||VISEMES.map(()=>0)};
 }
 
 export function drawFace(canvas,frame,profile,{closeUp=false}={}){
  const g=canvas.getContext("2d");if(!g)return;const w=canvas.width,h=canvas.height;g.clearRect(0,0,w,h);const r=faceRig(frame,profile),a=r.art;
- g.save();g.translate(w/2,h*.49);const scale=Math.min(w/320,h/200)*(closeUp?1.1:1);g.scale(scale,scale);g.rotate(r.roll);g.lineCap="round";g.lineJoin="round";
+ const hMotion=r.head,hx=44*hMotion.x,hy=22*hMotion.y,hScale=1+.20*hMotion.z,hRoll=HEAD_RANGES.roll*hMotion.roll;
+ g.save();g.translate(w/2,h*.49);const scale=Math.min(w/320,h/200)*.81;g.scale(scale,scale);g.lineCap="round";g.lineJoin="round";
  const ellipse=(x,y,rx,ry,fill,stroke=null,line=2)=>{g.beginPath();g.ellipse(x,y,Math.max(.5,rx),Math.max(.5,ry),0,0,Math.PI*2);g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=line;g.stroke();}};
  const stroke=(color,line)=>{g.strokeStyle=color;g.lineWidth=line;g.stroke();};
  const ink="#29483b",shade="#4b794a";
@@ -84,12 +98,16 @@ export function drawFace(canvas,frame,profile,{closeUp=false}={}){
   g.beginPath();g.moveTo(-44,32);g.bezierCurveTo(-68,49,-111,48,-126,67);g.bezierCurveTo(-131,86,-66,88,-18,68);g.bezierCurveTo(-4,61,1,44,-2,31);g.closePath();g.fillStyle="#609b58";g.fill();stroke(ink,3.5);
   g.beginPath();g.moveTo(-115,69);g.quadraticCurveTo(-78,77,-49,55);stroke("#7fba69",5);
   ellipse(-4,61,42,18,"#76b462",ink,3);
+  // Flexible connection follows the rigid head while the rear body is anchored.
+  const nx=hx-Math.sin(hRoll)*48*hScale,ny=hy+Math.cos(hRoll)*48*hScale;
+  g.beginPath();g.moveTo(-28,50);g.quadraticCurveTo(nx-34,ny+20,nx-26,ny-10);g.quadraticCurveTo(nx,ny-35,nx+26,ny-10);g.quadraticCurveTo(nx+33,ny+24,25,70);g.quadraticCurveTo(-3,80,-28,50);g.closePath();g.fillStyle="#76b462";g.fill();stroke(ink,3);
  }
+ g.translate(hx,hy);g.rotate(hRoll);g.scale(hScale*(1-.09*Math.abs(hMotion.yaw)),hScale*(1-.08*Math.abs(hMotion.pitch)));
  const head=g.createLinearGradient(-55,-60,54,76);head.addColorStop(0,"#a9de7b");head.addColorStop(.55,"#83c66a");head.addColorStop(1,"#66a85a");
  const hw=71+11*r.cheekPuff,jx=r.shift*.38;
  // The lower contour follows the jaw rather than just translating a mouth sticker.
  g.beginPath();g.moveTo(0,-75);g.bezierCurveTo(-hw*.82,-75,-hw,-33,-hw,8);g.bezierCurveTo(-hw,48,jx-42,77+4*r.jaw,jx,78+4*r.jaw);g.bezierCurveTo(jx+42,77+4*r.jaw,hw,48,hw,8);g.bezierCurveTo(hw,-33,hw*.82,-75,0,-75);g.closePath();g.fillStyle=head;g.fill();stroke(ink,3.5);
- ellipse(-22,-47,22,10,"#b9ec93");g.save();g.translate(r.yaw*28,0);g.scale(1-Math.abs(r.yaw)*.19,1);
+ ellipse(-22,-47,22,10,"#b9ec93");g.save();g.translate(hMotion.yaw*22,hMotion.pitch*19);g.scale(1-Math.abs(hMotion.yaw)*.18,1-Math.abs(hMotion.pitch)*.10);
  for(const e of r.eyes){
   const {sign,x,aperture,blink,smile,cheek}=e,y=-14+2*cheek;
   ellipse(x+sign*(17+3*r.cheekPuff),19-5*smile,12+12*r.cheekPuff,7+9*r.cheekPuff,smile>.35?"#a1cf75":"#80b965");
@@ -139,6 +157,6 @@ export function drawFace(canvas,frame,profile,{closeUp=false}={}){
  if(a.protrude>.34){g.beginPath();g.moveTo(x-mw*.55,cy-7-open*.29);g.quadraticCurveTo(x,cy-12-open*.29,x+mw*.55,cy-7-open*.29);stroke("#b2dc8a",2);}
  for(const [sign,side] of [[-1,left],[1,right]])if(side.smile>.15){const xx=x+sign*(mw+3),yy=side.corner;g.beginPath();g.moveTo(xx-sign*2,yy-3);g.quadraticCurveTo(xx+sign*5,yy,xx+sign*3,yy+7);stroke(shade,2+side.smile);}
  g.restore();g.restore();
- canvas.dataset.valid=String(!!frame);canvas.dataset.time=frame?String(Math.round(frame.timeMs)):"";canvas.dataset.jaw=frame?String(r.jaw):"";
+ canvas.dataset.valid=String(!!frame);canvas.dataset.time=frame?String(Math.round(frame.timeMs)):"";canvas.dataset.jaw=frame?String(r.jaw):"";canvas.dataset.headX=String(hMotion.x);canvas.dataset.headY=String(hMotion.y);canvas.dataset.headZ=String(hMotion.z);canvas.dataset.headPitch=String(hMotion.pitch);canvas.dataset.headYaw=String(hMotion.yaw);canvas.dataset.headRoll=String(hMotion.roll);canvas.dataset.smile=String(r.smile);
  return r;
 }

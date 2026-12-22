@@ -12,11 +12,14 @@ try{
  const result=await page.evaluate(async()=>{
   const {ALL_POSES}=await import("/face-calibration.mjs"),{drawFace,referencePose}=await import("/face-preview.mjs");
   document.body.style.cssText="margin:8px;background:#fff;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;font:14px sans-serif;text-align:center";
-  const signatures=[],matches=[];
+  const signatures=[];
   for(const p of ALL_POSES){const box=document.createElement("div"),c=document.createElement("canvas");c.width=320;c.height=200;c.style.cssText="width:100%;background:#10222c;border-radius:8px";box.append(c,document.createTextNode(p.label));document.body.append(box);drawFace(c,referencePose(p.id),null,{closeUp:true});signatures.push(c.toDataURL());}
-  return {unique:new Set(signatures).size,total:signatures.length};
+  const main=[];
+  for(const id of ["neutral","headMoveRight","headMoveLeft","headMoveUp","headMoveDown","headNear"]){const box=document.createElement("div"),c=document.createElement("canvas");c.width=320;c.height=200;c.style.cssText="width:100%;background:#10222c;border-radius:8px";box.append(c,document.createTextNode("Corps · "+id));document.body.append(box);drawFace(c,referencePose(id));main.push(c);}
+  const patch=c=>Array.from(c.getContext("2d").getImageData(55,145,16,19).data),tail=patch(main[0]),rightPatch=patch(main[2]); 
+  return {unique:new Set(signatures).size,total:signatures.length,tailPresent:tail.some(v=>v>0),tailFixed:tail.every((v,i)=>v===rightPatch[i]),headMoved:main[0].toDataURL()!==main[2].toDataURL()};
  });
- assert.equal(result.total,38);assert.equal(result.unique,36);
+ assert.equal(result.total,54);assert.equal(result.unique,52);assert.ok(result.tailPresent&&result.tailFixed&&result.headMoved,JSON.stringify(result));
  if(process.env.FACE_RIG_SHEET)await page.screenshot({path:process.env.FACE_RIG_SHEET,fullPage:true});
- console.log("PASS 38 rendered Canvas references (36 unique including the three intentionally neutral references)");
+ console.log("PASS 54 rendered Canvas references (52 unique including the three intentionally neutral references), anchored rear body and moving head");
 }finally{await browser.close();await new Promise(r=>server.close(r));}

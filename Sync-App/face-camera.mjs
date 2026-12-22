@@ -1,3 +1,4 @@
+import {makeHeadOrigin} from "./face-head.mjs";
 import {makeFaceEngine} from "./face-engine.mjs";
 import {createFaceSegmenter,frameValid,unpackPreview} from "./face-data.mjs";
 async function workerEngine(){
@@ -23,7 +24,7 @@ export async function openFaceCamera({onPreview=()=>{},profile=null}={}){
   video=document.createElement("video");video.muted=true;video.playsInline=true;video.srcObject=stream;
   await video.play();if(document.hidden)throw Error("Application en arrière-plan.");if(!stream.getVideoTracks().length||stream.getVideoTracks().some(t=>t.readyState==="ended"))throw Error("Caméra interrompue.");
  }catch(e){release();throw e;}
- const segmenter=createFaceSegmenter({profile});let closed=false,started=null,callback=null,lastStamp=-Infinity,lastVideoTime=-1,interval=1000/30,slow=0,preview=null,lastFrame=-1,recent=[],validRun=0,lastValid=-Infinity,latest=[],terminal=null;
+ let segmenter=null,headOrigin=null;let closed=false,started=null,callback=null,lastStamp=-Infinity,lastVideoTime=-1,interval=1000/30,slow=0,preview=null,lastFrame=-1,recent=[],validRun=0,lastValid=-Infinity,latest=[],terminal=null;
  let pending=Promise.resolve(),queued=0,errors=[],deliver=async()=>{},fail=e=>{terminal=e;close();};
  const vf=typeof video.requestVideoFrameCallback==="function";
  const clear=()=>{if(callback!==null){if(vf)video.cancelVideoFrameCallback(callback);else cancelAnimationFrame(callback);}callback=null;};
@@ -54,13 +55,13 @@ export async function openFaceCamera({onPreview=()=>{},profile=null}={}){
    const good=frameValid(frame);validRun=good&&acquired-lastValid<=500?validRun+1:good?1:0;
    if(good)lastValid=acquired;
    recent.push(now);while(recent.length>2&&recent[0]<now-1000)recent.shift();
-   preview=unpackPreview(frame);
+   preview=unpackPreview(frame);if(preview&&headOrigin)preview={...preview,headOrigin};
    if(good){latest.push({at:acquired,frame});while(latest.length>16)latest.shift();}else latest=[];
    // During warmup, frames are used exclusively for readiness/preview. None are saved.
    if(started!==null&&acquired>=started){
     const t=Math.max(0,Math.round(acquired-started));if(t>lastFrame){
      const saved=frame.slice(0);new DataView(saved).setUint32(0,t,true);lastFrame=t;
-     preview=unpackPreview(saved);onUpdate(preview,good);queue(segmenter.push(saved));
+     preview=unpackPreview(saved);if(preview&&headOrigin)preview={...preview,headOrigin};onUpdate(preview,good);queue(segmenter.push(saved));
     }
    }
    onPreview(preview,good);
@@ -80,12 +81,13 @@ export async function openFaceCamera({onPreview=()=>{},profile=null}={}){
   },
   start(at,{onUpdate:update=()=>{},onSegment=async()=>{},onError=()=>{}}={}){
    if(closed||started!==null||document.hidden||validRun<1||performance.now()-lastValid>=500)throw Error("Visage non prêt. Réessayez.");
+   headOrigin=makeHeadOrigin(latest.slice(-5).map(x=>unpackPreview(x.frame)));segmenter=createFaceSegmenter({profile,headOrigin});if(preview&&headOrigin)preview={...preview,headOrigin};
    started=at;deliver=onSegment;onUpdate=update;
    let notified=false;fail=e=>{if(!closed&&!notified){notified=true;onError(e);}};
   },
   finish(now=performance.now()){
    const duration=Math.max(0,(now-started)/1000);close();
-   queue(segmenter.finish(duration));return pending.then(()=>{if(errors.length)throw Error([...new Set(errors)].join(" ; "));});
+   if(segmenter)queue(segmenter.finish(duration));return pending.then(()=>{if(errors.length)throw Error([...new Set(errors)].join(" ; "));});
   },close};
  schedule();
  return result;

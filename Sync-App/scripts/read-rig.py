@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read Sync SYNCRIG1 animation data without MediaPipe or calibration."""
+"""Read Sync SYNCRIG1/SYNCRIG2 animation data without MediaPipe or calibration."""
 import argparse
 import bisect
 import gzip
@@ -23,7 +23,7 @@ def load_rig(path):
     if len(raw) > MAX_BYTES:
         raise ValueError("Animation exceeds decompressed size limit")
     rig = json.loads(raw)
-    if rig.get("format") != "SYNCRIG1" or rig.get("version") != 1 or rig.get("scale") != 1000:
+    if (rig.get("format"), rig.get("version")) not in (("SYNCRIG1", 1), ("SYNCRIG2", 2)) or rig.get("scale") != 1000:
         raise ValueError("Unsupported animation format")
     duration, channels, rows = rig["duration"], rig["channels"], rig["frames"]
     if (not isinstance(duration, (float, int)) or not math.isfinite(duration) or duration <= 0

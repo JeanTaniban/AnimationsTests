@@ -38,7 +38,7 @@ jobs:
       - name: Stage only public application shell
         run: |
           mkdir -p _site
-          for file in index.html style.css core.mjs app.mjs face-data.mjs face-calibration.mjs face-preview.mjs face-animation.mjs face-engine.mjs face-camera.mjs face-worker.js mic-limiter.mjs manifest.webmanifest icon.svg sw.js; do
+          for file in index.html style.css core.mjs app.mjs face-data.mjs face-calibration.mjs face-preview.mjs face-head.mjs face-animation.mjs face-engine.mjs face-camera.mjs face-worker.js mic-limiter.mjs manifest.webmanifest icon.svg sw.js; do
             cp "Sync-App/$file" "_site/$file"
           done
           bash Sync-App/scripts/stage-face-assets.sh _site/vendor/face

@@ -1,6 +1,6 @@
 import {C} from "./core.mjs";
 import {decodeFaceBlob,compressFaceBlob,unpackFaceBlob,unpackPreview} from "./face-data.mjs";
-import {ALL_POSES,setupPoses,summarizePose,buildCalibration,validCalibration} from "./face-calibration.mjs";
+import {ALL_POSES,HEAD_POSES,setupPoses,summarizePose,buildCalibration,validCalibration} from "./face-calibration.mjs";
 import {drawFace,referencePose} from "./face-preview.mjs";
 import {buildAnimationBlob,decodeAnimationBlob} from "./face-animation.mjs";
 (function browserApp(){
@@ -275,7 +275,7 @@ function showMenu(e){
  selectClip(node?.dataset.clipId||"");
  const menu=$("contextMenu");menu.replaceChildren();const add=(label,fn,disabled=false)=>{const item=el("button",label);item.disabled=disabled;item.onclick=()=>{closeMenu();fn();};menu.append(item);};
  const c=currentClip();
- if(c){add("Édition",()=>task(()=>modifyClip(c)));if(c.audioPath){add(c.muted?"Unmute · Réactiver le son":"Mute · Couper le son",()=>task(()=>toggleClipMute(c)));add("Effets audio",()=>task(()=>clipEffects(c)));}if(c.facePath){add("Recaler la synchro (ms)",()=>task(()=>recalibrateTiming(c)));add("Exporter les keymaps",()=>task(async()=>download(c.id+".face",await unpackFaceBlob(await mediaBlob(project(),c)))));add("Exporter animation JSON",()=>task(()=>exportAnimation(c)));if(!c.rigPath)add("Générer données d’animation",()=>task(()=>deriveAnimation(c)));}add("Découper au curseur",()=>task(splitSelected),position-c.start<C.minClip||c.start+c.duration-position<C.minClip);add("Supprimer le clip",()=>task(removeSelected));}
+ if(c){add("Édition",()=>task(()=>modifyClip(c)));if(c.audioPath){add(c.muted?"Unmute · Réactiver le son":"Mute · Couper le son",()=>task(()=>toggleClipMute(c)));add("Effets audio",()=>task(()=>clipEffects(c)));}if(c.facePath){add("Recaler la synchro (ms)",()=>task(()=>recalibrateTiming(c)));add("Exporter les keymaps",()=>task(async()=>download(c.id+".face",await unpackFaceBlob(await mediaBlob(project(),c)))));add("Exporter animation JSON",()=>task(()=>exportAnimation(c)));add(c.rigPath?"Régénérer données d’animation":"Générer données d’animation",()=>task(()=>deriveAnimation(c)));}add("Découper au curseur",()=>task(splitSelected),position-c.start<C.minClip||c.start+c.duration-position<C.minClip);add("Supprimer le clip",()=>task(removeSelected));}
  else{const t=track();if(t&&C.isAudioTrack(t)&&lane.dataset.trackId)add(t.muted?"Unmute · Réactiver la piste":"Mute · Couper la piste",()=>task(()=>edit(p=>{const target=p.tracks.find(x=>x.id===t.id);target.muted=!target.muted;})));add("Enregistrer ici",recordToggle,!track()||(captureMode==="face"?track().type==="text_note":!C.isAudioTrack(track())));add("Ajouter un commentaire",()=>$("note").click(),track()?.type!=="text_note");}
  menu.hidden=false;menu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-menu.offsetWidth-5))+"px";menu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-menu.offsetHeight-5))+"px";
 }
@@ -635,8 +635,8 @@ function paintReference(canvas,id,animate=false){
  const token={};poseAnimations.set(canvas,token);
  const paint=t=>drawFace(canvas,referencePose(id,t),null,{closeUp:true});
  if(!animate){paint(1);return;}
- const start=performance.now();paint(0);
- function tick(now){if(poseAnimations.get(canvas)!==token||!$("faceSetupDialog").open||!canvas.getClientRects().length)return;const t=Math.min(1,(now-start)/650);paint(t*t*(3-2*t));if(t<1)requestAnimationFrame(tick);}
+ const movement=HEAD_POSES.some(p=>p.id===id),start=performance.now();paint(0);
+ function tick(now){if(poseAnimations.get(canvas)!==token||!$("faceSetupDialog").open||!canvas.getClientRects().length)return;const t=Math.min(1,(now-start)/(movement?2100:650)),phase=movement?(1-Math.cos(3*Math.PI*t))/2:t*t*(3-2*t);paint(phase);if(t<1)requestAnimationFrame(tick);}
  requestAnimationFrame(tick);
 }
 function showPoseDemo(){
@@ -652,7 +652,7 @@ function showProfileManager(){
  options($("faceProfileSelect"),[["","Sans calibration"],...faceProfiles.map(p=>[p.id,p.name])],activeFaceProfile);
  const profile=faceProfiles.find(p=>p.id===activeFaceProfile);$("faceProfileName").value=profile?.name||"";
  for(const id of ["faceProfileRedo","faceProfileRename","faceProfileDelete"])$(id).disabled=!profile;
- setupStatus(profile?"Profil actif : "+profile.name:"Aucun profil actif.");
+ setupStatus(profile?"Profil actif : "+profile.name+(profile.calibration.v===1?" · Recalibrer pour les nouveaux sourires.":" · Sourires calibrés"):"Aucun profil actif.");
 }
 function setupName(){
  const name=$("faceProfileName").value.trim();if(!name||name.length>60)throw Error("Saisis un nom de profil.");return name;
@@ -676,7 +676,7 @@ async function beginSetup(existing){
  setupStatus("Préparation de la caméra…");renderSetupPose();
  try{
   const {openFaceCamera}=await import("./face-camera.mjs");
-  const camera=await openFaceCamera({onPreview:(frame,good)=>{if(setup!==s)return;drawFace($("faceSetupCanvas"),frame,s.reviewCalibration||existing?.calibration,{closeUp:true});if(!s.ready&&good)setupStatus("Visage détecté · stabilisation…");}});
+  const camera=await openFaceCamera({onPreview:(frame,good)=>{if(setup!==s)return;drawFace($("faceSetupCanvas"),frame&&s.samples.neutral?.headOrigin?{...frame,headOrigin:s.samples.neutral.headOrigin}:frame,s.reviewCalibration||existing?.calibration,{closeUp:true});if(!s.ready&&good)setupStatus("Visage détecté · stabilisation…");}});
   if(setup!==s){camera.close();return;}s.camera=camera;await camera.ready();if(setup!==s)return;s.ready=true;renderSetupPose();setupStatus("Maintiens la pose et appuie sur Capturer.");
  }catch(e){if(setup===s){endSetup();showProfileManager();setupStatus(e.message);}}
 }
@@ -697,7 +697,7 @@ function bindFaceSetup(){
  $("faceSetupStep").onchange=()=>{if(setup&&!setup.capturing){setup.index=Number($("faceSetupStep").value);renderSetupPose();}};
  $("faceSetupCapture").onclick=action(async()=>{const s=setup;if(!s?.ready||s.capturing)return;s.capturing=true;renderSetupPose();setupStatus("Garde la pose…");
   try{const frames=await s.camera.snapshot();if(setup!==s)return;s.samples[s.poses[s.index].id]=summarizePose(frames.map(unpackPreview));if(s.index<s.poses.length-1)s.index++;if(Object.keys(s.samples).length===s.poses.length){
-    s.reviewCalibration=null;try{s.reviewCalibration=buildCalibration(s.samples);setupStatus("Calibration prête : compare le suivi réel à la cible, puis enregistre.");}catch(e){setupStatus(e.message);}
+    s.reviewCalibration=null;try{s.reviewCalibration=buildCalibration(s.samples);setupStatus(new Set(s.reviewCalibration.smile).size<6?"Certains sourires se ressemblent. Reprends les poses si besoin, puis enregistre.":"Calibration prête : compare le suivi réel à la cible, puis enregistre.");}catch(e){setupStatus(e.message);}
    }else setupStatus("Pose capturée. Pose suivante.");}
   finally{if(setup===s){s.capturing=false;renderSetupPose();}}
  });
@@ -757,7 +757,7 @@ async function prepareFace(profile){
   localStorage.setItem("sync-face-sharing","accepted");
  }
  const {openFaceCamera}=await import("./face-camera.mjs");
- msg("Préparation de la caméra et du suivi facial…");
+ msg("Préparation du visage… garde la tête en position neutre jusqu’au départ.");
  const camera=await openFaceCamera({profile,onPreview:()=>queueFacePaint()});preparingFaceSession=camera;
  try{await camera.ready();return camera;}catch(e){camera.close();preparingFaceSession=null;throw e;}
 }
