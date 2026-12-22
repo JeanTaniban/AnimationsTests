@@ -162,3 +162,10 @@ check("clip mute survives split, undo and scene migration",C.split(muted,9,testI
  const [l,r]=C.split(f,1.4,id(6));const after={...p,clips:[l,r,a]};
  check("face clip split, trim, history and scenes preserve source ranges",C.validate(after)===after&&r.facePath==="face/"+id(6)+".face"&&Math.abs(r.offset-.9)<1e-9&&C.trim(f,"right",20).duration===1.5&&C.eq(C.applyHistory(after,C.historyPatch(p,after)),p)&&C.sceneView(C.withScenes(p),p.id).clips.length===2);
 }
+
+{
+ const first={id:"one",facePath:"face/one.face",faceTakeId:"take",start:1,duration:1,offset:.12},next={...first,id:"two",facePath:"face/two.face",start:2},audio={id:"audio",start:1,audioPath:"audio/a.wav"},other={...first,id:"other",faceTakeId:"other",start:5};
+ const clips=[first,next,audio,other],shift=C.shiftFaceClips(clips,"one",-120,true);
+ check("millisecond recalage shifts only the selected facial take, preserving clip offsets and duration",shift[0].start===.88&&shift[1].start===1.88&&shift[0].offset===.12&&shift[0].duration===1&&shift[2]===audio&&shift[3]===other&&C.shiftFaceClips(clips,"one",40)[1]===next);
+ let rejected=false;try{C.shiftFaceClips(clips,"one",-2000,true);}catch{rejected=true;}check("recalage never silently clamps a take outside timeline",rejected);
+}

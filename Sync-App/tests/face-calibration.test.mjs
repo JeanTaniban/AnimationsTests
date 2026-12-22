@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import {BLENDSHAPES,packFrame,unpackPreview,buildFaceBlob,decodeFaceBlob,compressFaceBlob,createFaceSegmenter} from "../face-data.mjs";
+import {setupPoses,REQUIRED_POSES,summarizePose,buildCalibration,validCalibration,calibrateFrame} from "../face-calibration.mjs";
+import {faceRig} from "../face-preview.mjs";
+const poses=setupPoses(()=>.2);assert.equal(poses.length,REQUIRED_POSES.length+6);assert.equal(new Set(poses.map(p=>p.id)).size,poses.length);
+const geometry={neutral:[.008,.55],a:[.25,.62],e:[.08,.7],i:[.03,.82],o:[.11,.42],u:[.035,.33],ou:[.045,.30],m:[0,.54],l:[.085,.56],f:[.015,.56],s:[.018,.68],ch:[.05,.45],surprise:[.28,.6]};
+function frame(id,t=0,jaw=.9){
+ const [gap,w]=geometry[id]||geometry.neutral,x=.5,y=.64,scale=.35,p=Array.from({length:478},()=>({x,y,z:0})),point=(i,x,y)=>p[i]={x,y,z:0};
+ point(33,x-scale/2,.42);point(263,x+scale/2,.42);point(61,x-scale*w/2,y);point(291,x+scale*w/2,y);point(13,x,y-gap*scale/2);point(14,x,y+gap*scale/2);point(0,x,y-(gap+.04)*scale/2);point(17,x,y+(gap+.04)*scale/2);
+ const coeffs=BLENDSHAPES.map(categoryName=>({categoryName,score:categoryName==="jawOpen"?jaw:categoryName.startsWith("eyeBlink")&&id==="closed"?.9:categoryName.startsWith("browDown")&&id==="angry"?.8:.1}));
+ return packFrame({faceLandmarks:[p],faceBlendshapes:[{categories:coeffs}],facialTransformationMatrixes:[{data:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}]},t);
+}
+const samples=Object.fromEntries(poses.map(p=>[p.id,summarizePose(Array.from({length:5},()=>unpackPreview(frame(p.id))))]));
+const profile=buildCalibration(samples);assert.ok(validCalibration(profile));assert.throws(()=>buildCalibration({...samples,a:samples.m,surprise:samples.m}));assert.throws(()=>summarizePose([unpackPreview(frame("a")),unpackPreview(frame("m")),unpackPreview(frame("a"))]));
+console.log("PASS guided poses, six distinct random gestures, robust median and rejection of degenerate calibration");
+const m=faceRig(unpackPreview(frame("m")),profile),a=faceRig(unpackPreview(frame("a",0,.01)),profile),ou=faceRig(unpackPreview(frame("ou")),profile),i=faceRig(unpackPreview(frame("i")),profile);
+assert.ok(m.opening<3&&a.opening>36&&i.width>ou.width+20&&ou.pucker>.5,JSON.stringify({m:m.opening,a:a.opening,ou:ou.width,i:i.width,pucker:ou.pucker}));
+assert.ok(faceRig(unpackPreview(frame("closed")),profile).eyes.every(e=>e.aperture<3));
+console.log("PASS lips geometry overrides contradictory blendshape, M closure, A aperture, I/OU distinction and calibrated blink");
+const raw=buildFaceBlob([frame("m"),frame("a",100),frame("ou",200)],.3,profile),decoded=await decodeFaceBlob(await compressFaceBlob(raw));assert.deepEqual(decoded.meta.calibration,profile);assert.deepEqual(decoded.at(.1),unpackPreview(frame("a",100)));assert.deepEqual(faceRig(decoded.at(.1),decoded.meta.calibration),faceRig(unpackPreview(frame("a",100)),profile));assert.ok(!("name" in decoded.meta.calibration));assert.equal((await decodeFaceBlob(buildFaceBlob([frame("m")],.1))).meta.calibration,undefined);
+const seg=createFaceSegmenter({maxMs:100,profile});let parts=[];parts.push(...seg.push(frame("m")));parts.push(...seg.push(frame("a",110)));parts.push(...seg.finish(.2));assert.equal(parts.length,2);for(const p of parts)assert.deepEqual((await decodeFaceBlob(p.blob)).meta.calibration,profile);
+console.log("PASS portable bounded numeric profile in every segment, exact raw frame preserved, legacy compatible");

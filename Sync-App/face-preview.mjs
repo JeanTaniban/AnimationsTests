@@ -1,7 +1,9 @@
+import {calibrateFrame} from "./face-calibration.mjs";
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 // Continuous, asymmetric cartoon rig. MediaPipe left/right refer to the subject,
 // not the viewer. Coefficients are never classified as an emotion or modified in storage.
-export function faceRig(frame){
+export function faceRig(frame,profile){
+ frame=calibrateFrame(frame,profile);const lips=frame?.lips;
  const c=frame?.coeffs||{},v=n=>clamp(Number(c[n])||0,0,1),avg=n=>(v(n+"Left")+v(n+"Right"))/2;
  const eyeL=frame?.eyes?.[0],eyeR=frame?.eyes?.[1],nose=frame?.nose;let roll=0,yaw=0;
  if(eyeL&&eyeR&&nose){roll=clamp(Math.atan2(eyeR[1]-eyeL[1],eyeR[0]-eyeL[0]),-.6,.6);const dx=eyeR[0]-eyeL[0];if(Math.abs(dx)>.01)yaw=clamp((nose[0]-(eyeL[0]+eyeR[0])/2)/dx,-.5,.5);}
@@ -13,15 +15,15 @@ export function faceRig(frame){
    gazeY:clamp((v("eyeLookDown"+side)-v("eyeLookUp"+side))*13,-12,12),
    inner:-43-18*innerUp+20*down,outer:-42-16*outerUp+3*down+4*avg("mouthFrown")};
  });
- const jaw=v("jawOpen"),smile=avg("mouthSmile"),frown=avg("mouthFrown"),pucker=v("mouthPucker"),funnel=v("mouthFunnel"),press=avg("mouthPress"),stretch=avg("mouthStretch"),close=v("mouthClose");
+ const jaw=lips?lips.open:v("jawOpen"),smile=avg("mouthSmile"),frown=avg("mouthFrown"),pucker=lips?lips.round:v("mouthPucker"),funnel=v("mouthFunnel"),press=avg("mouthPress"),stretch=avg("mouthStretch"),close=v("mouthClose");
  const center=25+5*jaw,shift=11*(v("jawLeft")-v("jawRight"))+10*(v("mouthLeft")-v("mouthRight"));
- const width=clamp(28+13*smile+10*stretch-17*pucker-13*funnel-5*press,9,47);
- const opening=clamp(1.7+37*jaw+14*funnel+4*pucker-27*close-10*press,1.3,46);
+ const width=lips?clamp(13+33*lips.width,9,47):clamp(28+13*smile+10*stretch-17*pucker-13*funnel-5*press,9,47);
+ const opening=lips?1.3+43*lips.open:clamp(1.7+37*jaw+14*funnel+4*pucker-27*close-10*press,1.3,46);
  const sides=["Right","Left"].map(side=>({corner:center-22*v("mouthSmile"+side)+18*v("mouthFrown"+side)-6*v("mouthDimple"+side)-6*v("mouthUpperUp"+side),sneer:v("noseSneer"+side),upper:v("mouthUpperUp"+side),lower:v("mouthLowerDown"+side),press:v("mouthPress"+side),smile:v("mouthSmile"+side)}));
  return {roll,yaw,eyes,jaw,smile,frown,pucker,funnel,press,stretch,close,center,shift,width,opening,sides,cheekPuff:v("cheekPuff"),tongue:v("tongueOut")};
 }
-export function drawFace(canvas,frame){
- const g=canvas.getContext("2d");if(!g)return;const w=canvas.width,h=canvas.height;g.clearRect(0,0,w,h);const r=faceRig(frame);
+export function drawFace(canvas,frame,profile){
+ const g=canvas.getContext("2d");if(!g)return;const w=canvas.width,h=canvas.height;g.clearRect(0,0,w,h);const r=faceRig(frame,profile);
  g.save();g.translate(w/2,h*.49);g.scale(w/320,w/320);g.rotate(r.roll);g.lineCap="round";g.lineJoin="round";
  const ellipse=(x,y,rx,ry,fill,stroke=null,line=2)=>{g.beginPath();g.ellipse(x,y,Math.max(.5,rx),Math.max(.5,ry),0,0,Math.PI*2);g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=line;g.stroke();}};
  const stroke=(color,line)=>{g.strokeStyle=color;g.lineWidth=line;g.stroke();};

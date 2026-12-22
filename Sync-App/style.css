@@ -90,12 +90,12 @@ footer{grid-area:controls;position:relative;min-width:0;padding:8px 10px max(8px
 .edit-mode .clip:not(.live){touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden;padding-left:9px;padding-right:9px}
 .edit-mode .clip-selected{outline:2px solid #fff;outline-offset:1px;z-index:2}
 .edit-mode .clip.dragging{z-index:2;opacity:.85;cursor:grabbing;box-shadow:0 3px 12px #0009}
-.trim-grip{position:absolute;top:0;bottom:0;width:10px;display:block;background:#ffffff30;cursor:ew-resize;touch-action:none}
+.trim-grip{position:absolute;top:0;bottom:0;width:min(10px,30%);display:block;background:#ffffff30;cursor:ew-resize;touch-action:none}
 .trim-grip:after{content:"";position:absolute;top:30%;bottom:30%;width:2px;background:#fff9;left:4px;border-radius:1px}
 .trim-grip.left{left:0}.trim-grip.right{right:0}
 .context-menu{position:fixed;z-index:30;background:#1d2b3d;border:1px solid #40546b;border-radius:10px;padding:5px;min-width:185px;box-shadow:0 12px 30px #0009;display:grid;gap:3px}
 .context-menu button{text-align:left;background:transparent;border:0;min-height:35px}.context-menu button:hover:not(:disabled){background:#2c4056}
-@media (pointer:coarse){.trim-grip{width:14px}.trim-grip:after{left:6px}.edit-mode .clip:not(.live){padding-left:15px;padding-right:15px}}
+@media (pointer:coarse){.trim-grip{width:min(14px,30%)}.trim-grip:after{left:50%;transform:translateX(-50%)}.edit-mode .clip:not(.live){padding-left:15px;padding-right:15px}}
 @media (pointer:fine) and (min-width:950px){body{--track-width:190px;grid-template-columns:minmax(0,1fr) 248px;grid-template-rows:58px minmax(0,1fr);grid-template-areas:"header project" "workspace controls"}.workspace{padding:0 14px 12px}.timelinebar{padding:8px 0}.editbar{padding-bottom:8px}.trackhead{padding:10px 12px}.trackhead strong{font-size:14px}.tracktools{gap:6px}.trackhead button{min-width:34px}.brand strong{font-size:27px}.brand small{font-size:10px}.projectbar{padding:8px}.editbar button{min-height:36px;font-size:13px}#selectionInfo{font-size:12px}.sourcebar button,.transport button{min-height:42px}.monitor small{display:block}footer{padding:14px;gap:14px}.clip{font-size:13px}}
 
 .history-tools{display:flex;gap:4px;flex-shrink:0}.history-tools button{font-size:20px;line-height:1;min-width:36px;min-height:36px;padding:4px 7px}.history-tools button:not(:disabled){color:#a5f4dd}.history-tools button:disabled{opacity:.35}@media(pointer:coarse){.history-tools button{min-width:38px;min-height:40px}}@media(max-width:360px){.editbar{gap:3px;flex-wrap:wrap}.history-tools{gap:2px}.editbar button{padding:4px 5px}#selectionInfo{flex:1;min-width:40px}}
@@ -206,3 +206,14 @@ footer{grid-area:controls;position:relative;min-width:0;padding:8px 10px max(8px
  .timelinebar #addTrack,.timelinebar #facePreviewToggle,.timelinebar #foldTop{font-size:11px;padding:4px 5px;min-height:32px}
 }
 @media (orientation:portrait) and (max-width:350px){.timelinebar{gap:3px}.timelinebar input[type=number]{width:50px}.timelinebar input[type=range]{width:42px}}
+#faceSetup{min-height:34px;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:5px 8px;flex:0 1 auto}
+#faceSetup:not([hidden]){display:block}
+#faceSetupDialog{width:min(95%,520px);overflow:auto}
+#faceSetupDialog [hidden]{display:none!important}
+.setup-actions{display:flex;flex-wrap:wrap;gap:7px}.setup-actions button{flex:1;min-width:108px;min-height:40px}
+.setup-progress{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px}.setup-progress progress{flex:1;accent-color:var(--accent)}
+.setup-preview{display:grid;grid-template-columns: minmax(110px,160px) 1fr;align-items:center;gap:12px;margin:12px 0}
+.setup-preview canvas{width:100%;background:#10222c;border:1px solid var(--line);border-radius:8px}
+.setup-preview h3{margin:0;font-size:19px}.setup-preview p{margin:5px 0;font-size:14px}
+#faceSetupStatus{min-height:1.5em;margin:10px 0 0;color:var(--accent)}
+@media(orientation:landscape) and (max-height:430px){#faceSetupDialog{padding:10px 14px;max-height:96dvh}#faceSetupDialog h2{font-size:17px}#faceSetupDialog label{margin:5px 0}.setup-preview{margin:5px 0;grid-template-columns:110px 1fr}.setup-preview h3{font-size:17px}.setup-actions button{min-height:36px}#faceSetupDialog .actions{margin-top:7px}}

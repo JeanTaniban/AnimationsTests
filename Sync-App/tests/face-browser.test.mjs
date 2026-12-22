@@ -5,7 +5,13 @@ import {readFile} from "node:fs/promises";
 import {resolve,extname} from "node:path";
 import {BLENDSHAPES,decodeFaceBlob,unpackFaceBlob} from "../face-data.mjs";
 const dir=resolve("Sync-App"),types={".html":"text/html",".mjs":"text/javascript",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".webmanifest":"application/manifest+json"};
-const fakeVision=`export const FilesetResolver={forVisionTasks:async()=>({})};export const FaceLandmarker={createFromOptions:async()=>({detectForVideo(frame,stamp){return {faceLandmarks:[Array.from({length:478},(_,i)=>({x:i===33?.3:i===263?.7:.5,y:.5,z:-.05}))],faceBlendshapes:[{categories:${JSON.stringify(BLENDSHAPES)}.map(categoryName=>({categoryName,score:categoryName==="jawOpen"?.5+.4*Math.sin(stamp/300):.1}))}],facialTransformationMatrixes:[{data:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}]};},close(){}})};`;
+const fakeVision=`export const FilesetResolver={forVisionTasks:async()=>({})};export const FaceLandmarker={createFromOptions:async()=>({detectForVideo(frame,stamp){
+ const label=globalThis.document?.getElementById("faceSetupPose")?.textContent;
+ const poses={"Visage neutre":[.008,.55],"A":[.25,.62],"É / È":[.08,.7],"I":[.03,.82],"O":[.11,.42],"U":[.035,.33],"OU":[.045,.30],"M / B / P":[0,.54],"L / LA":[.085,.56],"F / V":[.015,.56],"S / Z":[.018,.68],"CH / J":[.05,.45],"Surprise":[.28,.6]};
+ const [gap,w]=poses[label]||[.10+.085*Math.sin(stamp/300),.55],x=.5,y=.64,scale=.35,p=Array.from({length:478},()=>({x,y,z:0})),point=(i,x,y)=>p[i]={x,y,z:0};
+ point(33,x-scale/2,.42);point(263,x+scale/2,.42);point(61,x-scale*w/2,y);point(291,x+scale*w/2,y);point(13,x,y-gap*scale/2);point(14,x,y+gap*scale/2);point(0,x,y-(gap+.04)*scale/2);point(17,x,y+(gap+.04)*scale/2);
+ return {faceLandmarks:[p],faceBlendshapes:[{categories:${JSON.stringify(BLENDSHAPES)}.map(categoryName=>({categoryName,score:categoryName==="jawOpen"?.5+.4*Math.sin(stamp/300):label==="Yeux fermés"&&categoryName.startsWith("eyeBlink")?.9:.1}))}],facialTransformationMatrixes:[{data:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}]};},close(){}})};`;
+
 const server=createServer(async(req,res)=>{try{const p=new URL(req.url,"http://localhost").pathname;if(p==="/vendor/face/vision_bundle.mjs"){res.writeHead(200,{"Content-Type":"text/javascript"});res.end(fakeVision);return;}const f=resolve(dir,"."+ (p==="/" ? "/index.html":p));if(!f.startsWith(dir+"/"))throw Error("path");res.writeHead(200,{"Content-Type":types[extname(f)]||"application/octet-stream"});res.end(await readFile(f));}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const origin="http://127.0.0.1:"+server.address().port;
@@ -56,6 +62,22 @@ try{
  // Facial capture: fake camera and deterministic model contract; the real model is tested separately.
  assert.equal(await b.page.evaluate(()=>window.__faceRequests.length),0);assert.equal(await b.page.locator("#captureMode").inputValue(),"audio");assert.equal(await b.page.locator("#facePreviewToggle").isVisible(),false);assert.equal(manifest().tracks.filter(t=>t.type==="facial").length,0);
  console.log("PASS audio-only mode never starts camera or adds a facial track");
+ // Calibration uses the real camera session and the deterministic main-thread model fixture.
+ await b.page.locator("#captureMode").selectOption("face");
+ await b.page.evaluate(()=>{window.__originalWorker=window.Worker;window.Worker=undefined;});
+ await click(b,"faceSetup");let unchanged=JSON.stringify(manifest());
+ async function createProfile(name){
+  await b.page.locator("#faceProfileName").fill(name);await click(b,"faceProfileNew");await b.page.locator("#faceSetupCapture:enabled").waitFor({timeout:20000});
+  const total=await b.page.locator("#faceSetupStep option").count();assert.equal(total,32);
+  for(let n=0;n<total;n++){await click(b,"faceSetupCapture");await b.page.waitForFunction(n=>Number(document.querySelector("#faceSetupProgress").value)===n,n+1,{timeout:10000});}
+  await click(b,"faceSetupSave");await b.page.locator("#faceProfileManager").waitFor({state:"visible"});assert.equal(await b.page.locator("#faceProfileName").inputValue(),name);
+ }
+ await createProfile("Acteur 1");const one=await b.page.locator("#faceProfileSelect").inputValue();await b.page.setViewportSize({width:830,height:412});await createProfile("Acteur 2");const two=await b.page.locator("#faceProfileSelect").inputValue();assert.notEqual(one,two);
+ await b.page.locator("#faceProfileSelect").selectOption(one);await b.page.waitForFunction(()=>document.querySelector("#faceProfileName").value==="Acteur 1");
+ await click(b,"faceSetupClose");assert.equal(await b.page.locator("#faceSetup").textContent(),"Visage : Acteur 1");
+ assert.equal(JSON.stringify(manifest()),unchanged);assert.ok(await b.page.evaluate(()=>window.__faceStreams.every(s=>s.getTracks().every(t=>t.readyState==="ended"))));
+ await b.page.evaluate(()=>{window.Worker=window.__originalWorker;});await b.page.reload();await settled(b);await b.page.locator("#captureMode").selectOption("face");assert.equal(await b.page.locator("#faceSetup").textContent(),"Visage : Acteur 1");
+ console.log("PASS two named calibration profiles, 32 poses each, landscape and portrait, persistent choice, camera closed and nothing published");
  await b.page.setViewportSize({width:830,height:412});await b.page.locator("#captureMode").selectOption("face");
  assert.ok(await b.page.locator("#facePreviewToggle").isVisible());assert.equal(await b.page.locator("#facePreview").isVisible(),false);
  await b.page.locator("#position").fill("24");await b.page.locator("#position").press("Tab");
@@ -72,7 +94,7 @@ try{
  await b.page.waitForTimeout(1200);await click(b,"facePreviewClose");await click(b,"record");await synced(b,()=>manifest().clips.some(c=>c.facePath));
  const fc=manifest().clips.find(c=>c.facePath),fp="Sync-Data/projects/"+id+"/"+fc.facePath;
  assert.equal(fc.start,24);assert.equal(await b.page.evaluate(()=>window.__faceStreams.at(-1).getVideoTracks().every(t=>t.readyState==="ended")),true);
- const keymap=await decodeFaceBlob(new Blob([Buffer.from(files.get(fp).content,"base64")]));assert.ok(keymap.meta.frameCount>5);assert.ok(keymap.at(.5)?.coeffs);assert.equal(fc.sourceDuration,keymap.meta.duration);
+ const keymap=await decodeFaceBlob(new Blob([Buffer.from(files.get(fp).content,"base64")]));assert.ok(keymap.meta.frameCount>5);assert.ok(keymap.at(.5)?.coeffs);assert.ok(keymap.meta.calibration);assert.ok(keymap.at(.18)?.coeffs,"Warmup must not leave a starting hole");assert.equal(fc.sourceDuration,keymap.meta.duration);
  assert.ok([...files.keys()].filter(k=>k.includes("/face/")).every(k=>k.endsWith(".face")));assert.equal(await b.page.locator("#facePreview").isVisible(),false);
  console.log("PASS landscape face-only recording, floating preview toggles independently, camera closes, GitHub receives only keymaps");
 
@@ -94,7 +116,7 @@ try{
  await click(b,"record");await b.page.locator("#record.recording").waitFor({timeout:40000});assert.equal(await b.page.locator("[data-live]").count(),2);const voiceLive=await b.page.locator('.lane[data-track-id="'+audioTrack+'"] [data-live]').boundingBox(),bothTimeline=await b.page.locator("#timeline").boundingBox();assert.ok(voiceLive.y>=bothTimeline.y&&voiceLive.y+voiceLive.height<=bothTimeline.y+bothTimeline.height+1);assert.equal(await b.page.locator("#facePreview").isVisible(),false);
  await click(b,"facePreviewToggle");await b.page.waitForFunction(()=>document.querySelector("#faceCanvas").dataset.valid==="true");await previewInsideTimeline(b.page);if(process.env.FACE_SCREENSHOTS)await b.page.screenshot({path:process.env.FACE_SCREENSHOTS+"/face-portrait.png"});await click(b,"facePreviewClose");await b.page.waitForTimeout(1200);await click(b,"record");
  await synced(b,()=>manifest().clips.filter(c=>!previous.has(c.id)).length===2);
- const pairAV=manifest().clips.filter(c=>!previous.has(c.id)),facial=pairAV.find(c=>c.facePath),voice=pairAV.find(c=>c.audioPath);assert.ok(facial&&voice);assert.equal(facial.start,voice.start);assert.equal(voice.start,28);assert.ok(Math.abs(facial.duration-voice.duration)<.45,{facial,voice});
+ const pairAV=manifest().clips.filter(c=>!previous.has(c.id)),facial=pairAV.find(c=>c.facePath),voice=pairAV.find(c=>c.audioPath);assert.ok(facial&&voice);assert.equal(facial.start,voice.start);assert.equal(voice.start,28);assert.ok((await decodeFaceBlob(new Blob([Buffer.from(files.get("Sync-Data/projects/"+id+"/"+facial.facePath).content,"base64")]))).at(.18));assert.ok(Math.abs(facial.duration-voice.duration)<.45,{facial,voice});
  assert.equal(await b.page.evaluate(()=>window.__micRequests.length),micRequests+1);assert.ok(await b.page.evaluate(()=>window.__faceStreams.at(-1).getTracks().every(t=>t.readyState==="ended")));
  console.log("PASS simultaneous audio and facial capture share a timeline start and preserve independent media");
  // A broken remote facial file must not start audio if the preview is visible. Hiding it allows ordinary audio playback.
@@ -141,5 +163,7 @@ try{
  await b.page.evaluate(()=>{const original=IDBObjectStore.prototype.put;let once=true;IDBObjectStore.prototype.put=function(value,key){if(once&&typeof key==="string"&&key.includes("/face/")&&this.name==="audio"){once=false;throw new DOMException("Stockage de test saturé","QuotaExceededError");}return original.call(this,value,key);};});
  const beforeQuota=JSON.stringify(manifest());await b.page.locator("#position").fill("220");await b.page.locator("#position").press("Tab");await click(b,"record");await b.page.locator("#record.recording").waitFor();await b.page.waitForTimeout(1000);await click(b,"record");await b.page.waitForFunction(()=>document.querySelector("#message").textContent.includes("récupérable localement"));assert.equal(JSON.stringify(manifest()),beforeQuota);assert.ok(await b.page.locator("#recoverFace").isVisible());const recoverEvent=b.page.waitForEvent("download");await click(b,"recoverFace");const recovery=await recoverEvent;const recoveryBytes=await readFile(await recovery.path());assert.ok((await decodeFaceBlob(new Blob([recoveryBytes]))).meta.frameCount>5);assert.ok(await b.page.locator("#record").isEnabled());
  console.log("PASS local storage failure preserves prior manifest and makes failed facial block recoverable");
+ const takeBefore=manifest().clips.filter(c=>c.faceTakeId===faces[0].faceTakeId);assert.equal(takeBefore.length,4);const shiftClip=b.page.locator('[data-clip-id="'+faces[0].id+'"]');await shiftClip.scrollIntoViewIfNeeded();await shiftClip.click({button:"right"});await b.page.getByRole("button",{name:"Recaler la synchro (ms)"}).click();await b.page.locator("#field-ms").fill("-120");await b.page.locator("#editorSubmit").click();await synced(b,()=>manifest().clips.find(c=>c.id===faces[0].id).start===faces[0].start-.12);assert.ok(takeBefore.every(c=>Math.abs(manifest().clips.find(x=>x.id===c.id).start-(c.start-.12))<1e-8));assert.equal(manifest().clips.find(c=>c.id===longVoice.id).start,longVoice.start);
+ console.log("PASS manual 120 ms advance applied to all four facial blocks without moving audio");
  assert.deepEqual(failures,[]);await a.ctx.close();await b.ctx.close();console.log("All facial browser tests passed");
 }finally{await browser.close();await new Promise(r=>server.close(r));}

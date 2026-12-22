@@ -44,3 +44,6 @@ Compression faciale sans perte par différences entre trames et gzip (ancien for
 
 ## Sync V0.22 — préparation du visage et espace mobile
 Lorsque l'aperçu facial est visible, la préparation audio et faciale précède le démarrage du transport et la reprise après seek ; l'aperçu masqué ne bloque pas la lecture audio. Personnage de test expressif piloté par les coefficients existants, sans modification de format. Repli des commandes projet/scène en portrait étroit et paysage compact ; conservation des sélections et du curseur, y compris lors de la saisie manuelle du temps et d'un changement d'orientation. Voir docs/CDC_SYNC_V022_PLAY_FACE_UI.md.
+
+## Sync V0.23 — calibration par acteur et acquisition prête
+Profils faciaux nommés et sélectionnables, setup de poses guidées local, priorisation de l'articulation par géométrie des lèvres et calibration des coefficients. Profil dérivé numérique dans chaque nouveau bloc, sources brutes et données existantes inchangées. Échauffement et validation du suivi avant départ commun, horodatage vidéo avant analyse, correction temporelle par clip ou prise (ms, annulable), sans aucune image conservée. Voir docs/CDC_SYNC_V023_CALIBRATION.md et docs/SYNC_DATA.md.

@@ -1,5 +1,6 @@
 import {C} from "./core.mjs";
-import {decodeFaceBlob,compressFaceBlob,unpackFaceBlob} from "./face-data.mjs";
+import {decodeFaceBlob,compressFaceBlob,unpackFaceBlob,unpackPreview} from "./face-data.mjs";
+import {setupPoses,summarizePose,buildCalibration,validCalibration} from "./face-calibration.mjs";
 import {drawFace} from "./face-preview.mjs";
 (function browserApp(){
 "use strict";
@@ -7,6 +8,7 @@ const $=id=>document.getElementById(id),copy=x=>structuredClone(x),uid=()=>crypt
 const labels={dialogue:"Dialogue",voiceover:"Voix off",vocal_note:"Commentaire vocal",text_note:"Commentaire écrit",facial:"Expressions faciales"};
 let config={name:"",color:"#3885e8",id:uid(),token:"",remember:false},records={},selected="",sceneId="",trackId="",position=0,zoom=45,db,busy=false,polling=false,recording=null,playing=null,timer,etag="",status="Local",persistChain=Promise.resolve(),monitorEnabled=false,lastPan=0,followSuspended=false,viewLeft=0,viewTop=0,suppressClickUntil=0,gesture=null,syncAgain=false,folderShas=new Map(),editMode=false,selectedClip='',drag=null,scrub=null,preparing=false,micPrefs=C.micPreset(),micLast=null;
 let captureMode="audio",lastAudioTrack="",facePreviewOpen=false,facePaint=0,playPreparing=false;const faceCache=new Map(),facePending=new Map(),faceFailures=new Set();
+let faceProfiles=[],activeFaceProfile="",setup=null,preparingFaceSession=null;
 function msg(s=""){ $("message").textContent=s;}
 function setStatus(s){status=s;$("status").textContent=s;$("foldScope").dataset.status=s;$("foldTop").dataset.alert=String(/conflit|erreur/i.test(s));}
 function fullProject(){return records[selected]?.local;}
@@ -35,7 +37,7 @@ function put(store,key,value){return new Promise((ok,no)=>{const t=db.transactio
 function persist(){const state=copy({records,selected,sceneId});persistChain=persistChain.catch(()=>{}).then(()=>put("meta","state",state));return persistChain;}
 function saveConfig(){const local={...config,token:config.remember?config.token:""};localStorage.setItem("sync-profile",JSON.stringify(local));}
 function schedule(){if(!polling&&config.token&&navigator.onLine)setStatus("Modifications en attente");clearTimeout(timer);timer=setTimeout(()=>sync(),2000);}
-function idle(){return !busy&&!recording&&!playing&&!drag&&!scrub&&!$("config").open&&!$("editor").open&&!$("micDialog").open;}
+function idle(){return !busy&&!recording&&!playing&&!drag&&!scrub&&!$("config").open&&!$("editor").open&&!$("micDialog").open&&!$("faceSetupDialog").open;}
 async function task(fn){if(!idle())return;busy=true;renderControls();try{await fn();}catch(e){msg(e.message||String(e));}finally{busy=false;render();}}
 const HISTORY_LIMIT=50;
 function historyOf(r){return r?.history||{undo:[],redo:[]};}
@@ -222,7 +224,13 @@ function selectClip(id){const c=project()?.clips.find(x=>x.id===id);selectedClip
 function toggleEdit(){if(!idle()||!project())return;closeMenu();editMode=!editMode;render();}
 function beginClipDrag(e,c,node){
  if(!editMode||!idle()||e.button!==0)return;e.stopPropagation();closeMenu();selectClip(c.id);
- const main=$("timeline"),edge=e.target.dataset.edge||"move";drag={id:e.pointerId,clip:copy(c),node,edge,x:e.clientX,y:e.clientY,scroll:main.scrollLeft,preview:copy(c),moved:false};node.setPointerCapture(e.pointerId);
+ const main=$("timeline");let edge=e.target.dataset.edge||"move";
+ // Chromium/Android may retarget a touch to a nearby trim grip even when the
+ // contact coordinates are in the middle of a short clip. Use the actual hit geometry.
+ if(e.pointerType==="touch"){
+  edge="move";for(const grip of node.querySelectorAll(".trim-grip")){const r=grip.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top&&e.clientY<r.bottom){edge=grip.dataset.edge;break;}}
+ }
+ drag={id:e.pointerId,clip:copy(c),node,edge,x:e.clientX,y:e.clientY,scroll:main.scrollLeft,preview:copy(c),moved:false};node.setPointerCapture(e.pointerId);
 }
 function moveClipDrag(e){
  const d=drag;if(!d||d.id!==e.pointerId)return;const main=$("timeline"),dx=(e.clientX-d.x+main.scrollLeft-d.scroll)/zoom,dy=e.clientY-d.y;
@@ -266,7 +274,7 @@ function showMenu(e){
  selectClip(node?.dataset.clipId||"");
  const menu=$("contextMenu");menu.replaceChildren();const add=(label,fn,disabled=false)=>{const item=el("button",label);item.disabled=disabled;item.onclick=()=>{closeMenu();fn();};menu.append(item);};
  const c=currentClip();
- if(c){add("Édition",()=>task(()=>modifyClip(c)));if(c.audioPath){add(c.muted?"Unmute · Réactiver le son":"Mute · Couper le son",()=>task(()=>toggleClipMute(c)));add("Effets audio",()=>task(()=>clipEffects(c)));}if(c.facePath)add("Exporter les keymaps",()=>task(async()=>download(c.id+".face",await unpackFaceBlob(await mediaBlob(project(),c)))));add("Découper au curseur",()=>task(splitSelected),position-c.start<C.minClip||c.start+c.duration-position<C.minClip);add("Supprimer le clip",()=>task(removeSelected));}
+ if(c){add("Édition",()=>task(()=>modifyClip(c)));if(c.audioPath){add(c.muted?"Unmute · Réactiver le son":"Mute · Couper le son",()=>task(()=>toggleClipMute(c)));add("Effets audio",()=>task(()=>clipEffects(c)));}if(c.facePath){add("Recaler la synchro (ms)",()=>task(()=>recalibrateTiming(c)));add("Exporter les keymaps",()=>task(async()=>download(c.id+".face",await unpackFaceBlob(await mediaBlob(project(),c)))));}add("Découper au curseur",()=>task(splitSelected),position-c.start<C.minClip||c.start+c.duration-position<C.minClip);add("Supprimer le clip",()=>task(removeSelected));}
  else{const t=track();if(t&&C.isAudioTrack(t)&&lane.dataset.trackId)add(t.muted?"Unmute · Réactiver la piste":"Mute · Couper la piste",()=>task(()=>edit(p=>{const target=p.tracks.find(x=>x.id===t.id);target.muted=!target.muted;})));add("Enregistrer ici",recordToggle,!track()||(captureMode==="face"?track().type==="text_note":!C.isAudioTrack(track())));add("Ajouter un commentaire",()=>$("note").click(),track()?.type!=="text_note");}
  menu.hidden=false;menu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-menu.offsetWidth-5))+"px";menu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-menu.offsetHeight-5))+"px";
 }
@@ -412,6 +420,13 @@ async function clipEffects(c){
  const segments=C.compactClips(c,result.regions,Array.from({length:result.regions.length-1},()=>uid()));
  for(const part of segments.slice(1))await put("audio",selected+"/"+part.audioPath,blob);
  await edit(p=>{const i=p.clips.findIndex(x=>x.id===c.id);p.clips.splice(i,1,...segments);});selectedClip=c.id;msg(result.removed.toFixed(2)+" s de silence retirées.");
+}
+async function recalibrateTiming(c){
+ const count=c.faceTakeId?project().clips.filter(x=>x.facePath&&x.faceTakeId===c.faceTakeId).length:1;
+ const fields=[{key:"ms",label:"Décalage (ms)",kind:"decimal",value:0,parse:raw=>{const n=Number(raw.trim().replace(",","."));if(!raw.trim()||!Number.isInteger(n)||Math.abs(n)>5000)throw Error("Saisis un nombre entier entre -5000 et +5000 ms.");return n;}}];
+ if(count>1)fields.push({key:"scope",label:"Appliquer à",kind:"select",value:"take",options:[["take","Toute la prise ("+count+" clips)"],["clip","Ce clip uniquement"]]});
+ const v=await ask("Recaler le lipsync",fields,{description:"Valeur négative : visage plus tôt. Positive : visage plus tard. Le son et les keymaps bruts restent inchangés.",submit:"Appliquer"});
+ if(!v||!v.ms)return;await edit(p=>{p.clips=C.shiftFaceClips(p.clips,c.id,v.ms,v.scope==="take");});msg("Recalage facial appliqué : "+(v.ms>0?"+":"")+v.ms+" ms.");
 }
 async function modifyClip(c){
  const original=project().tracks.find(t=>t.id===c.trackId),type=original.type,ts=project().tracks.filter(t=>C.compatibleTracks(t,original));
@@ -586,7 +601,63 @@ function renderFaceControls(){
  if(!C.eq([...node.options].map(o=>[o.value,o.textContent]),targets))options(node,targets,value);
  node.disabled=$("captureMode").disabled;$("faceTargetWrap").hidden=captureMode!=="both"||!tracks.length;
  if(captureMode==="face")$("micSettings").disabled=true;
+ const setupButton=$("faceSetup"),profile=faceProfiles.find(p=>p.id===activeFaceProfile);setupButton.hidden=!has||captureMode==="audio";setupButton.disabled=$("captureMode").disabled;setupButton.textContent=profile?"Visage : "+profile.name:"Setup visage";setupButton.title="Setup facial recognition · "+(profile?.name||"Non calibré");
  queueFacePaint();
+}
+async function saveProfiles(profiles,active){
+ await put("meta","face-profiles",{profiles,active});faceProfiles=profiles;activeFaceProfile=active;renderFaceControls();
+}
+function setupStatus(text){$("faceSetupStatus").textContent=text;}
+function showProfileManager(){
+ $("faceProfileManager").hidden=false;$("faceSetupWizard").hidden=true;$("faceSetupClose").textContent="Fermer";
+ options($("faceProfileSelect"),[["","Sans calibration"],...faceProfiles.map(p=>[p.id,p.name])],activeFaceProfile);
+ const profile=faceProfiles.find(p=>p.id===activeFaceProfile);$("faceProfileName").value=profile?.name||"";
+ for(const id of ["faceProfileRedo","faceProfileRename","faceProfileDelete"])$(id).disabled=!profile;
+ setupStatus(profile?"Profil actif : "+profile.name:"Aucun profil actif.");
+}
+function setupName(){
+ const name=$("faceProfileName").value.trim();if(!name||name.length>60)throw Error("Saisis un nom de profil.");return name;
+}
+function renderSetupPose(){
+ if(!setup)return;const s=setup,pose=s.poses[s.index],count=Object.keys(s.samples).length;
+ options($("faceSetupStep"),s.poses.map((p,i)=>[String(i),(s.samples[p.id]?"✓ ":"")+p.group+" · "+p.label]),String(s.index));
+ $("faceSetupCount").textContent=count+" / "+s.poses.length;$("faceSetupProgress").max=s.poses.length;$("faceSetupProgress").value=count;
+ $("faceSetupPose").textContent=pose.label;$("faceSetupHint").textContent=pose.hint;
+ $("faceSetupPrevious").disabled=s.index===0||s.capturing;$("faceSetupStep").disabled=s.capturing;
+ $("faceSetupCapture").textContent=s.samples[pose.id]?"Recapturer la pose":"Capturer la pose";$("faceSetupCapture").disabled=!s.ready||s.capturing;
+ $("faceSetupSave").hidden=count!==s.poses.length;$("faceSetupSave").disabled=s.capturing;
+}
+function endSetup(){
+ const s=setup;setup=null;s?.camera?.close();
+}
+async function beginSetup(existing){
+ const name=setupName();if(faceProfiles.some(p=>p.name.toLocaleLowerCase()===name.toLocaleLowerCase()&&p.id!==existing?.id))throw Error("Ce nom de profil existe déjà.");
+ const s={id:existing?.id||uid(),name,poses:setupPoses(),samples:{},index:0,ready:false,capturing:false,camera:null};setup=s;
+ $("faceProfileManager").hidden=true;$("faceSetupWizard").hidden=false;$("faceSetupClose").textContent="Annuler le setup";
+ setupStatus("Préparation de la caméra…");renderSetupPose();
+ try{
+  const {openFaceCamera}=await import("./face-camera.mjs");
+  const camera=await openFaceCamera({onPreview:(frame,good)=>{if(setup!==s)return;drawFace($("faceSetupCanvas"),frame,existing?.calibration);if(!s.ready&&good)setupStatus("Visage détecté · stabilisation…");}});
+  if(setup!==s){camera.close();return;}s.camera=camera;await camera.ready();if(setup!==s)return;s.ready=true;renderSetupPose();setupStatus("Maintiens la pose et appuie sur Capturer.");
+ }catch(e){if(setup===s){endSetup();showProfileManager();setupStatus(e.message);}}
+}
+function bindFaceSetup(){
+ const dialog=$("faceSetupDialog"),action=fn=>async()=>{try{await fn();}catch(e){setupStatus(e.message);}};
+ $("faceSetup").onclick=()=>{if(!idle())return;showProfileManager();dialog.showModal();};
+ $("faceSetupClose").onclick=()=>{if(setup){endSetup();showProfileManager();}else dialog.close();};
+ dialog.onclose=()=>{endSetup();renderControls();};
+ $("faceProfileSelect").onchange=action(async()=>{await saveProfiles(faceProfiles,$("faceProfileSelect").value);showProfileManager();});
+ $("faceProfileNew").onclick=action(()=>beginSetup(null));
+ $("faceProfileRedo").onclick=action(()=>beginSetup(faceProfiles.find(p=>p.id===activeFaceProfile)));
+ $("faceProfileRename").onclick=action(async()=>{const name=setupName();if(faceProfiles.some(p=>p.id!==activeFaceProfile&&p.name.toLocaleLowerCase()===name.toLocaleLowerCase()))throw Error("Ce nom existe déjà.");await saveProfiles(faceProfiles.map(p=>p.id===activeFaceProfile?{...p,name}:p),activeFaceProfile);showProfileManager();});
+ $("faceProfileDelete").onclick=action(async()=>{if(!window.confirm("Supprimer ce profil local ? Les prises existantes restent inchangées."))return;await saveProfiles(faceProfiles.filter(p=>p.id!==activeFaceProfile),"");showProfileManager();});
+ $("faceSetupPrevious").onclick=()=>{if(setup&&!setup.capturing){setup.index=Math.max(0,setup.index-1);renderSetupPose();}};
+ $("faceSetupStep").onchange=()=>{if(setup&&!setup.capturing){setup.index=Number($("faceSetupStep").value);renderSetupPose();}};
+ $("faceSetupCapture").onclick=action(async()=>{const s=setup;if(!s?.ready||s.capturing)return;s.capturing=true;renderSetupPose();setupStatus("Garde la pose…");
+  try{const frames=await s.camera.snapshot();if(setup!==s)return;s.samples[s.poses[s.index].id]=summarizePose(frames.map(unpackPreview));if(s.index<s.poses.length-1)s.index++;setupStatus("Pose capturée. "+(Object.keys(s.samples).length===s.poses.length?"Tu peux enregistrer le profil.":"Pose suivante."));}
+  finally{if(setup===s){s.capturing=false;renderSetupPose();}}
+ });
+ $("faceSetupSave").onclick=action(async()=>{const s=setup;if(!s||s.capturing)return;const calibration=buildCalibration(s.samples),profile={id:s.id,name:s.name,calibration};s.capturing=true;renderSetupPose();try{await saveProfiles([...faceProfiles.filter(p=>p.id!==s.id),profile],profile.id);endSetup();showProfileManager();setupStatus("Profil enregistré : "+profile.name);}finally{if(setup===s){s.capturing=false;renderSetupPose();}}});
 }
 function setFacePreview(open){facePreviewOpen=!!open;renderFaceControls();}
 function faceStatus(text){const n=$("facePreviewStatus");if(n.textContent!==text)n.textContent=text;}
@@ -601,14 +672,14 @@ function nextFace(p,time,seconds=5){
 }
 function paintFace(){
  if(!facePreviewOpen||$("facePreview").hidden)return;
- const canvas=$("faceCanvas"),session=recording?.faceSession;
- if(session){drawFace(canvas,session.preview);faceStatus(session.preview?"Capture · "+session.fps+" FPS":"Visage non détecté");return;}
+ const canvas=$("faceCanvas"),session=recording?.faceSession||preparingFaceSession;
+ if(session){drawFace(canvas,session.preview,recording?.facePlan?.calibration||faceProfiles.find(p=>p.id===activeFaceProfile)?.calibration);faceStatus(session.preview?(recording?"Capture · ":"Préparation · ")+session.fps+" FPS":"Visage non détecté");return;}
  const p=project();if(!p){drawFace(canvas,null);faceStatus("Aucune capture");return;}
  const c=faceAt(p,position);
  if(!c){drawFace(canvas,null);faceStatus(preparing&&captureMode!=="audio"?"Préparation caméra…":"Aucune capture au curseur");if(playing){const next=nextFace(p,position);if(next)loadFace(p,next);}return;}
  const key=p.id+"/"+c.facePath,decoded=faceCache.get(key);
  if(decoded){
-  faceCache.delete(key);faceCache.set(key,decoded);const frame=decoded.at(c.offset+position-c.start);drawFace(canvas,frame);faceStatus(frame?(p.tracks.find(t=>t.id===c.trackId)?.name||"Expressions"):"Visage non détecté");
+  faceCache.delete(key);faceCache.set(key,decoded);const frame=decoded.at(c.offset+position-c.start);drawFace(canvas,frame,decoded.meta.calibration);faceStatus(frame?(p.tracks.find(t=>t.id===c.trackId)?.name||"Expressions"):"Visage non détecté");
   if(playing){const next=nextFace(p,position);if(next&&next.id!==c.id)loadFace(p,next);}
   return;
  }
@@ -634,22 +705,23 @@ async function prepareFacePlayback(p,from){
 function planFace(){
  const p=project(),ts=facialTracks(p);let t=captureMode==="both"?ts.find(x=>x.id===$("faceTarget").value):ts.find(x=>x.id===trackId)||ts[0];
  let newTrack;if(!t){newTrack=t={id:uid(),type:"facial",name:labels.facial,order:Math.max(-1,...p.tracks.map(t=>t.order))+1,volume:1,muted:false,solo:false};}
- return {info:clipInfo(t),newTrack};
+ return {info:clipInfo(t),newTrack,calibration:faceProfiles.find(p=>p.id===activeFaceProfile)?.calibration||null,takeId:uid()};
 }
-async function prepareFace(){
+async function prepareFace(profile){
  if(localStorage.getItem("sync-face-sharing")!=="accepted"){
   if(!await confirmAction("Capture faciale","Seuls les points du visage, coefficients et mouvements de tête seront conservés et synchronisés dans le dépôt GitHub PUBLIC. Aucune photo ni vidéo n’est enregistrée. Autorisez uniquement votre propre visage ou une personne consentante.","Autoriser"))return null;
   localStorage.setItem("sync-face-sharing","accepted");
  }
  const {openFaceCamera}=await import("./face-camera.mjs");
  msg("Préparation de la caméra et du suivi facial…");
- return openFaceCamera();
+ const camera=await openFaceCamera({profile,onPreview:()=>queueFacePaint()});preparingFaceSession=camera;
+ try{await camera.ready();return camera;}catch(e){camera.close();preparingFaceSession=null;throw e;}
 }
 async function saveFaceSegment(r,part){
  const plan=r.facePlan,stats=r.faceStats;
  if(part.blob){
   const info={...plan.info,id:stats.attempted++===0?plan.info.id:uid(),start:plan.info.start+part.start};
-  const c={...info,duration:part.duration,sourceDuration:part.duration,offset:0,facePath:"face/"+info.id+".face"};
+  const c={...info,duration:part.duration,sourceDuration:part.duration,offset:0,facePath:"face/"+info.id+".face",faceTakeId:plan.takeId};
   const blob=await compressFaceBlob(part.blob);await decodeFaceBlob(blob);
   try{await put("audio",selected+"/"+c.facePath,blob);await edit(p=>{if(plan.newTrack&&!p.tracks.some(t=>t.id===plan.newTrack.id))p.tracks.push(plan.newTrack);p.clips.push(c);});}
   catch(e){
@@ -697,16 +769,16 @@ async function finishFaceOnly(r){
 async function recordFaceOnly(){
  if(!idle())return;busy=true;preparing=true;renderControls();let camera,ac;
  try{
-  const facePlan=planFace(),p=copy(project()),monitor=monitorEnabled;camera=await prepareFace();if(!camera){msg("Capture faciale annulée.");return;}
+  const facePlan=planFace(),p=copy(project()),monitor=monitorEnabled;camera=await prepareFace(facePlan.calibration);if(!camera){msg("Capture faciale annulée.");return;}
   let decoded=[];if(monitor&&C.active(p).length){ac=new AudioContext();await ac.resume();decoded=await prepareMix(ac,p,facePlan.info.start);}
-  if(document.hidden)throw Error("Application en arrière-plan.");
+  await camera.ready();if(document.hidden)throw Error("Application en arrière-plan.");
   const started=performance.now()+(ac?20:0),r={info:facePlan.info,facePlan,faceSession:camera,started,monitor,rec:null};
-  recording=r;preparing=false;if(ac)startMix(ac,p,r.info.start,decoded,ac.currentTime+.02,true);
+  recording=r;preparingFaceSession=null;preparing=false;if(ac)startMix(ac,p,r.info.start,decoded,ac.currentTime+.02,true);
   startFaceSession(r);trackId=r.info.trackId;render();
   revealLiveTrack(trackId);
   liveClock(r);msg("Capture faciale en cours. Seuls les keymaps sont enregistrés.");
  }catch(e){camera?.close();recording=null;stop();if(ac&&ac.state!=="closed")ac.close().catch(()=>{});msg(e.message);}
- finally{preparing=false;busy=false;renderControls();}
+ finally{preparingFaceSession=null;preparing=false;busy=false;renderControls();}
 }
 function updateLive(follow=true){
  const r=recording;if(!r)return;
@@ -771,7 +843,7 @@ async function recordToggle(){
  const failCapture=()=>{failed=true;if(recording)stopCapture(recording,"Micro interrompu.");else if(rec?.state==="recording")rec.stop();};
  try{
   const info=clipInfo(needTrack(false)),p=copy(project()),monitor=monitorEnabled;
-  if(captureMode==="both"){facePlan=planFace();camera=await prepareFace();if(!camera){msg("Capture annulée.");return;}}
+  if(captureMode==="both"){facePlan=planFace();camera=await prepareFace(facePlan.calibration);if(!camera){msg("Capture annulée.");return;}}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error("Micro indisponible : HTTPS et navigateur compatible requis");
   const requested=C.micPrefs(micPrefs),supported=supportedMic(),processed=C.micNeedsGraph(requested);
   if(monitor||processed){ac=new AudioContext();await ac.resume();}
@@ -816,14 +888,15 @@ async function recordToggle(){
   };
   const capturedAt=await startRecorderReady(rec);
   if(failed||rec.state!=="recording")throw Error("Le micro s’est interrompu pendant la préparation.");
-  if(camera&&document.hidden)throw Error("Application en arrière-plan.");
+  if(camera){msg("Micro prêt · validation du suivi facial…");await camera.ready();if(document.hidden)throw Error("Application en arrière-plan.");}
+  if(failed||rec.state!=="recording")throw Error("Le micro s’est interrompu pendant la préparation.");
   const readyAt=performance.now()+(monitor?20:0),preRoll=(readyAt-capturedAt)/1000;
-  recording={rec,info,started:readyAt,monitor,preRoll,facePlan,faceSession:camera};preparing=false;
+  recording={rec,info,started:readyAt,monitor,preRoll,facePlan,faceSession:camera};preparingFaceSession=null;preparing=false;
   if(monitor)startMix(ac,p,info.start,decoded,ac.currentTime+.02,true);
   startFaceSession(recording);render();if(facePlan)revealLiveTrack(info.trackId);liveClock(recording);
   msg((monitor?"Enregistrement en cours · lecture active · casque conseillé.":"Enregistrement en cours · vous pouvez parler.")+(discrepancies.length?" Réglages micro partiellement vérifiés.":""));
  }catch(e){if(rec&&rec.state==="recording"){rec.onstop=null;rec.stop();}camera?.close();recording=null;stop();cleanup();msg(e.message);}
- finally{preparing=false;busy=false;renderControls();}
+ finally{preparingFaceSession=null;preparing=false;busy=false;renderControls();}
 }
 async function play(){
  if(!idle()||!project())return;busy=true;playPreparing=true;renderControls();let ac;
@@ -843,7 +916,7 @@ function stop(){if(!playing)return;const p=playing;playing=null;followSuspended=
 function download(name,data){const a=el("a");const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:"application/json"}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 async function init(){
 if(navigator.locks){let ready;const acquired=new Promise(resolve=>ready=resolve);navigator.locks.request("sync-animations-v1",{ifAvailable:true},async lock=>{ready(!!lock);if(lock)await new Promise(()=>{});}).catch(()=>ready(true));if(!await acquired){document.querySelectorAll("button,input,select").forEach(e=>e.disabled=true);setStatus("Autre onglet actif");msg("Fermez l’autre onglet Sync puis rechargez cette page.");return;}}
-db=await openDB();try{const c=JSON.parse(localStorage.getItem("sync-profile")||"null");if(c)config={...config,...c};monitorEnabled=localStorage.getItem("sync-monitor")==="true";micPrefs=C.micPrefs(JSON.parse(localStorage.getItem("sync-mic-v1")||"null"));}catch(_){}const state=await get("meta","state");if(state){records=state.records||{};selected=state.selected||"";sceneId=state.sceneId||"";}if(!records[selected])selected=Object.keys(records).find(k=>!records[k].local.archived)||"";
+db=await openDB();const savedProfiles=await get("meta","face-profiles");if(savedProfiles&&Array.isArray(savedProfiles.profiles)){faceProfiles=savedProfiles.profiles.filter(p=>p&&typeof p.id==="string"&&typeof p.name==="string"&&validCalibration(p.calibration));activeFaceProfile=faceProfiles.some(p=>p.id===savedProfiles.active)?savedProfiles.active:"";}bindFaceSetup();try{const c=JSON.parse(localStorage.getItem("sync-profile")||"null");if(c)config={...config,...c};monitorEnabled=localStorage.getItem("sync-monitor")==="true";micPrefs=C.micPrefs(JSON.parse(localStorage.getItem("sync-mic-v1")||"null"));}catch(_){}const state=await get("meta","state");if(state){records=state.records||{};selected=state.selected||"";sceneId=state.sceneId||"";}if(!records[selected])selected=Object.keys(records).find(k=>!records[k].local.archived)||"";
 $("settings").onclick=()=>{$("name").value=config.name;$("color").value=config.color;$("token").value=config.token;$("remember").checked=config.remember;$("config").showModal();};$("closeConfig").onclick=()=>{$("config").close();queueWavePaint();};$("configForm").onsubmit=e=>{e.preventDefault();config={...config,name:$("name").value.trim(),color:$("color").value,token:$("token").value.trim(),remember:$("remember").checked};saveConfig();etag="";folderShas.clear();$("config").close();queueWavePaint();sync(true);};
 $("projects").onchange=()=>task(async()=>{choose($("projects").value);await persist();});
  $("scenes").onchange=()=>task(async()=>{chooseScene($("scenes").value);await persist();});
