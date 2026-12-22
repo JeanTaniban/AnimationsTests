@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {BLENDSHAPES,LANDMARKS,FRAME_BYTES,packFrame,frameValid,buildFaceBlob,decodeFaceBlob} from "../face-data.mjs";
+const result=(jaw=.2)=>({faceLandmarks:[Array.from({length:LANDMARKS},()=>({x:.5,y:.6,z:-.1}))],faceBlendshapes:[{categories:BLENDSHAPES.map(categoryName=>({categoryName,score:categoryName==="jawOpen"?jaw:.1}))}],facialTransformationMatrixes:[{data:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]}]});
+assert.equal(BLENDSHAPES.length,52);
+const a=packFrame(result(.2),0),b=packFrame(result(.8),100),gap=packFrame({},200),last=packFrame(result(.5),500);
+assert.equal(a.byteLength,FRAME_BYTES);assert.ok(frameValid(a));assert.ok(!frameValid(gap));
+const blob=buildFaceBlob([a,b,gap,last],.7),d=await decodeFaceBlob(blob);
+assert.equal(d.meta.landmarks,478);assert.ok(Math.abs(d.at(.05).coeffs.jawOpen-.5)<.0001);assert.equal(d.at(.25),null);assert.equal(d.at(.45),null);assert.ok(Math.abs(d.at(.5).coeffs.jawOpen-.5)<.0001);assert.equal(d.at(.8),null);console.log("PASS facial format, quantization, interpolation and tracking loss");
+assert.throws(()=>buildFaceBlob([gap],.3));assert.throws(()=>buildFaceBlob([b,a],.3));assert.throws(()=>buildFaceBlob([last],.1));await assert.rejects(decodeFaceBlob(new Blob(["video"])));assert.ok(!frameValid(packFrame({...result(),faceLandmarks:[[]]},0)));
+console.log("PASS rejects invalid captures, timestamps and non-keypoint media");

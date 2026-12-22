@@ -35,3 +35,6 @@ Modifier le nom, la description ou le texte conserve exactement les temps si ces
 
 ## Sync V0.19 — menu contextuel
 Le clic droit et l'appui long sur un clip ne déplacent pas le curseur. « Édition » ouvre directement les propriétés ; la bascule du mode édition reste dans la barre et au raccourci E. La découpe contextuelle utilise le curseur déjà placé. Voir docs/CDC_SYNC_V019_CONTEXT.md.
+
+## Sync V0.20 — capture faciale
+Piste d'expressions faciales optionnelle, enregistrement visage seul ou simultané avec le micro. Les repères, coefficients et poses sont enregistrés avec leur horodatage ; aucune image ou vidéo ne quitte l'appareil ni n'est sauvegardée. Aperçu personnage rétractable indépendamment de la capture et du transport ; audio seul par défaut. Voir docs/CDC_SYNC_V020_FACE_CAPTURE.md.

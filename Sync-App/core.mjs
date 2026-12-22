@@ -1,5 +1,5 @@
 const core=function core(){
-const types=["dialogue","voiceover","vocal_note","text_note"], uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const types=["dialogue","voiceover","vocal_note","text_note","facial"], uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const canon=x=>x===undefined?"undefined":JSON.stringify(x,(_,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const eq=(a,b)=>canon(a)===canon(b),finite=x=>typeof x==="number"&&Number.isFinite(x);
 
@@ -12,6 +12,10 @@ const eq=(a,b)=>canon(a)===canon(b),finite=x=>typeof x==="number"&&Number.isFini
  function addScene(p,scene,tracks){p=withScenes(p);if(p.scenes.some(s=>s.id===scene.id))throw Error("Scène existante");return validate({...p,scenes:[...p.scenes,{id:scene.id,name:scene.name,description:scene.description,order:Math.max(-1,...p.scenes.map(s=>s.order))+1}],tracks:[...p.tracks,...tracks.map(t=>({...t,sceneId:scene.id}))]});}
  function moveScene(p,id,delta){p=withScenes(p);if(![-1,1].includes(delta))throw Error("Déplacement invalide");const scenes=orderedScenes(p),i=scenes.findIndex(s=>s.id===id);if(i<0)throw Error("Scène absente");const j=i+delta;if(j<0||j>=scenes.length)return p;[scenes[i],scenes[j]]=[scenes[j],scenes[i]];const orders=new Map(scenes.map((s,order)=>[s.id,order]));return validate({...p,scenes:p.scenes.map(s=>({...s,order:orders.get(s.id)}))});}
 
+const trackKind=t=>t?.type==="text_note"?"text":t?.type==="facial"?"face":t?"audio":null;
+const isAudioTrack=t=>trackKind(t)==="audio";
+const mediaPath=c=>c.audioPath||c.facePath;
+const compatibleTracks=(a,b)=>!!a&&!!b&&trackKind(a)===trackKind(b);
 const clipMetadataLimits={name:80,description:300};
 function validClipMetadata(c){return Object.entries(clipMetadataLimits).every(([key,max])=>c[key]===undefined||(typeof c[key]==="string"&&c[key].length<=max));}
 function withClipMetadata(c,fields){
@@ -27,26 +31,26 @@ function clipTimeValue(c,key,raw){
  if(key==="duration"&&n<=0)throw Error("La durée doit être strictement positive.");
  const near=(a,b)=>Math.abs(a-b)<=Number.EPSILON*8*Math.max(Math.abs(a),Math.abs(b),Number.MIN_VALUE);
  if(n===original||near(n,original))return original;
- const min=key==="start"?0:Math.min(.01,c.duration),max=key==="duration"&&c.audioPath?c.duration:86400;
+ const min=key==="start"?0:Math.min(.01,c.duration),max=key==="duration"&&mediaPath(c)?c.duration:86400;
  if(n<min){if(near(n,min))return min;throw Error("La valeur minimale est de "+min+" s.");}
  if(n>max){
   if(near(n,max))return max;
-  throw Error(key==="duration"&&c.audioPath?"La durée ne peut pas dépasser "+max+" s (durée actuelle du clip). Pour l’étendre, utilisez la poignée de rognage.":"La valeur maximale est de "+max+" s.");
+  throw Error(key==="duration"&&mediaPath(c)?"La durée ne peut pas dépasser "+max+" s (durée actuelle du clip). Pour l’étendre, utilisez la poignée de rognage.":"La valeur maximale est de "+max+" s.");
  }
  return n;
 }
-function clipLabel(c){return c.name?.trim()||(c.audioPath?"♪ "+c.authorName:c.text);}
+function clipLabel(c){return c.name?.trim()||(c.audioPath?"♪ "+c.authorName:c.facePath?"Visage · "+c.authorName:c.text);}
 function validate(p){if(!p||![1,2].includes(p.schemaVersion)||!uuid.test(p.id)||typeof p.name!=="string"||!p.name.trim()||typeof p.archived!=="boolean"||!Array.isArray(p.tracks)||!Array.isArray(p.clips))throw Error("Manifeste invalide");
 const scenes=new Set();if(p.schemaVersion===2){if(typeof p.artDirection!=="string"||!Array.isArray(p.scenes)||!p.scenes.length)throw Error("Scènes invalides");for(const s of p.scenes){if(!s||!uuid.test(s.id)||scenes.has(s.id)||typeof s.name!=="string"||!s.name.trim()||typeof s.description!=="string"||!Number.isSafeInteger(s.order)||s.order<0)throw Error("Scène invalide");scenes.add(s.id);}}else if(p.scenes!==undefined||p.artDirection!==undefined)throw Error("Version de scènes invalide");
 const tracks=new Map(),ids=new Set();for(const t of p.tracks){if(!uuid.test(t.id)||tracks.has(t.id)||!types.includes(t.type)||typeof t.name!=="string"||!t.name.trim()||!finite(t.order)||!finite(t.volume)||t.volume<0||t.volume>1||typeof t.muted!=="boolean"||typeof t.solo!=="boolean")throw Error("Piste invalide");if(p.schemaVersion===2?!scenes.has(t.sceneId):t.sceneId!==undefined)throw Error("Piste hors scène");tracks.set(t.id,t);}
-for(const c of p.clips){if(!uuid.test(c.id)||ids.has(c.id)||!tracks.has(c.trackId)||!uuid.test(c.authorId)||typeof c.authorName!=="string"||!/^#[0-9a-f]{6}$/i.test(c.color)||![c.start,c.duration,c.offset].every(finite)||c.start<0||c.duration<=0||c.offset<0)throw Error("Clip invalide");if(!validClipMetadata(c))throw Error("Métadonnées du clip invalides");if(c.muted!==undefined&&(!c.audioPath||typeof c.muted!=="boolean"))throw Error("État muet du clip invalide");ids.add(c.id);if(tracks.get(c.trackId).type==="text_note"){if(typeof c.text!=="string")throw Error("Texte invalide");}else if(typeof c.mimeType!=="string"||!c.mimeType||typeof c.audioPath!=="string"||!c.audioPath.startsWith("audio/"+c.id+".")||!/^audio\/[0-9a-f-]+\.(webm|ogg|wav|mp3|m4a|aac|flac|mp4)$/i.test(c.audioPath))throw Error("Référence audio invalide");if(c.effects!==undefined&&(!c.audioPath||!validEffects(c.effects)))throw Error("Effets audio invalides");}
+for(const c of p.clips){if(!uuid.test(c.id)||ids.has(c.id)||!tracks.has(c.trackId)||!uuid.test(c.authorId)||typeof c.authorName!=="string"||!/^#[0-9a-f]{6}$/i.test(c.color)||![c.start,c.duration,c.offset].every(finite)||c.start<0||c.duration<=0||c.offset<0)throw Error("Clip invalide");if(!validClipMetadata(c))throw Error("Métadonnées du clip invalides");if(c.muted!==undefined&&(!c.audioPath||typeof c.muted!=="boolean"))throw Error("État muet du clip invalide");ids.add(c.id);const kind=trackKind(tracks.get(c.trackId));if(kind==="face"){if(c.audioPath!==undefined||c.text!==undefined||c.facePath!=="face/"+c.id+".face"||!finite(c.sourceDuration)||c.sourceDuration<=0||c.offset+c.duration>c.sourceDuration+1e-8)throw Error("Référence faciale invalide");}else if(c.facePath!==undefined)throw Error("Capture faciale hors piste");else if(kind==="text"){if(typeof c.text!=="string")throw Error("Texte invalide");}else if(typeof c.mimeType!=="string"||!c.mimeType||typeof c.audioPath!=="string"||!c.audioPath.startsWith("audio/"+c.id+".")||!/^audio\/[0-9a-f-]+\.(webm|ogg|wav|mp3|m4a|aac|flac|mp4)$/i.test(c.audioPath))throw Error("Référence audio invalide");if(c.effects!==undefined&&(!c.audioPath||!validEffects(c.effects)))throw Error("Effets audio invalides");}
 return p;}
 function merge(base,local,remote,preference){if(preference!==undefined&&!['local','remote'].includes(preference))throw Error('Préférence invalide');validate(local);validate(remote);if(base)validate(base);if(local.id!==remote.id||(base&&base.id!==local.id))throw Error("Conflit : projet différent");if([base,local,remote].some(p=>p?.schemaVersion===2)){if(base)base=withScenes(base);local=withScenes(local);remote=withScenes(remote);}if(!base){if(eq(local,remote))return local;throw Error("Conflit : création");}function pick(b,l,r,label){if(eq(l,r))return l;if(eq(b,l))return r;if(eq(b,r))return l;if(preference==="local")return l;if(preference==="remote")return r;throw Error("Conflit : "+label);}function list(key){const maps=[base,local,remote].map(p=>new Map(p[key].map(x=>[x.id,x])));return [...new Set(maps.flatMap(m=>[...m.keys()]))].map(id=>pick(...maps.map(m=>m.get(id)),key+"/"+id)).filter(x=>x!==undefined);}try{return validate({...base,name:pick(base.name,local.name,remote.name,"nom"),archived:pick(base.archived,local.archived,remote.archived,"archivage"),tracks:list("tracks"),clips:list("clips"),...(base.schemaVersion===2?{scenes:list("scenes"),artDirection:pick(base.artDirection,local.artDirection,remote.artDirection,"direction artistique")}: {})});}catch(e){throw Error("Conflit : "+e.message);}}
-function active(p){const ts=p.tracks.filter(t=>t.type!=="text_note");const solo=ts.some(t=>t.solo&&!t.muted);return p.clips.filter(c=>!c.muted&&ts.some(t=>t.id===c.trackId&&!t.muted&&(!solo||t.solo)));}
+function active(p){const ts=p.tracks.filter(isAudioTrack);const solo=ts.some(t=>t.solo&&!t.muted);return p.clips.filter(c=>!c.muted&&ts.some(t=>t.id===c.trackId&&!t.muted&&(!solo||t.solo)));}
 function layout(clips,minDuration=0){const ends=[],rows=[];for(const clip of [...clips].sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id))){let level=ends.findIndex(e=>e<=clip.start+1e-9);if(level<0)level=ends.length;ends[level]=clip.start+Math.max(clip.duration,minDuration);rows.push({clip,level});}return {rows,levels:Math.max(1,ends.length)};}
 const minClip=.05;
 function trim(c,edge,delta){
- if(!finite(delta)||!["left","right"].includes(edge)||!c.audioPath)throw Error("Rognage invalide");
+ if(!finite(delta)||!["left","right"].includes(edge)||!mediaPath(c))throw Error("Rognage invalide");
  const minimum=Math.min(minClip,c.duration),end=c.start+c.duration,source=Math.max(c.offset+c.duration,finite(c.sourceDuration)?c.sourceDuration:0);
  if(edge==="left"){const d=Math.max(-Math.min(c.start,c.offset),Math.min(c.duration-minimum,delta));return {...c,start:c.start+d,offset:c.offset+d,duration:end-(c.start+d),sourceDuration:source};}
  return {...c,duration:Math.max(minimum,Math.min(source-c.offset,c.duration+delta)),sourceDuration:source};
@@ -56,7 +60,7 @@ function split(c,time,id){
  if(!uuid.test(id)||id===c.id||!finite(time)||time-c.start<minClip-1e-9||c.start+c.duration-time<minClip-1e-9)throw Error("Placez le curseur à l'intérieur du clip (50 ms minimum de chaque côté).");
  const d=time-c.start,source=Math.max(c.offset+c.duration,finite(c.sourceDuration)?c.sourceDuration:0);
  const left={...c,duration:d},right={...c,id,start:time,duration:c.duration-d,offset:c.offset+d};
- if(c.audioPath){left.sourceDuration=right.sourceDuration=source;right.audioPath="audio/"+id+c.audioPath.slice(c.audioPath.lastIndexOf("."));}
+ if(c.audioPath){left.sourceDuration=right.sourceDuration=source;right.audioPath="audio/"+id+c.audioPath.slice(c.audioPath.lastIndexOf("."));}else if(c.facePath){left.sourceDuration=right.sourceDuration=source;right.facePath="face/"+id+".face";}
  return [left,right];
 }
 // Only changed objects are saved; never restore a whole shared manifest.
@@ -166,5 +170,5 @@ function compactClips(c,regions,ids){
   previous=r.offset+r.duration;time+=r.duration;return out;
  });
 }
-return {orderedScenes,withScenes,sceneView,editScene,addScene,moveScene,types,validate,merge,active,eq,layout,trim,move,split,minClip,historyPatch,applyHistory,wavePeaks,waveColumns,micKeys,micGainMin,micGainMax,micPreset,micPrefs,micProfile,micGainFactor,micNeedsGraph,micConstraints,micReport,effects,validEffects,playbackEnd,silenceRegions,compactClips,waveSpec,waveAmplitude,clipMetadataLimits,validClipMetadata,withClipMetadata,clipTimeValue,clipLabel};};
+return {orderedScenes,withScenes,sceneView,editScene,addScene,moveScene,types,trackKind,isAudioTrack,mediaPath,compatibleTracks,validate,merge,active,eq,layout,trim,move,split,minClip,historyPatch,applyHistory,wavePeaks,waveColumns,micKeys,micGainMin,micGainMax,micPreset,micPrefs,micProfile,micGainFactor,micNeedsGraph,micConstraints,micReport,effects,validEffects,playbackEnd,silenceRegions,compactClips,waveSpec,waveAmplitude,clipMetadataLimits,validClipMetadata,withClipMetadata,clipTimeValue,clipLabel};};
 export const C=core();

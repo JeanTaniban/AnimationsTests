@@ -151,3 +151,14 @@ check("clip mute survives split, undo and scene migration",C.split(muted,9,testI
  const odd={...c,start:86401};
  check("unchanged legacy timing remains editable",C.clipTimeValue(odd,"start","86401")===86401&&fails(()=>C.clipTimeValue(odd,"start","86402")));
 }
+{
+ const id=n=>`${String(n).padStart(8,"0")}-1111-4111-8111-111111111111`;
+ const face={id:id(2),type:"facial",name:"Visage",volume:1,muted:false,solo:true,order:0},audio={...face,id:id(3),type:"dialogue",solo:false,order:1};
+ const f={id:id(4),trackId:face.id,start:1,duration:1,offset:.5,sourceDuration:2,authorId:id(9),authorName:"A",color:"#123456",facePath:"face/"+id(4)+".face"},a={id:id(5),trackId:audio.id,start:1,duration:1,offset:0,authorId:id(9),authorName:"A",color:"#123456",audioPath:"audio/"+id(5)+".wav",mimeType:"audio/wav"};
+ const p={schemaVersion:1,id:id(1),name:"Test visage",archived:false,tracks:[face,audio],clips:[f,a]};
+ check("face tracks validate and do not interfere with audio solo",C.validate(p)===p&&C.active(p).length===1&&C.active(p)[0].id===a.id&&!C.compatibleTracks(face,audio));
+ const fails=fn=>{try{fn();return false;}catch{return true;}};
+ check("face clip paths and bounds validated",fails(()=>C.validate({...p,clips:[{...f,facePath:"../a.face"}]}))&&fails(()=>C.validate({...p,clips:[{...f,trackId:audio.id}]}))&&fails(()=>C.validate({...p,clips:[{...f,duration:8}]}))&&fails(()=>C.clipTimeValue(f,"duration","1.5")));
+ const [l,r]=C.split(f,1.4,id(6));const after={...p,clips:[l,r,a]};
+ check("face clip split, trim, history and scenes preserve source ranges",C.validate(after)===after&&r.facePath==="face/"+id(6)+".face"&&Math.abs(r.offset-.9)<1e-9&&C.trim(f,"right",20).duration===1.5&&C.eq(C.applyHistory(after,C.historyPatch(p,after)),p)&&C.sceneView(C.withScenes(p),p.id).clips.length===2);
+}

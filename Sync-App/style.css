@@ -167,3 +167,24 @@ footer{grid-area:controls;position:relative;min-width:0;padding:8px 10px max(8px
 #timeline.view-playing .clip:not(.live){touch-action:pan-x pan-y;cursor:default}
 #timeline.view-playing .trim-grip{display:none}
 #navCursor.follow-suspended{color:#8bd5bf;border-color:#8bd5bf}
+
+/* V0.20: the facial preview is floating and never changes the timeline's grid size. */
+.workspace{position:relative}
+.capture-settings{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.capture-settings .capture-mode{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);flex:0 1 auto;min-width:0}
+.capture-settings select{min-width:0;min-height:34px;padding:4px 6px;font-size:12px}
+.capture-settings #micSettings{flex:1;min-width:0;width:auto;margin:0}
+#faceTargetWrap{display:flex;align-items:center;gap:5px;width:100%;font-size:11px;color:var(--muted)}
+#faceTargetWrap[hidden],#facePreview[hidden]{display:none}
+#faceTarget{flex:1;min-width:0}
+#facePreviewToggle{font-size:12px;padding:4px 7px;min-height:32px}
+#facePreviewToggle[aria-expanded=true]{border-color:#8bd5bf;color:#bdeaDC}
+.face-preview{position:absolute;z-index:11;grid-column:1 / 2;grid-row:4 / 5;bottom:5px;right:5px;display:flex;flex-direction:column;max-height:calc(100% - 10px);width:clamp(146px,26vw,220px);max-width:48%;background:#172536;border:1px solid #53677d;border-radius:12px;box-shadow:0 8px 26px #0008;overflow:hidden;pointer-events:none}
+.face-preview-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 2px 8px;gap:4px;font-size:10px;color:#c5e1dc;background:#21354a}
+.face-preview-head button{pointer-events:auto;font-size:20px;line-height:1;min-height:32px;min-width:32px;padding:3px}
+.face-preview canvas{display:block;width:100%;height:auto;min-height:0;object-fit:contain;background:#182b35}
+@media (orientation:landscape){.capture-settings{display:grid;grid-template-columns:1fr;gap:5px}.capture-settings .capture-mode select{flex:1}.capture-settings #micSettings{width:100%}.face-preview{width:clamp(128px,20vw,185px)}}
+@media (orientation:landscape) and (max-height:430px){.face-preview{width:135px}.face-preview-head button{min-height:28px;min-width:28px}.capture-settings select{min-height:29px}}
+.clip.facial-clip{border-color:#d6b7ff;box-shadow:inset 3px 0 #d6b7ff80}
+
+@media (orientation:landscape) and (max-height:600px){body.top-folded .face-preview{grid-row:3 / 4}}

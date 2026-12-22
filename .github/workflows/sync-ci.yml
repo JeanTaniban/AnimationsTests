@@ -23,6 +23,8 @@ jobs:
       - name: Core tests and syntax
         run: |
           node Sync-App/tests/core.test.mjs
+          node Sync-App/tests/face.test.mjs
+          for file in Sync-App/face-*.mjs Sync-App/face-worker.js; do node --check "$file"; done
           node --check Sync-App/app.mjs
           node --check Sync-App/mic-limiter.mjs
           node --check Sync-App/sw.js
@@ -30,5 +32,13 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.51.1
           npx playwright install chromium
+      - name: Stage pinned facial model
+        run: bash Sync-App/scripts/stage-face-assets.sh
+      - name: Real MediaPipe model smoke test
+        run: |
+          curl -fsSL --retry 3 --connect-timeout 15 --max-time 60 https://storage.googleapis.com/mediapipe-assets/portrait.jpg -o /tmp/sync-face-portrait.jpg
+          node Sync-App/tests/face-model.test.mjs
+      - name: Facial capture integration
+        run: node Sync-App/tests/face-browser.test.mjs
       - name: Two-device browser integration
         run: node Sync-App/tests/browser.test.mjs

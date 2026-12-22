@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import {createServer} from "node:http";
+import {readFile} from "node:fs/promises";
+import {resolve,extname} from "node:path";
+import {chromium} from "playwright";
+const root=resolve("Sync-App"),fixture=process.env.FACE_TEST_IMAGE||"/tmp/sync-face-portrait.jpg";
+const mime={".mjs":"text/javascript",".js":"text/javascript",".wasm":"application/wasm",".jpg":"image/jpeg",".task":"application/octet-stream"};
+const server=createServer(async(req,res)=>{try{
+ const path=new URL(req.url,"http://localhost").pathname;
+ if(path==="/"){res.writeHead(200,{"Content-Type":"text/html"});res.end("<!doctype html><title>Face test</title>");return;}
+ const file=path==="/fixture.jpg"?fixture:resolve(root,"."+path);
+ if(path!=="/fixture.jpg"&&!file.startsWith(root+"/"))throw Error("path");
+ res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream"});res.end(await readFile(file));
+ }catch{res.writeHead(404);res.end();}});
+await new Promise(r=>server.listen(0,"127.0.0.1",r));
+const origin="http://127.0.0.1:"+server.address().port;
+const browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{}),args:["--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+try{
+ const page=await browser.newPage();page.on("console",m=>{if(m.type()==="error")console.log("browser:",m.text().slice(0,250));});await page.goto(origin);
+ const result=await page.evaluate(async()=>{
+  const {makeFaceEngine}=await import("/face-engine.mjs"),{frameValid,unpackPreview}=await import("/face-data.mjs");
+  const img=new Image();img.src="/fixture.jpg";await img.decode();
+  const canvas=document.createElement("canvas");canvas.width=640;canvas.height=480;const g=canvas.getContext("2d");g.drawImage(img,120,0,384,480);
+  const engine=await makeFaceEngine("CPU");try{
+   const face=engine.sample(canvas,0,performance.now());const preview=unpackPreview(face);
+   g.clearRect(0,0,640,480);g.fillStyle="#aaa";g.fillRect(0,0,640,480);const empty=engine.sample(canvas,100,performance.now()+100);
+   return {valid:frameValid(face),preview:!!preview,channels:preview&&Object.keys(preview.coeffs).length,empty:frameValid(empty)};
+  }finally{engine.close();}
+ });
+ assert.ok(result.valid&&result.preview&&result.channels===52,JSON.stringify(result));assert.equal(result.empty,false);
+ console.log("PASS real pinned MediaPipe model detects 478 landmarks and 52 coefficients; empty frame is invalid");
+ const workerResult=await page.evaluate(async()=>{
+  const img=new Image();img.src="/fixture.jpg";await img.decode();const bitmap=await createImageBitmap(img);
+  const {frameValid}=await import("/face-data.mjs");const worker=new Worker("/face-worker.js");
+  const send=(data,transfer=[])=>new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error("Worker timeout")),25000);worker.onmessage=e=>{clearTimeout(timeout);e.data.error?reject(Error(e.data.error)):resolve(e.data);};worker.onerror=e=>{clearTimeout(timeout);reject(Error(e.message));};worker.postMessage(data,transfer);});
+  try{await send({type:"init",id:1});const r=await send({type:"sample",id:2,bitmap,time:0,stamp:performance.now()},[bitmap]);return {valid:frameValid(r.frame)};}catch(e){return {error:e.message};}finally{worker.terminate();}
+ });
+ console.log("Real MediaPipe worker path:",JSON.stringify(workerResult));
+ assert.ok(workerResult.valid,JSON.stringify(workerResult));console.log("PASS real worker detects facial keymaps without returning video");
+}finally{await browser.close();await new Promise(r=>server.close(r));}
