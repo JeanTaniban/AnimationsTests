@@ -1,4 +1,4 @@
-import {mouthGeometry,validCalibration,validSmileCalibration} from "./face-calibration.mjs";
+import {mouthGeometry,browGeometry,validCalibration,validSmileCalibration,validEmotionCalibration} from "./face-calibration.mjs";
 import {validHeadOrigin} from "./face-head.mjs";
 // SYNCFAC1, little-endian. Fixed frame layout; no pixels or identifying image.
 export const MODEL_VERSION="mediapipe-face-landmarker-float16-v1";
@@ -32,13 +32,13 @@ function frameView(v,at){
  const coeffs={};for(let i=0;i<BLENDSHAPES.length;i++)coeffs[BLENDSHAPES[i]]=v.getUint16(at+blendOffset+i*2,true)/65535;
  const point=i=>Array.from({length:3},(_,k)=>v.getInt16(at+pointOffset(i,k),true)/SCALE);
  const pose=Array.from({length:16},(_,i)=>v.getFloat32(at+poseOffset+i*4,true));
- return {coeffs,pose,eyes:[point(33),point(263)],nose:point(1),mouth:mouthGeometry(point),timeMs:v.getUint32(at,true)};
+ return {coeffs,pose,eyes:[point(33),point(263)],nose:point(1),mouth:mouthGeometry(point),brow:browGeometry(point),timeMs:v.getUint32(at,true)};
 }
 export function buildFaceBlob(frames,duration,profile=null,headOrigin=null){
  if(!finite(duration)||duration<=0||!frames.length||frames.length>MAX_FRAMES||!frames.some(frameValid))throw Error("Aucun visage exploitable enregistré.");
  let last=-1;for(const b of frames){if(b.byteLength!==W||frameTime(b)<=last||frameTime(b)>Math.ceil(duration*1000))throw Error("Horodatage facial incohérent.");last=frameTime(b);}
  const meta={format:magic,model:MODEL_VERSION,landmarks:LANDMARKS,blendshapes:BLENDSHAPES,landmarkScale:SCALE,frameBytes:W,frameCount:frames.length,duration};
- if(profile){if(!validCalibration(profile))throw Error("Profil facial invalide.");if(profile.v===2){const {smile,...legacy}=profile;meta.calibration={...legacy,v:1};meta.smileCalibration=smile;}else meta.calibration=profile;}
+ if(profile){if(!validCalibration(profile))throw Error("Profil facial invalide.");if(profile.v>=2){const {smile,emotion,...legacy}=profile;meta.calibration={...legacy,v:1};meta.smileCalibration=smile;if(profile.v===3)meta.emotionCalibration=emotion;}else meta.calibration=profile;}
  if(headOrigin!==null){if(!validHeadOrigin(headOrigin))throw Error("Référence de tête invalide.");meta.headOrigin=headOrigin;}
  const header=new TextEncoder().encode(JSON.stringify(meta));if(header.length>4096)throw Error("En-tête facial trop grand.");const prefix=new Uint8Array(12);
  prefix.set(new TextEncoder().encode(magic));new DataView(prefix.buffer).setUint32(8,header.length,true);
@@ -88,7 +88,7 @@ export async function decodeFaceBlob(blob){
  if(new TextDecoder().decode(bytes.slice(0,8))!==magic)throw Error("Format facial inconnu.");
  const size=v.getUint32(8,true);if(size>4096||12+size>v.byteLength)throw Error("En-tête facial invalide.");
  let m;try{m=JSON.parse(new TextDecoder().decode(bytes.slice(12,12+size)));}catch{throw Error("En-tête facial invalide.");}
- const base=12+size;if(m.headOrigin!==undefined&&!validHeadOrigin(m.headOrigin))throw Error("Référence de tête invalide.");if(m.calibration!==undefined&&!validCalibration(m.calibration))throw Error("Calibration faciale invalide.");if(m.smileCalibration!==undefined){if(m.calibration?.v!==1||!validSmileCalibration(m.smileCalibration))throw Error("Calibration du sourire invalide.");m.calibration={...m.calibration,v:2,smile:m.smileCalibration};}if(m.format!==magic||m.model!==MODEL_VERSION||m.landmarks!==LANDMARKS||m.landmarkScale!==SCALE||m.frameBytes!==W||JSON.stringify(m.blendshapes)!==JSON.stringify(BLENDSHAPES)||!Number.isInteger(m.frameCount)||m.frameCount<1||m.frameCount>MAX_FRAMES||v.byteLength!==base+m.frameCount*W||!finite(m.duration)||m.duration<=0)throw Error("Structure faciale invalide.");
+ const base=12+size;if(m.headOrigin!==undefined&&!validHeadOrigin(m.headOrigin))throw Error("Référence de tête invalide.");if(m.calibration!==undefined&&!validCalibration(m.calibration))throw Error("Calibration faciale invalide.");if(m.smileCalibration!==undefined){if(m.calibration?.v!==1||!validSmileCalibration(m.smileCalibration))throw Error("Calibration du sourire invalide.");m.calibration={...m.calibration,v:2,smile:m.smileCalibration};}if(m.emotionCalibration!==undefined){if(m.calibration?.v!==2||!validEmotionCalibration(m.emotionCalibration))throw Error("Calibration des expressions invalide.");m.calibration={...m.calibration,v:3,emotion:m.emotionCalibration};}if(m.format!==magic||m.model!==MODEL_VERSION||m.landmarks!==LANDMARKS||m.landmarkScale!==SCALE||m.frameBytes!==W||JSON.stringify(m.blendshapes)!==JSON.stringify(BLENDSHAPES)||!Number.isInteger(m.frameCount)||m.frameCount<1||m.frameCount>MAX_FRAMES||v.byteLength!==base+m.frameCount*W||!finite(m.duration)||m.duration<=0)throw Error("Structure faciale invalide.");
  const ts=i=>v.getUint32(base+i*W,true);let previous=-1,valid=0;
  for(let i=0;i<m.frameCount;i++){const t=ts(i),flag=v.getUint8(base+i*W+4);if(t<=previous||t>Math.ceil(m.duration*1000)||flag>1)throw Error("Trame faciale invalide.");if(flag){valid++;for(let j=0;j<16;j++)if(!finite(v.getFloat32(base+i*W+poseOffset+j*4,true)))throw Error("Pose invalide.");}previous=t;}
  if(!valid)throw Error("Aucun visage exploitable.");
@@ -103,7 +103,7 @@ export async function decodeFaceBlob(blob){
   const b=read(lo),dt=ts(lo)-ts(i);
   if(!b||dt>200)return a;
   const f=(t-ts(i))/dt,lerp=(x,y)=>x+(y-x)*f;
-  return {coeffs:Object.fromEntries(BLENDSHAPES.map(n=>[n,lerp(a.coeffs[n],b.coeffs[n])])),pose:a.pose.map((x,j)=>lerp(x,b.pose[j])),eyes:a.eyes.map((p,j)=>p.map((x,k)=>lerp(x,b.eyes[j][k]))),nose:a.nose.map((x,k)=>lerp(x,b.nose[k])),mouth:a.mouth&&b.mouth?a.mouth.map((x,k)=>lerp(x,b.mouth[k])):a.mouth,timeMs:t,...(m.headOrigin?{headOrigin:m.headOrigin}:{})};
+  return {coeffs:Object.fromEntries(BLENDSHAPES.map(n=>[n,lerp(a.coeffs[n],b.coeffs[n])])),pose:a.pose.map((x,j)=>lerp(x,b.pose[j])),eyes:a.eyes.map((p,j)=>p.map((x,k)=>lerp(x,b.eyes[j][k]))),nose:a.nose.map((x,k)=>lerp(x,b.nose[k])),mouth:a.mouth&&b.mouth?a.mouth.map((x,k)=>lerp(x,b.mouth[k])):a.mouth,brow: Number.isFinite(a.brow)&&Number.isFinite(b.brow)?lerp(a.brow,b.brow):a.brow,timeMs:t,...(m.headOrigin?{headOrigin:m.headOrigin}:{})};
  }};
 }
 export function unpackPreview(b){return frameView(new DataView(b),0);}

@@ -55,14 +55,14 @@ try{
  console.log("PASS independent Python decoder and interpolated numerical animation sampling");
 }finally{await rm(tmp,{recursive:true,force:true});}
 const {smileIntensity,buildSmileCalibration}=await import("../face-calibration.mjs");
-assert.equal(profile.v,2);assert.ok(validCalibration(profile));assert.ok(profile.smile.every((v,i)=>i===0||v>=profile.smile[i-1]));
+assert.equal(profile.v,3);assert.ok(validCalibration(profile));assert.ok(profile.smile.every((v,i)=>i===0||v>=profile.smile[i-1]));
 const names=["neutral","smileSmall","smileShy","smileClosed","happy","smileHuge"],targets=[0,.24,.37,.55,.78,1];
 for(const [i,name] of names.entries()){const f=unpackPreview(frame(name)),r=faceRig(f,profile);assert.ok(Math.abs(r.smile-targets[i])<.006,JSON.stringify({name,actual:r.smile,target:targets[i]}));}
 const unordered={...samples,smileSmall:{...samples.smileSmall,smile:.5},smileShy:{...samples.smileShy,smile:.3}};
 const pooled=buildSmileCalibration(unordered);assert.ok(pooled.every((v,i)=>i===0||v>=pooled[i-1]));for(let i=1;i<=100;i++)assert.ok(smileIntensity(i/100,pooled)>=smileIntensity((i-1)/100,pooled)-1e-10);
 assert.throws(()=>buildSmileCalibration(Object.fromEntries(names.map(id=>[id,{smile:.1}]))));
-const {smile,...legacy}=profile,legacyProfile={...legacy,v:1};assert.ok(validCalibration(legacyProfile));assert.equal((await decodeFaceBlob(buildFaceBlob([frame("m")],.1,legacyProfile))).meta.calibration.v,1);
-const rawBytes=await raw.arrayBuffer(),header=JSON.parse(new TextDecoder().decode(rawBytes.slice(12,12+new DataView(rawBytes).getUint32(8,true))));assert.equal(header.calibration.v,1);assert.deepEqual(header.smileCalibration,profile.smile);assert.ok(validCalibration(header.calibration));
+const {smile,emotion,...legacy}=profile,legacyProfile={...legacy,v:1};assert.ok(validCalibration(legacyProfile));assert.equal((await decodeFaceBlob(buildFaceBlob([frame("m")],.1,legacyProfile))).meta.calibration.v,1);
+const rawBytes=await raw.arrayBuffer(),header=JSON.parse(new TextDecoder().decode(rawBytes.slice(12,12+new DataView(rawBytes).getUint32(8,true))));assert.equal(header.calibration.v,1);assert.deepEqual(header.smileCalibration,profile.smile);assert.ok(validCalibration(header.calibration));assert.deepEqual(header.emotionCalibration,emotion);const v2={...legacy,v:2,smile};assert.deepEqual((await decodeFaceBlob(buildFaceBlob([frame("m")],.1,v2))).meta.calibration,v2);
 const {RIG_CHANNELS_V1}=await import("../face-animation.mjs");
 const oldRig={format:"SYNCRIG1",version:1,duration:anim.duration,scale:anim.scale,calibrated:true,channels:RIG_CHANNELS_V1,frames:anim.frames.map(r=>r.slice(0,r[1]?2+RIG_CHANNELS_V1.length:2))};
 assert.deepEqual(await decodeAnimationBlob(new Blob([JSON.stringify(oldRig)])),oldRig);

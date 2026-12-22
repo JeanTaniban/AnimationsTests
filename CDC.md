@@ -53,3 +53,6 @@ Références synthétiques de toutes les poses, aperçu cible/suivi réel, galer
 
 ## Sync V0.25 — mouvements de tête et sourire gradué
 Six axes de tête réellement suivis depuis les matrices faciales, référence figée au départ de prise et partagée entre blocs. Personnage 2.5D mobile (corps ancré), galerie de 54 poses, nouveau setup de 36 étapes avec quatre sourires supplémentaires et calibration de leur intensité continue. Profil et fichiers V1 anciens lisibles ; SYNCRIG2 précalcule les six axes et les commandes de sourire, régénération explicite non destructive des anciens clips. Aucun média vidéo/photo publié. Voir docs/CDC_SYNC_V025_HEAD_SMILES.md et docs/SYNC_DATA.md.
+
+## Sync V0.26 — expressions personnalisées
+Calibration spécifique de colère et tristesse : signatures discriminantes des actions faciales par acteur, repères géométriques de sourcils/commissures et poses négatives de contrôle, avec avertissement lorsque le contraste est insuffisant. Assistant de retouche ciblé de 11 poses préservant les réglages bouche/sourires, niveaux en direct, statut du profil effectivement utilisé. Le rig restitue les expressions via sourcils/commissures sans retarder ni modifier la géométrie lipsync. Profil V3 et extension numérique rétrocompatible, SYNCRIG2 conserve ses canaux. Voir docs/CDC_SYNC_V026_EMOTIONS.md.

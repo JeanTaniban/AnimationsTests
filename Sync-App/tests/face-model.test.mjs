@@ -33,12 +33,12 @@ try{
    const neutral=move(0,0,0,1),origin=makeHeadOrigin([neutral]);
    const moved=move(35,25,.15,1.15),motion=headMotion(moved,origin);
    g.clearRect(0,0,640,480);g.fillStyle="#aaa";g.fillRect(0,0,640,480);const empty=engine.sample(canvas,tick+34,stamp+tick+34);
-   return {headOrigin:origin,motion,neutralMatrix:measureHead(neutral?.pose),movedMatrix:measureHead(moved?.pose),valid:frameValid(face),preview:!!preview,channels:preview&&Object.keys(preview.coeffs).length,mouth:preview?.mouth,empty:frameValid(empty),validCount:frames.filter(frameValid).length,raw:raw.size,compact:z.size,exact:a.length===b.length&&a.every((x,i)=>x===b[i])};
+   return {headOrigin:origin,motion,neutralMatrix:measureHead(neutral?.pose),movedMatrix:measureHead(moved?.pose),valid:frameValid(face),preview:!!preview,channels:preview&&Object.keys(preview.coeffs).length,mouth:preview?.mouth,brow:preview?.brow,empty:frameValid(empty),validCount:frames.filter(frameValid).length,raw:raw.size,compact:z.size,exact:a.length===b.length&&a.every((x,i)=>x===b[i])};
   }finally{engine.close();}
  });
- assert.ok(result.valid&&result.preview&&result.channels===52&&result.mouth?.length===4&&result.mouth.every(Number.isFinite)&&result.mouth[1]>.06,JSON.stringify(result));assert.equal(result.empty,false);
+ assert.ok(result.valid&&result.preview&&result.channels===52&&result.mouth?.length===4&&result.mouth.every(Number.isFinite)&&result.mouth[1]>.06&&Number.isFinite(result.brow),JSON.stringify(result));assert.equal(result.empty,false);
  assert.ok(result.headOrigin&&result.motion.x>.04&&result.motion.y>.04&&result.motion.z>.04&&result.motion.roll>.04,JSON.stringify(result));console.log("PASS real facial matrix tracks translation, approach and clockwise rotation",JSON.stringify(result.motion));
- console.log("PASS real pinned MediaPipe model detects 478 landmarks and 52 coefficients; empty frame is invalid");
+ console.log("PASS real pinned MediaPipe model detects 478 landmarks and 52 coefficients; brow geometry is finite; empty frame is invalid");
  assert.ok(result.validCount>40&&result.exact&&result.compact<result.raw,JSON.stringify(result));console.log(`PASS real model compact roundtrip: ${result.raw} → ${result.compact} bytes (${(100*(1-result.compact/result.raw)).toFixed(1)}% reduction on moving fixture)`);
  const workerResult=await page.evaluate(async()=>{
   const img=new Image();img.src="/fixture.jpg";await img.decode();const bitmap=await createImageBitmap(img);

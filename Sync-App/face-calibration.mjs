@@ -37,8 +37,8 @@ export const REQUIRED_POSES=Object.freeze([
  ...SMILE_POSES.slice(0,3),
  pose("happy","Joie","Grand sourire naturel, dents visibles.","Sourires"),
  SMILE_POSES[3],
- pose("sad","Tristesse","Abaisse les coins de la bouche, relève le centre des sourcils.","Expressions"),
- pose("angry","Colère","Fronce les sourcils, resserre le regard.","Expressions"),
+ pose("sad","Tristesse","Relève l’intérieur des sourcils, laisse tomber leurs extrémités et les coins de la bouche. Garde la mâchoire détendue.","Expressions"),
+ pose("angry","Colère","Rapproche et abaisse l’intérieur des sourcils, resserre le regard. Ne serre pas uniquement les lèvres.","Expressions"),
  pose("surprise","Surprise","Sourcils et yeux grand ouverts, bouche ouverte.","Expressions"),
  pose("disgust","Dégoût","Plisse le nez, relève la lèvre supérieure.","Expressions"),
  pose("fear","Peur","Écarquille les yeux, tends les lèvres.","Expressions"),
@@ -57,6 +57,8 @@ export const GRIMACES=Object.freeze([
  ["squint","Yeux plissés","Plisse les deux yeux sans les fermer."],["jawL","Mâchoire à gauche","Décale la mâchoire doucement à gauche."],["jawR","Mâchoire à droite","Décale la mâchoire doucement à droite."],
  ["brows","Sourcils levés","Lève les sourcils, bouche fermée."],["nose","Nez plissé","Fronce le nez."],["stretch","Grimace étirée","Étire la bouche sans sourire."]
 ].map(([id,label,hint])=>pose(id,label,hint,"Grimaces")));
+// The short upgrade preserves the user's previous lips/gaze/smile calibration.
+export const EMOTION_SETUP_POSES=Object.freeze(["neutral","angry","sad","a","i","m","surprise","fear","happy","squint","disgust"].map(id=>[...REQUIRED_POSES,...GRIMACES].find(p=>p.id===id)));
 export const ALL_POSES=Object.freeze([...REQUIRED_POSES,...GRIMACES,...HEAD_POSES]);
 export function setupPoses(random=Math.random){const pool=[...GRIMACES],extra=[];while(extra.length<6)extra.push(...pool.splice(Math.min(pool.length-1,Math.floor(random()*pool.length)),1));return [...REQUIRED_POSES,...extra];}
 // Measurements along the eye axis and its perpendicular (independent of head roll and scale).
@@ -71,20 +73,48 @@ export function mouthGeometry(point){
  if(![gap,width,curve,height].every(Number.isFinite)||width<.06||width>2||gap>1||height>1.5)return null;
  return [gap,width,curve,height];
 }
-export function summarizePose(frames){
+// Inner vs outer brow slope along the eye axis perpendicular. Positive means
+// inner brow lower than outer; negative means the characteristic sad brow.
+export function browGeometry(point){
+ const a=point(33),b=point(263),dx=b[0]-a[0],dy=b[1]-a[1],scale=Math.hypot(dx,dy);
+ if(!Number.isFinite(scale)||scale<.035)return null;
+ const x=p=>(p[0]*dx+p[1]*dy)/scale,y=p=>(-p[0]*dy+p[1]*dx)/scale;
+ const pairs=[[107,70],[336,300]].map(([i,o])=>[point(i),point(o)]);
+ if(pairs.some(([i,o])=>Math.abs(x(i)-x(o))/scale<.06))return null;
+ const result=pairs.reduce((sum,[i,o])=>sum+(y(i)-y(o))/scale,0)/2;
+ return Number.isFinite(result)&&Math.abs(result)<.6?result:null;
+}
+// Compact, observable features. The contrast terms distinguish inner brow
+// raising from general brow raising, and furrowing from a worried expression.
+const emoFeatures=f=>{
+ const c=f.coeffs||{},v=k=>Number(c[k])||0,avg=k=>(v(k+"Left")+v(k+"Right"))/2;
+ const down=avg("browDown"),inner=v("browInnerUp"),outer=avg("browOuterUp"),wide=avg("eyeWide");
+ return [down,inner,avg("eyeSquint"),avg("mouthFrown"),avg("mouthPress"),avg("noseSneer"),
+  inner-outer,down-inner,inner-.55*outer-.45*wide,Number.isFinite(f.mouth?.[2])?f.mouth[2]:null,Number.isFinite(f.brow)?f.brow:null];
+};
+export function summarizePose(frames,poseId){
  const valid=frames.filter(f=>f?.mouth&&Object.values(f.coeffs||{}).length===52);
  if(valid.length<3)throw Error("Repères des lèvres insuffisants. Mets ton visage face à la caméra.");
  const keys=Object.keys(valid[0].coeffs),mouth=Array.from({length:4},(_,i)=>median(valid.map(f=>f.mouth[i]))),coeffs=keys.map(k=>median(valid.map(f=>f.coeffs[k])));
  if(valid.some(f=>Math.abs(f.mouth[0]-mouth[0])>.075||Math.abs(f.mouth[1]-mouth[1])>.13))throw Error("La bouche a trop bougé. Garde la pose puis capture à nouveau.");
  const smile=median(valid.map(f=>((f.coeffs.mouthSmileLeft||0)+(f.coeffs.mouthSmileRight||0))/2));
- return {mouth,coeffs,smile,headOrigin:makeHeadOrigin(valid)};
+ const features=valid.map(emoFeatures);
+ if(["sad","angry","neutral"].includes(poseId)&&features[0].some((_,i)=>{const a=features.map(f=>f[i]).filter(Number.isFinite);return a.length>=3&&Math.max(...a)-Math.min(...a)>(i>=9?.065:.25);}))throw Error("L’expression a bougé : maintiens les sourcils et les lèvres stables, puis recapture.");
+ const emotion=features[0].map((_,i)=>{const a=features.map(f=>f[i]).filter(Number.isFinite);return a.length>=3?median(a):null;});
+ return {mouth,coeffs,smile,emotion,headOrigin:makeHeadOrigin(valid)};
 }
 const arr=(v,n,min,max)=>Array.isArray(v)&&v.length===n&&v.every(x=>Number.isInteger(x)&&x>=min&&x<=max);
 export function validSmileCalibration(a){return arr(a,6,0,1000)&&a.every((n,i)=>i===0||n>=a[i-1])&&a[5]-a[0]>=80;}
+// Each row is [feature index, direction, low, high, weight] in signed
+// thousandths (except index/direction). No setup images or landmarks saved.
+const EMOTION_FEATURE_COUNT=11;
+export function validEmotionCalibration(e){
+ return !!e&&Object.keys(e).sort().join(",")==="anger,sadness"&&Object.values(e).every(rows=>Array.isArray(rows)&&rows.length<=EMOTION_FEATURE_COUNT&&new Set(rows.map(r=>r?.[0])).size===rows.length&&rows.every(r=>Array.isArray(r)&&r.length===5&&r.every(Number.isInteger)&&r[0]>=0&&r[0]<EMOTION_FEATURE_COUNT&&[-1,1].includes(r[1])&&r[2]>=-1500&&r[3]<=1500&&r[3]-r[2]>=8&&r[4]>0&&r[4]<=1000));
+}
 export function validCalibration(p){
- if(!p||typeof p!=="object"||![1,2].includes(p.v))return false;
- const expected=p.v===2?"base,geom,high,smile,v,vis":"base,geom,high,v,vis";
- return Object.keys(p).sort().join(",")===expected&&arr(p.base,52,0,1000)&&arr(p.high,52,0,1000)&&p.high.every((n,i)=>n>=p.base[i])&&arr(p.geom,4,0,2000)&&p.geom[1]-p.geom[0]>=25&&p.geom[3]-p.geom[2]>=20&&Array.isArray(p.vis)&&p.vis.length===VISEMES.length&&p.vis.every(a=>arr(a,4,-1500,2000))&&(p.v===1||validSmileCalibration(p.smile));
+ if(!p||typeof p!=="object"||![1,2,3].includes(p.v))return false;
+ const expected=p.v===3?"base,emotion,geom,high,smile,v,vis":p.v===2?"base,geom,high,smile,v,vis":"base,geom,high,v,vis";
+ return Object.keys(p).sort().join(",")===expected&&arr(p.base,52,0,1000)&&arr(p.high,52,0,1000)&&p.high.every((n,i)=>n>=p.base[i])&&arr(p.geom,4,0,2000)&&p.geom[1]-p.geom[0]>=25&&p.geom[3]-p.geom[2]>=20&&Array.isArray(p.vis)&&p.vis.length===VISEMES.length&&p.vis.every(a=>arr(a,4,-1500,2000))&&(p.v===1||validSmileCalibration(p.smile))&&(p.v!==3||validEmotionCalibration(p.emotion));
 }
 const smileIds=["neutral","smileSmall","smileShy","smileClosed","happy","smileHuge"],smileTargets=[0,.24,.37,.55,.78,1];
 // Pool-adjacent-violators: ambiguous or inverted intermediate samples are
@@ -106,12 +136,62 @@ export function smileIntensity(score,anchors){
  for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i];if(x<=b.x){const t=(x-a.x)/(b.x-a.x);return y(a,i-1)+(y(b,i)-y(a,i-1))*t;}}
  return 1;
 }
+// Prefer cues specific to the target, learned against every other captured
+// pose. Speech-related cues get low weight; distinct weak actions can still
+// reach full strength, rather than being suppressed by the old .18 range floor.
+const emotionSpecs={
+ anger:{id:"angry",cues:[[0,1,1],[7,1,1],[2,1,.65],[4,1,.25],[5,1,.35],[10,1,1]]},
+ sadness:{id:"sad",cues:[[1,1,.75],[3,1,1],[6,1,1],[8,1,1],[9,1,.65],[10,-1,1]]}
+};
+export function buildEmotionCalibration(samples){
+ const model={};
+ for(const [name,{id,cues}] of Object.entries(emotionSpecs)){
+  const positive=samples[id]?.emotion,neutral=samples.neutral?.emotion;
+  const negatives=Object.entries(samples).filter(([key])=>key!==id).map(([,s])=>s.emotion).filter(Boolean);
+  model[name]=[];
+  if(!positive||!neutral)continue;
+  for(const [i,direction,importance] of cues){
+   if(!Number.isFinite(positive[i])||!Number.isFinite(neutral[i]))continue;
+   const hi=direction*positive[i],others=negatives.map(f=>f[i]).filter(Number.isFinite).map(v=>direction*v);
+   const contrast=hi-Math.max(direction*neutral[i],...others),floor=i>=9?.012:.028;
+   if(contrast<floor)continue;
+   const low=hi-contrast*.82,weight=clamp(importance*Math.sqrt(contrast/(i>=9?.06:.16)),.05,1);
+   model[name].push([i,direction,q(low),q(hi),q(weight)]);
+  }
+ }
+ if(!validEmotionCalibration(model))throw Error("Calibration des expressions invalide.");
+ return model;
+}
+export function emotionQuality(model){
+ return ["anger","sadness"].filter(k=>!model?.[k]?.length);
+}
+export function updateEmotionCalibration(profile,samples){
+ if(!validCalibration(profile)||profile.v<2)throw Error("Une calibration complète avec les sourires est nécessaire.");
+ if(EMOTION_SETUP_POSES.some(p=>!samples[p.id]))throw Error("Termine les poses de contrôle.");
+ return {...profile,v:3,emotion:buildEmotionCalibration(samples)};
+}
+export function personalizedExpressions(frame,profile){
+ if(profile?.v!==3)return {};
+ const f=emoFeatures(frame),out={};
+ for(const [name,rows] of Object.entries(profile.emotion)){
+  let total=0,weight=0;
+  for(const [i,direction,low,high,w] of rows){
+   if(!Number.isFinite(f[i]))continue;
+   const t=clamp((direction*f[i]*1000-low)/(high-low));
+   // Smooth onset with no temporal lag. Large discordant cues do not
+   // force a named emotion if the other calibrated actions are absent.
+   total+=w*t*t*(3-2*t);weight+=w;
+  }
+  if(weight)out[name]=total/weight;
+ }
+ return out;
+}
 export function buildCalibration(samples){
  if(REQUIRED_POSES.some(p=>!samples[p.id])||Object.keys(samples).length<REQUIRED_POSES.length+6)throw Error("Termine toutes les poses avant de sauvegarder.");
  const values=Object.values(samples),neutral=samples.neutral,closed=samples.m.mouth[0],open=Math.max(samples.a.mouth[0],samples.surprise.mouth[0]),narrow=Math.min(samples.u.mouth[1],samples.ou.mouth[1],samples.o.mouth[1]),wide=Math.max(samples.i.mouth[1],samples.e.mouth[1],neutral.mouth[1]);
  if(open-closed<.025||wide-narrow<.02)throw Error("Les formes A/M ou I/OU sont trop proches. Reprends ces poses avec une articulation plus marquée.");
  const base=neutral.coeffs.map(q),high=neutral.coeffs.map((v,i)=>q(Math.max(v,...values.map(s=>s.coeffs[i]))));
- const profile={v:2,base,high,smile:buildSmileCalibration(samples),geom:[closed,open,narrow,wide].map(q),vis:VISEMES.map(p=>samples[p.id].mouth.map(q))};
+ const profile={v:3,base,high,smile:buildSmileCalibration(samples),emotion:buildEmotionCalibration(samples),geom:[closed,open,narrow,wide].map(q),vis:VISEMES.map(p=>samples[p.id].mouth.map(q))};
  if(!validCalibration(profile))throw Error("Calibration invalide. Reprends les poses.");return profile;
 }
 // A viseme is a visible pose, not phoneme recognition. These are continuous
@@ -153,7 +233,7 @@ export function calibrateFrame(frame,profile){
  if(!frame||!validCalibration(profile))return frame;
  const keys=Object.keys(frame.coeffs||{}),coeffs={};
  keys.forEach((k,i)=>{const b=uq(profile.base[i]),h=uq(profile.high[i]);coeffs[k]=i===0?frame.coeffs[k]:clamp((frame.coeffs[k]-b)/Math.max(.18,h-b));});
- if(profile.v===2&&Number.isFinite(frame.coeffs.mouthSmileLeft)&&Number.isFinite(frame.coeffs.mouthSmileRight)){
+ if(profile.v>=2&&Number.isFinite(frame.coeffs.mouthSmileLeft)&&Number.isFinite(frame.coeffs.mouthSmileRight)){
   const intensity=smileIntensity((frame.coeffs.mouthSmileLeft+frame.coeffs.mouthSmileRight)/2,profile.smile);
   const limit=Math.min(intensity,1-intensity),asym=clamp((coeffs.mouthSmileLeft-coeffs.mouthSmileRight)/2,-limit,limit);
   coeffs.mouthSmileLeft=intensity+asym;coeffs.mouthSmileRight=intensity-asym;
@@ -166,5 +246,5 @@ export function calibrateFrame(frame,profile){
   const fallback=clamp(((coeffs.mouthPucker||0)+(coeffs.mouthFunnel||0))/1.5);
   lips={open,width,round:style?style.round*style.confidence+fallback*(1-style.confidence):fallback,curve,style};
  }
- return {...frame,coeffs,lips};
+ return {...frame,coeffs,lips,personalizedExpressions:personalizedExpressions(frame,profile)};
 }

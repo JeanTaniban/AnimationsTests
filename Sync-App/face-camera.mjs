@@ -74,7 +74,7 @@ export async function openFaceCamera({onPreview=()=>{},profile=null}={}){
   while(true){if(terminal)throw terminal;if(closed)throw Error("Caméra fermée.");const value=test();if(value)return value;if(performance.now()>=end)throw Error(message);await new Promise(r=>setTimeout(r,35));}
  }
  let onUpdate=()=>{};
- const result={stream,get preview(){return preview;},get fps(){return recent.length<2?0:Math.min(60,Math.round((recent.length-1)*1000/(recent.at(-1)-recent[0])));},
+ const result={stream,profile,get preview(){return preview;},get fps(){return recent.length<2?0:Math.min(60,Math.round((recent.length-1)*1000/(recent.at(-1)-recent[0])));},
   async ready(){return waitFor(()=>validRun>=3&&performance.now()-lastValid<450,12000,"Aucun visage stable détecté. Placez-vous devant la caméra et réessayez.");},
   async snapshot(){
    const from=performance.now();return waitFor(()=>{const frames=latest.filter(x=>x.at>=from);return frames.length>=5?frames.slice(0,5).map(x=>x.frame.slice(0)):null;},4000,"Gardez la pose et le visage visible, puis réessayez.");

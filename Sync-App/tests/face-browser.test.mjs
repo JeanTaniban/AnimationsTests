@@ -9,12 +9,12 @@ const dir=resolve("Sync-App"),types={".html":"text/html",".mjs":"text/javascript
 const fakeVision=`export const FilesetResolver={forVisionTasks:async()=>({})};export const FaceLandmarker={createFromOptions:async()=>({detectForVideo(frame,stamp){
  const label=globalThis.document?.getElementById("faceSetupPose")?.textContent;
  const poses={"Visage neutre":[.008,.55],"A":[.25,.62],"É / È":[.08,.7],"I":[.03,.82],"O":[.11,.42],"U":[.035,.33],"OU":[.045,.30],"M / B / P":[0,.54],"L / LA":[.085,.56],"F / V":[.015,.56],"S / Z":[.018,.68],"CH / J":[.05,.45],"Surprise":[.28,.6]};
- const [gap,w]=poses[label]||[.10+.085*Math.sin(stamp/300),.55],x=.5,y=.64,scale=.35,p=Array.from({length:478},()=>({x,y,z:0})),point=(i,x,y)=>p[i]={x,y,z:0};
- point(33,x-scale/2,.42);point(263,x+scale/2,.42);point(61,x-scale*w/2,y);point(291,x+scale*w/2,y);point(13,x,y-gap*scale/2);point(14,x,y+gap*scale/2);point(0,x,y-(gap+.04)*scale/2);point(17,x,y+(gap+.04)*scale/2);
+ const [gap,w]=poses[label]||(label?[.008,.55]:[.10+.085*Math.sin(stamp/300),.55]),x=.5,y=.64,scale=.35,p=Array.from({length:478},()=>({x,y,z:0})),point=(i,x,y)=>p[i]={x,y,z:0};
+ point(33,x-scale/2,.42);point(263,x+scale/2,.42);const curve=label==="Tristesse"?.06:0,slope=label==="Tristesse"?-.08:label==="Colère"?.08:0;point(61,x-scale*w/2,y+curve*scale);point(291,x+scale*w/2,y+curve*scale);point(70,.31,.34);point(107,.44,.34+slope*scale);point(300,.69,.34);point(336,.56,.34+slope*scale);point(13,x,y-gap*scale/2);point(14,x,y+gap*scale/2);point(0,x,y-(gap+.04)*scale/2);point(17,x,y+(gap+.04)*scale/2);
  const smile={"Petit sourire":.28,"Sourire timide":.38,"Sourire moyen, lèvres fermées":.52,"Joie":.78,"Sourire exagéré":.95,"Visage neutre":.1}[label]??(label?.length ? .1 : .4+.25*Math.sin(stamp/500));
  const rot=.22*Math.sin(stamp/400),cs=Math.cos(rot),sn=Math.sin(rot);
  const matrix=label?[1,0,0,0,0,1,0,0,0,0,1,-50,0,0,0,1]:[cs,-sn,0,3*Math.sin(stamp/300),sn,cs,0,2*Math.sin(stamp/410),0,0,1,-50+3*Math.sin(stamp/550),0,0,0,1];
- return {faceLandmarks:[p],faceBlendshapes:[{categories:${JSON.stringify(BLENDSHAPES)}.map(categoryName=>({categoryName,score:categoryName==="jawOpen"?.5+.4*Math.sin(stamp/300):categoryName.startsWith("mouthSmile")?smile:label==="Yeux fermés"&&categoryName.startsWith("eyeBlink")?.9:.1}))}],facialTransformationMatrixes:[{data:matrix}]};},close(){}})};`;
+ return {faceLandmarks:[p],faceBlendshapes:[{categories:${JSON.stringify(BLENDSHAPES)}.map(categoryName=>({categoryName,score:categoryName==="jawOpen"?.5+.4*Math.sin(stamp/300):categoryName.startsWith("mouthSmile")?smile:label==="Yeux fermés"&&categoryName.startsWith("eyeBlink")?.9:label==="Colère"&&categoryName.startsWith("browDown")?.24:label==="Tristesse"&&categoryName==="browInnerUp"?.23:label==="Tristesse"&&categoryName.startsWith("mouthFrown")?.15:.1}))}],facialTransformationMatrixes:[{data:matrix}]};},close(){}})};`;
 
 const server=createServer(async(req,res)=>{try{const p=new URL(req.url,"http://localhost").pathname;if(p==="/vendor/face/vision_bundle.mjs"){res.writeHead(200,{"Content-Type":"text/javascript"});res.end(fakeVision);return;}const f=resolve(dir,"."+ (p==="/" ? "/index.html":p));if(!f.startsWith(dir+"/"))throw Error("path");res.writeHead(200,{"Content-Type":types[extname(f)]||"application/octet-stream"});res.end(await readFile(f));}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
@@ -83,6 +83,22 @@ try{
  }
  await createProfile("Acteur 1");const one=await b.page.locator("#faceProfileSelect").inputValue();await b.page.setViewportSize({width:830,height:412});await createProfile("Acteur 2");const two=await b.page.locator("#faceProfileSelect").inputValue();assert.notEqual(one,two);
  await b.page.locator("#faceProfileSelect").selectOption(one);await b.page.waitForFunction(()=>document.querySelector("#faceProfileName").value==="Acteur 1");
+ // Simulate an existing V0.25 device and upgrade only the expression poses.
+ async function profiles(change=false){return b.page.evaluate(async change=>{
+  const db=await new Promise((ok,no)=>{const r=indexedDB.open("sync-animations-v1",1);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+  const data=await new Promise((ok,no)=>{const r=db.transaction("meta").objectStore("meta").get("face-profiles");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+  if(change){const p=data.profiles.find(p=>p.id===data.active);delete p.calibration.emotion;p.calibration.v=2;await new Promise((ok,no)=>{const t=db.transaction("meta","readwrite");t.objectStore("meta").put(data,"face-profiles");t.oncomplete=ok;t.onerror=()=>no(t.error);});}
+  db.close();return data;
+ },change);}
+ await click(b,"faceSetupClose");const before=await profiles(true);await b.page.reload();await settled(b);await b.page.locator("#captureMode").selectOption("face");
+ await b.page.evaluate(()=>{window.__originalWorker=window.Worker;window.Worker=undefined;});
+ await click(b,"faceSetup");assert.match(await b.page.locator("#faceSetupStatus").textContent(),/ancien algorithme/);await click(b,"faceProfileEmotions");await b.page.locator("#faceSetupCapture:enabled").waitFor({timeout:20000});
+ const quickTotal=await b.page.locator("#faceSetupStep option").count();assert.equal(quickTotal,11);
+ for(let n=0;n<quickTotal;n++){await click(b,"faceSetupCapture");await b.page.waitForFunction(n=>Number(document.querySelector("#faceSetupProgress").value)===n,n+1,{timeout:10000});}
+ await b.page.locator("#faceSetupSave:enabled").waitFor();await b.page.locator("#faceSetupStep").selectOption("1");await b.page.waitForFunction(()=>document.querySelector("#faceSetupLevels").textContent.includes("Nouveau profil")&&Number(document.querySelector("#faceSetupCanvas").dataset.anger)>.9);await b.page.locator("#faceSetupStep").selectOption("2");await b.page.waitForFunction(()=>Number(document.querySelector("#faceSetupCanvas").dataset.sadness)>.9);
+ await click(b,"faceSetupSave");await b.page.locator("#faceProfileManager").waitFor({state:"visible"});const after=await profiles();assert.equal(after.active,one);
+ const upgraded=after.profiles.find(p=>p.id===one).calibration,{emotion,...rest}=upgraded;assert.equal(upgraded.v,3);assert.ok(emotion.anger.length&&emotion.sadness.length);assert.deepEqual({...rest,v:2},before.profiles.find(p=>p.id===one).calibration);assert.deepEqual(after.profiles.find(p=>p.id===two),before.profiles.find(p=>p.id===two));
+ console.log("PASS V0.25 profile quick upgrade in landscape, live personalized scores, other profile and lips/smiles preserved");
  await click(b,"faceSetupClose");assert.equal(await b.page.locator("#faceSetup").textContent(),"Visage : Acteur 1");
  assert.equal(JSON.stringify(manifest()),unchanged);assert.ok(await b.page.evaluate(()=>window.__faceStreams.every(s=>s.getTracks().every(t=>t.readyState==="ended"))));
  await b.page.evaluate(()=>{window.Worker=window.__originalWorker;});await b.page.reload();await settled(b);await b.page.locator("#captureMode").selectOption("face");assert.equal(await b.page.locator("#faceSetup").textContent(),"Visage : Acteur 1");
@@ -103,12 +119,12 @@ try{
  await b.page.waitForTimeout(1200);await click(b,"facePreviewClose");await click(b,"record");await synced(b,()=>manifest().clips.some(c=>c.facePath));
  const fc=manifest().clips.find(c=>c.facePath),fp="Sync-Data/projects/"+id+"/"+fc.facePath;
  assert.equal(fc.start,24);assert.equal(await b.page.evaluate(()=>window.__faceStreams.at(-1).getVideoTracks().every(t=>t.readyState==="ended")),true);
- const keymap=await decodeFaceBlob(new Blob([Buffer.from(files.get(fp).content,"base64")]));assert.ok(keymap.meta.frameCount>5);assert.ok(keymap.at(.5)?.coeffs);assert.equal(keymap.meta.calibration.v,2);assert.equal(keymap.meta.headOrigin.length,6);assert.ok(keymap.at(.18)?.coeffs,"Warmup must not leave a starting hole");assert.equal(fc.sourceDuration,keymap.meta.duration);
+ const keymap=await decodeFaceBlob(new Blob([Buffer.from(files.get(fp).content,"base64")]));assert.ok(keymap.meta.frameCount>5);assert.ok(keymap.at(.5)?.coeffs);assert.equal(keymap.meta.calibration.v,3);assert.equal(keymap.meta.headOrigin.length,6);assert.ok(keymap.at(.18)?.coeffs,"Warmup must not leave a starting hole");assert.equal(fc.sourceDuration,keymap.meta.duration);
  assert.ok([...files.keys()].filter(k=>k.includes("/face/")).every(k=>k.endsWith(".face")));assert.equal(await b.page.locator("#facePreview").isVisible(),false);
  async function assertRig(c,raw){
   assert.match(c.rigPath,/^rig\/.+\.json(?:\.gz)?$/);
   const f=files.get("Sync-Data/projects/"+id+"/"+c.rigPath);assert.ok(f,"Manifest must reference an uploaded animation");
-  const rig=await decodeAnimationBlob(new Blob([Buffer.from(f.content,"base64")]));assert.equal(rig.duration,raw.meta.duration);assert.equal(rig.calibrated,!!raw.meta.calibration);assert.equal(rig.frames.length,raw.meta.frameCount);assert.equal(rig.version,2);assert.equal(rig.headReference,"take");assert.equal(rig.smileCalibrated,true);
+  const rig=await decodeAnimationBlob(new Blob([Buffer.from(f.content,"base64")]));assert.equal(rig.duration,raw.meta.duration);assert.equal(rig.calibrated,!!raw.meta.calibration);assert.equal(rig.frames.length,raw.meta.frameCount);assert.equal(rig.version,2);assert.equal(rig.headReference,"take");assert.equal(rig.smileCalibrated,true);assert.deepEqual(rig.expressionCalibrated,{anger:true,sadness:true});
   let i=0;for(const {timeMs,frame} of raw.frames()){assert.deepEqual(rig.frames[i++],frame?[timeMs,1,...animationValues(frame,raw.meta.calibration)]:[timeMs,0]);}
   return rig;
  }
