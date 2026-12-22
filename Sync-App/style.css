@@ -188,3 +188,21 @@ footer{grid-area:controls;position:relative;min-width:0;padding:8px 10px max(8px
 .clip.facial-clip{border-color:#d6b7ff;box-shadow:inset 3px 0 #d6b7ff80}
 
 @media (orientation:landscape) and (max-height:600px){body.top-folded .face-preview{grid-row:3 / 4}}
+
+/* V0.22 — same compact project/scene controls in phone portrait. */
+@media (orientation:portrait) and (max-width:700px){
+ #foldTop{display:block;min-height:32px;font-size:12px;padding:4px 6px;background:#24394d;color:#c2eddf}
+ body.top-folded{grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"workspace" "controls"}
+ body.top-folded>header,body.top-folded>.projectbar,body.top-folded .scenebar{display:none}
+ body.top-folded .workspace{grid-template-rows:auto auto minmax(0,1fr) auto auto auto}
+ body.top-folded #foldTop{border-color:var(--accent)}
+ body.top-folded .face-preview{grid-row:3 / 4}
+}
+@media (orientation:portrait) and (max-width:480px){
+ .timelinebar{gap:4px}
+ .timelinebar .position-label span,.timelinebar .zoom-label span{display:none}
+ .timelinebar input[type=number]{width:56px}
+ .timelinebar input[type=range]{width:clamp(42px,14vw,74px)}
+ .timelinebar #addTrack,.timelinebar #facePreviewToggle,.timelinebar #foldTop{font-size:11px;padding:4px 5px;min-height:32px}
+}
+@media (orientation:portrait) and (max-width:350px){.timelinebar{gap:3px}.timelinebar input[type=number]{width:50px}.timelinebar input[type=range]{width:42px}}

@@ -41,3 +41,6 @@ Piste d'expressions faciales optionnelle, enregistrement visage seul ou simultan
 
 ## Sync V0.21 — compression et prises longues
 Compression faciale sans perte par différences entre trames et gzip (ancien format brut toujours lisible). Capture continue par blocs de 30 s environ, sauvegarde locale progressive, synchronisation après arrêt, montage par bloc ; sans redémarrage de caméra ni micro. Aucun média vidéo ni photo. Les limites audio et quotas réels demeurent. Voir docs/CDC_SYNC_V021_FACE_LONG.md et docs/SYNC_DATA.md.
+
+## Sync V0.22 — préparation du visage et espace mobile
+Lorsque l'aperçu facial est visible, la préparation audio et faciale précède le démarrage du transport et la reprise après seek ; l'aperçu masqué ne bloque pas la lecture audio. Personnage de test expressif piloté par les coefficients existants, sans modification de format. Repli des commandes projet/scène en portrait étroit et paysage compact ; conservation des sélections et du curseur, y compris lors de la saisie manuelle du temps et d'un changement d'orientation. Voir docs/CDC_SYNC_V022_PLAY_FACE_UI.md.

@@ -6,7 +6,7 @@ import {drawFace} from "./face-preview.mjs";
 const $=id=>document.getElementById(id),copy=x=>structuredClone(x),uid=()=>crypto.randomUUID(),root="Sync-Data/projects",repo="JeanTaniban/AnimationsTests",branch="main",api="https://api.github.com/repos/"+repo;
 const labels={dialogue:"Dialogue",voiceover:"Voix off",vocal_note:"Commentaire vocal",text_note:"Commentaire écrit",facial:"Expressions faciales"};
 let config={name:"",color:"#3885e8",id:uid(),token:"",remember:false},records={},selected="",sceneId="",trackId="",position=0,zoom=45,db,busy=false,polling=false,recording=null,playing=null,timer,etag="",status="Local",persistChain=Promise.resolve(),monitorEnabled=false,lastPan=0,followSuspended=false,viewLeft=0,viewTop=0,suppressClickUntil=0,gesture=null,syncAgain=false,folderShas=new Map(),editMode=false,selectedClip='',drag=null,scrub=null,preparing=false,micPrefs=C.micPreset(),micLast=null;
-let captureMode="audio",lastAudioTrack="",facePreviewOpen=false,facePaint=0;const faceCache=new Map(),facePending=new Set(),faceFailures=new Set();
+let captureMode="audio",lastAudioTrack="",facePreviewOpen=false,facePaint=0,playPreparing=false;const faceCache=new Map(),facePending=new Map(),faceFailures=new Set();
 function msg(s=""){ $("message").textContent=s;}
 function setStatus(s){status=s;$("status").textContent=s;$("foldScope").dataset.status=s;$("foldTop").dataset.alert=String(/conflit|erreur/i.test(s));}
 function fullProject(){return records[selected]?.local;}
@@ -147,9 +147,9 @@ function bindMic(){
 }
 function normalPlayback(){return !!playing&&!playing.overdub&&!recording;}
 function canZoom(){return !!project()&&!busy&&!recording&&!drag&&!scrub&&!gesture?.moved&&!document.querySelector("dialog[open]")&&(!playing||normalPlayback()&&!playing.seeking);}
-function renderControls(){const p=project(),lock=busy||!!playing||!!recording,has=!!p;for(const id of ["projects","create","rename","archive","sync","play","record","import","note","addTrack","export","tracks","settings"])$(id).disabled=lock||(!has&&["rename","archive","play","record","import","note","addTrack","export","tracks"].includes(id));$("record").disabled=busy||(!recording&&!!playing)||!has;$("record").textContent=preparing?"Préparation…":recording?"■ Terminer":captureMode==="face"?"● Visage":captureMode==="both"?"● Micro + visage":"● Micro";$("record").classList.toggle("preparing",preparing);$("record").classList.toggle("recording",!!recording);$("stop").disabled=!playing||!!recording;$("micSettings").disabled=lock;$("monitor").disabled=lock;$("monitor").checked=monitorEnabled;$("rewind").disabled=lock||!has;const target=conflictTarget();$("resolve").hidden=!target;$("resolve").disabled=lock||!!(target?.resolution&&polling);$("resolve").textContent=target?.resolution?"Résolution en attente":"Résoudre le conflit";$("position").disabled=lock;$("zoom").disabled=busy||!!recording||!has||!!playing&&!normalPlayback();$("timeline").classList.toggle("view-playing",normalPlayback());renderEditControls();renderHistoryControls();renderSceneControls();renderFaceControls();}
+function renderControls(){const p=project(),lock=busy||!!playing||!!recording,has=!!p;for(const id of ["projects","create","rename","archive","sync","play","record","import","note","addTrack","export","tracks","settings"])$(id).disabled=lock||(!has&&["rename","archive","play","record","import","note","addTrack","export","tracks"].includes(id));$("play").textContent=playPreparing?"Préparation…":"▶ Lecture";$("play").setAttribute("aria-busy",String(playPreparing));$("record").disabled=busy||(!recording&&!!playing)||!has;$("record").textContent=preparing?"Préparation…":recording?"■ Terminer":captureMode==="face"?"● Visage":captureMode==="both"?"● Micro + visage":"● Micro";$("record").classList.toggle("preparing",preparing);$("record").classList.toggle("recording",!!recording);$("stop").disabled=!playing||!!recording;$("micSettings").disabled=lock;$("monitor").disabled=lock;$("monitor").checked=monitorEnabled;$("rewind").disabled=lock||!has;const target=conflictTarget();$("resolve").hidden=!target;$("resolve").disabled=lock||!!(target?.resolution&&polling);$("resolve").textContent=target?.resolution?"Résolution en attente":"Résoudre le conflit";$("position").disabled=lock;$("zoom").disabled=busy||!!recording||!has||!!playing&&!normalPlayback();$("timeline").classList.toggle("view-playing",normalPlayback());renderEditControls();renderHistoryControls();renderSceneControls();renderFaceControls();}
 function headWidth(){return $("timeline").querySelector(".trackhead")?.offsetWidth||110;}
-function setPosition(n){position=Math.min(86400,Math.max(0,Number(n)||0));$("position").value=position.toFixed(2);if(editMode)renderEditControls();const cur=$("timeline").querySelector(".cursor");if(cur)cur.style.left=headWidth()+position*zoom+"px";queueFacePaint();}
+function setPosition(n,forceInput=false){position=Math.min(86400,Math.max(0,Number(n)||0));const input=$("position");if(forceInput||document.activeElement!==input||input.disabled)input.value=position.toFixed(2);if(editMode)renderEditControls();const cur=$("timeline").querySelector(".cursor");if(cur)cur.style.left=headWidth()+position*zoom+"px";queueFacePaint();}
 function refreshNavigation(){
  queueWavePaint();
  const main=$("timeline"),max=Math.max(0,main.scrollWidth-main.clientWidth),from=main.scrollLeft/zoom,to=from+Math.max(0,main.clientWidth-headWidth())/zoom;
@@ -591,29 +591,45 @@ function renderFaceControls(){
 function setFacePreview(open){facePreviewOpen=!!open;renderFaceControls();}
 function faceStatus(text){const n=$("facePreviewStatus");if(n.textContent!==text)n.textContent=text;}
 function queueFacePaint(){if(!facePreviewOpen||facePaint||!db)return;facePaint=requestAnimationFrame(()=>{facePaint=0;paintFace();});}
+function visibleFaceTracks(p){
+ let tracks=facialTracks(p).filter(t=>!t.muted);if(tracks.some(t=>t.solo))tracks=tracks.filter(t=>t.solo);
+ if(tracks.some(t=>t.id===trackId))tracks=tracks.filter(t=>t.id===trackId);return tracks;
+}
+function faceAt(p,time){return visibleFaceTracks(p).map(t=>p.clips.filter(c=>c.trackId===t.id&&c.facePath&&time>=c.start&&time<c.start+c.duration).sort((a,b)=>b.start-a.start||a.id.localeCompare(b.id))[0]).find(Boolean);}
+function nextFace(p,time,seconds=5){
+ const ids=new Set(visibleFaceTracks(p).map(t=>t.id));return p.clips.filter(c=>c.facePath&&ids.has(c.trackId)&&c.start>time&&c.start-time<=seconds).sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id))[0];
+}
 function paintFace(){
  if(!facePreviewOpen||$("facePreview").hidden)return;
  const canvas=$("faceCanvas"),session=recording?.faceSession;
  if(session){drawFace(canvas,session.preview);faceStatus(session.preview?"Capture · "+session.fps+" FPS":"Visage non détecté");return;}
  const p=project();if(!p){drawFace(canvas,null);faceStatus("Aucune capture");return;}
- let tracks=facialTracks(p).filter(t=>!t.muted);if(tracks.some(t=>t.solo))tracks=tracks.filter(t=>t.solo);
- if(tracks.some(t=>t.id===trackId))tracks=tracks.filter(t=>t.id===trackId);
- const c=tracks.map(t=>p.clips.filter(c=>c.trackId===t.id&&c.facePath&&position>=c.start&&position<c.start+c.duration).sort((a,b)=>b.start-a.start||a.id.localeCompare(b.id))[0]).find(Boolean);
- if(!c){drawFace(canvas,null);faceStatus(preparing&&captureMode!=="audio"?"Préparation caméra…":"Aucune capture au curseur");return;}
+ const c=faceAt(p,position);
+ if(!c){drawFace(canvas,null);faceStatus(preparing&&captureMode!=="audio"?"Préparation caméra…":"Aucune capture au curseur");if(playing){const next=nextFace(p,position);if(next)loadFace(p,next);}return;}
  const key=p.id+"/"+c.facePath,decoded=faceCache.get(key);
  if(decoded){
   faceCache.delete(key);faceCache.set(key,decoded);const frame=decoded.at(c.offset+position-c.start);drawFace(canvas,frame);faceStatus(frame?(p.tracks.find(t=>t.id===c.trackId)?.name||"Expressions"):"Visage non détecté");
-  if(playing&&c.start+c.duration-position<5){const next=p.clips.filter(x=>x.trackId===c.trackId&&x.facePath&&x.start>=c.start+c.duration-.001&&x.start-position<5&&x.id!==c.id).sort((a,b)=>a.start-b.start)[0];if(next)loadFace(p,next);}
+  if(playing){const next=nextFace(p,position);if(next&&next.id!==c.id)loadFace(p,next);}
   return;
  }
  drawFace(canvas,null);faceStatus(faceFailures.has(key)?"Capture indisponible":"Chargement de la capture…");loadFace(p,c);
 }
-function loadFace(p,c){
- const key=p.id+"/"+c.facePath;if(faceCache.has(key)||facePending.has(key)||faceFailures.has(key)||facePending.size>=2)return;
- facePending.add(key);mediaBlob(p,c).then(decodeFaceBlob).then(d=>{
+function loadFace(p,c,{priority=false,retry=false}={}){
+ const key=p.id+"/"+c.facePath;if(faceCache.has(key))return Promise.resolve(faceCache.get(key));if(facePending.has(key))return facePending.get(key);
+ if(retry)faceFailures.delete(key);if(faceFailures.has(key)||(!priority&&facePending.size>=2))return Promise.resolve(null);
+ const promise=mediaBlob(p,c).then(decodeFaceBlob).then(d=>{
   if(Math.abs(d.meta.duration-c.sourceDuration)>.001)throw Error("Durée faciale incohérente");
-  faceCache.set(key,d);while(faceCache.size>4)faceCache.delete(faceCache.keys().next().value);
- }).catch(()=>faceFailures.add(key)).finally(()=>{facePending.delete(key);queueFacePaint();});
+  faceFailures.delete(key);faceCache.set(key,d);while(faceCache.size>4)faceCache.delete(faceCache.keys().next().value);return d;
+ }).catch(()=>{faceFailures.add(key);return null;}).finally(()=>{facePending.delete(key);queueFacePaint();});facePending.set(key,promise);return promise;
+}
+async function prepareFacePlayback(p,from){
+ if(!facePreviewOpen)return;
+ const c=faceAt(p,from)||nextFace(p,from);if(!c)return;
+ const key=p.id+"/"+c.facePath;
+ if(!faceCache.has(key))faceStatus("Préparation du visage…");
+ const ready=await loadFace(p,c,{priority:true,retry:true});
+ if(!ready&&facePreviewOpen)throw Error("Visage indisponible : réessayez ou masquez l’aperçu pour lire le son.");
+ if(facePreviewOpen)paintFace();
 }
 function planFace(){
  const p=project(),ts=facialTracks(p);let t=captureMode==="both"?ts.find(x=>x.id===$("faceTarget").value):ts.find(x=>x.id===trackId)||ts[0];
@@ -724,10 +740,15 @@ function startMix(ac,p,from,decoded,when,overdub=false){
  if(!overdub){function frame(){if(playing!==session)return;if(session.seeking){requestAnimationFrame(frame);return;}setPosition(Math.min(end,from+Math.max(0,(ac?ac.currentTime:performance.now()/1000)-when)));followCursor();if(position>=end)stop();else requestAnimationFrame(frame);}requestAnimationFrame(frame);}
 }
 function stopSources(session){for(const {source,output} of session.nodes){try{source.stop();}catch(_){}try{source.disconnect();output.disconnect();}catch(_){}}session.nodes=[];}
-function resumeSeek(session){
+async function resumeSeek(session){
  if(position>=session.end){stop();return;}
- try{startMix(session.ac,session.p,position,session.decoded,session.ac?session.ac.currentTime+.035:performance.now()/1000);}
- catch(e){stop();msg(e.message);}
+ const from=position,attempt=(session.seekAttempt||0)+1;session.seekAttempt=attempt;
+ try{
+  // Scrubbing already pauses sources and the transport; keep them paused until the visible keymaps are ready.
+  if(facePreviewOpen)await prepareFacePlayback(session.p,from);
+  if(playing!==session||session.seekAttempt!==attempt||scrub?.session===session)return;
+  startMix(session.ac,session.p,from,session.decoded,session.ac?session.ac.currentTime+.035:performance.now()/1000);
+ }catch(e){if(playing===session&&session.seekAttempt===attempt&&!scrub){stop();msg(e.message);}}
 }
 // Keep a real pre-roll in the source; only expose the part after the ready signal.
 function startRecorderReady(rec){
@@ -805,13 +826,17 @@ async function recordToggle(){
  finally{preparing=false;busy=false;renderControls();}
 }
 async function play(){
- if(!idle()||!project())return;busy=true;renderControls();let ac;
+ if(!idle()||!project())return;busy=true;playPreparing=true;renderControls();let ac;
  try{const p=copy(project()),from=position;if(C.playbackEnd(p)<=from){msg("Aucun clip après le curseur.");return;}
-  followSuspended=false;lastPan=0;rememberViewScroll();
-  if(!C.active(p).length){startMix(null,p,from,[],performance.now()/1000);msg("Lecture de la timeline · sans audio actif.");return;}
-  ac=new AudioContext();const decoded=await prepareMix(ac,p,0);startMix(ac,p,from,decoded,ac.currentTime+.12);msg("Lecture commune.");}
+  followSuspended=false;lastPan=0;rememberViewScroll();msg("Préparation de la lecture…");
+  // Resume Web Audio during the user gesture, in parallel with facial download/decoding.
+  if(C.active(p).length)ac=new AudioContext();
+  const [decoded]=await Promise.all([ac?prepareMix(ac,p,0):Promise.resolve([]),prepareFacePlayback(p,from)]);
+  // The preview may have been opened while audio was being decoded; re-check before the transport starts.
+  if(facePreviewOpen)await prepareFacePlayback(p,from);
+  startMix(ac||null,p,from,decoded,ac?ac.currentTime+.12:performance.now()/1000);msg(ac?"Lecture commune.":"Lecture de la timeline · sans audio actif.");}
  catch(e){if(ac&&ac.state!=="closed")await ac.close();msg(e.message);}
- finally{busy=false;renderControls();}
+ finally{playPreparing=false;busy=false;renderControls();}
 }
 function stop(){if(!playing)return;const p=playing;playing=null;followSuspended=false;stopSources(p);p.ac?.close();if(scrub?.session===p){const {lane,id}=scrub;scrub=null;$("timeline").classList.remove("scrubbing");if(lane.hasPointerCapture(id))lane.releasePointerCapture(id);}renderControls();refreshNavigation();queueWavePaint();}
 
@@ -828,7 +853,7 @@ $("create").onclick=()=>task(async()=>{const v=await ask("Nouveau projet",[{key:
 $("rename").onclick=()=>task(async()=>{const v=await ask("Renommer le projet",[{key:"name",label:"Nom du projet",value:project().name}]);if(v?.name.trim())await editFull(p=>{p.name=v.name.trim();return p;});});
 $("archive").onclick=()=>task(async()=>{const r=records[selected];if(!r)return;document.querySelector(".projectmenu").open=false;if(await confirmAction("Supprimer le projet ?","« "+r.local.name+" » disparaîtra de Sync sur tous les appareils après synchronisation. Les audios et l’historique Git seront conservés.","Supprimer"))await queueResolution(r,"delete");});
 $("sync").onclick=()=>sync(true);$("resolve").onclick=()=>task(resolveConflict);$("rewind").onclick=()=>{setPosition(0);navigateTo(0);lastPan=0;};
-$("tracks").onchange=()=>{trackId=$("tracks").value;render();};$("position").onchange=()=>{setPosition(Number($("position").value));render();followCursor(true);};$("zoom").oninput=()=>changeZoom(Number($("zoom").value));
+$("tracks").onchange=()=>{trackId=$("tracks").value;render();};$("position").onchange=()=>{setPosition(Number($("position").value),true);render();followCursor(true);};$("zoom").oninput=()=>changeZoom(Number($("zoom").value));
 $("addTrack").onclick=()=>task(async()=>{const v=await ask("Ajouter une piste",[{key:"type",label:"Type",kind:"select",value:"dialogue",options:Object.entries(labels)},{key:"name",label:"Nom (facultatif)",required:false,value:""}],{submit:"Ajouter"});if(!v)return;const id=uid();await edit(p=>p.tracks.push({id,type:v.type,name:v.name.trim()||labels[v.type],order:Math.max(-1,...p.tracks.map(t=>t.order))+1,volume:1,muted:false,solo:false}));trackId=id;});
 $("note").onclick=()=>task(async()=>{const c=clipInfo(needTrack(true)),v=await ask("Nouveau commentaire",[{key:"text",label:"Commentaire",kind:"textarea",value:""},...clipMetadataFields(),{key:"duration",label:"Durée (s)",kind:"number",min:.01,max:86400,value:3}],{submit:"Ajouter"});if(v?.text.trim())await edit(p=>p.clips.push(C.withClipMetadata({...c,text:v.text,duration:v.duration},v)));});
 $("monitor").onchange=()=>{monitorEnabled=$("monitor").checked;localStorage.setItem("sync-monitor",String(monitorEnabled));};
