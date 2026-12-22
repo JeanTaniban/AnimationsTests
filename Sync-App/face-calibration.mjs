@@ -34,12 +34,13 @@ export const REQUIRED_POSES=Object.freeze([
  pose("wide","Yeux grand ouverts","Ouvre les yeux au maximum.","Regard"),
  pose("normal","Yeux normaux","Regard droit, yeux ouverts naturellement.","Regard"),
 ]);
-const GRIMACES=Object.freeze([
+export const GRIMACES=Object.freeze([
  ["winkL","Clin d’œil gauche","Ferme seulement ton œil gauche."],["winkR","Clin d’œil droit","Ferme seulement ton œil droit."],["cheeks","Joues gonflées","Gonfle les deux joues."],
  ["kiss","Bisou","Avance et serre les lèvres."],["smirkL","Sourire à gauche","Relève uniquement le coin gauche de ta bouche."],["smirkR","Sourire à droite","Relève uniquement le coin droit de ta bouche."],
  ["squint","Yeux plissés","Plisse les deux yeux sans les fermer."],["jawL","Mâchoire à gauche","Décale la mâchoire doucement à gauche."],["jawR","Mâchoire à droite","Décale la mâchoire doucement à droite."],
  ["brows","Sourcils levés","Lève les sourcils, bouche fermée."],["nose","Nez plissé","Fronce le nez."],["stretch","Grimace étirée","Étire la bouche sans sourire."]
 ].map(([id,label,hint])=>pose(id,label,hint,"Grimaces")));
+export const ALL_POSES=Object.freeze([...REQUIRED_POSES,...GRIMACES]);
 export function setupPoses(random=Math.random){const pool=[...GRIMACES],extra=[];while(extra.length<6)extra.push(...pool.splice(Math.min(pool.length-1,Math.floor(random()*pool.length)),1));return [...REQUIRED_POSES,...extra];}
 // Measurements along the eye axis and its perpendicular (independent of head roll and scale).
 // MediaPipe inner lips 13/14, corners 61/291, outer lip height 0/17.
@@ -72,19 +73,52 @@ export function buildCalibration(samples){
  const profile={v:1,base,high,geom:[closed,open,narrow,wide].map(q),vis:VISEMES.map(p=>samples[p.id].mouth.map(q))};
  if(!validCalibration(profile))throw Error("Calibration invalide. Reprends les poses.");return profile;
 }
-// Continuous lips geometry takes priority over an inferred jaw coefficient; nearest
-// reference shapes only influence rounding, never force a syllable or a closed/open state.
-const ROUND=[0,.03,0,.8,1,1,0,.02,0,.04,.5];
+// A viseme is a visible pose, not phoneme recognition. These are continuous
+// artistic parameters blended from the calibrated reference geometry.
+const shape=(round,protrude,upperTeeth,lowerTeeth,tongue,tongueUp,bite,seal)=>Object.freeze({round,protrude,upperTeeth,lowerTeeth,tongue,tongueUp,bite,seal});
+export const VISEME_STYLES=Object.freeze({
+ a:shape(.12,0,.40,.08,.85,0,0,0),
+ e:shape(.03,0,.88,.18,.22,0,0,0),
+ i:shape(0,0,1,.65,.02,0,0,0),
+ o:shape(.90,.32,.06,0,.32,0,0,0),
+ u:shape(.80,.75,.03,0,.04,0,0,0),
+ ou:shape(1,1,0,0,.02,0,0,0),
+ m:shape(.06,.12,0,0,0,0,0,1),
+ l:shape(.06,0,.62,.08,.9,1,0,0),
+ f:shape(.06,0,1,.02,0,0,1,0),
+ s:shape(.02,0,.94,1,0,0,0,0),
+ ch:shape(.55,.45,.84,.48,.06,0,0,0)
+});
+const STYLE_KEYS=Object.keys(VISEME_STYLES.a);
+function averageStyle(weights){
+ const total=weights.reduce((a,b)=>a+b,0);if(total<=0)return null;
+ return Object.fromEntries(STYLE_KEYS.map(k=>[k,weights.reduce((s,w,i)=>s+w*VISEME_STYLES[VISEMES[i].id][k],0)/total]));
+}
+export function visemeStyle(mouth,profile,coeffs={}){
+ const [g,w,curve,height]=mouth,[g0,g1,w0,w1]=profile.geom.map(uq),dg=Math.max(.045,g1-g0),dw=Math.max(.035,w1-w0);
+ // A sharper, normalized radial blend, with curvature and outer-lip shape.
+ // Identical/ambiguous poses blend naturally; no forced discrete phoneme state.
+ const weights=profile.vis.map(v=>{
+  const [tg,tw,tc,th]=v.map(uq),dist=((g-tg)/dg)**2+((w-tw)/dw)**2+((curve-tc)/.14)**2*.36+((height-th)/.15)**2*.7;
+  return Math.exp(-19*dist);
+ });
+ const influence=Math.max(...weights),style=averageStyle(weights);
+ if(!style||influence<.015)return null;
+ // Low confidence attenuates artistic approximations rather than adding invented
+ // tongue/teeth motion. Blendshape rounding remains available as a fallback.
+ const total=weights.reduce((a,b)=>a+b,0);return {...style,confidence:clamp(influence/.38),weights:weights.map(w=>w/total)};
+}
 export function calibrateFrame(frame,profile){
  if(!frame||!validCalibration(profile))return frame;
  const keys=Object.keys(frame.coeffs||{}),coeffs={};
  keys.forEach((k,i)=>{const b=uq(profile.base[i]),h=uq(profile.high[i]);coeffs[k]=i===0?frame.coeffs[k]:clamp((frame.coeffs[k]-b)/Math.max(.18,h-b));});
  let lips=null;
  if(frame.mouth){
-  const [g,w,curve,height]=frame.mouth,[g0,g1,w0,w1]=profile.geom.map(uq);
+  const [g,w,curve]=frame.mouth,[g0,g1,w0,w1]=profile.geom.map(uq);
   const open=clamp((g-g0-Math.min(.008,(g1-g0)*.05))/(g1-g0)),width=clamp((w-w0)/(w1-w0));
-  let sum=0,round=0;profile.vis.forEach((v,i)=>{const t=v.map(uq),dist=((g-t[0])/Math.max(.045,g1-g0))**2+((w-t[1])/Math.max(.035,w1-w0))**2+((height-t[3])/.15)**2;const weight=Math.exp(-9*dist);sum+=weight;round+=weight*ROUND[i];});
-  lips={open,width,round:sum>.025?round/sum:clamp((coeffs.mouthPucker+coeffs.mouthFunnel)/1.5),curve};
+  const style=visemeStyle(frame.mouth,profile,coeffs);
+  const fallback=clamp(((coeffs.mouthPucker||0)+(coeffs.mouthFunnel||0))/1.5);
+  lips={open,width,round:style?style.round*style.confidence+fallback*(1-style.confidence):fallback,curve,style};
  }
  return {...frame,coeffs,lips};
 }

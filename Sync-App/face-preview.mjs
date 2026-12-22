@@ -1,74 +1,144 @@
-import {calibrateFrame} from "./face-calibration.mjs";
-const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-// Continuous, asymmetric cartoon rig. MediaPipe left/right refer to the subject,
-// not the viewer. Coefficients are never classified as an emotion or modified in storage.
+import {calibrateFrame,VISEME_STYLES,VISEMES} from "./face-calibration.mjs";
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
+const keys=Object.keys(VISEME_STYLES.a);
+
+// Canonical, synthetic pose demonstrations. No human samples or camera involved.
+// Same continuous rig and painter as capture/playback; no special image assets.
+const sym=(key,n)=>({[key+"Left"]:n,[key+"Right"]:n});
+const refs={
+ neutral:{},center:{},normal:{},
+ a:{c:{jawOpen:.95},lip:[1,.62]},e:{c:{jawOpen:.28,...sym("mouthStretch",.55)},lip:[.40,.83]},
+ i:{c:{jawOpen:.10,...sym("mouthStretch",.9)},lip:[.14,1]},
+ o:{c:{jawOpen:.54,mouthFunnel:.95},lip:[.62,.26]},
+ u:{c:{jawOpen:.14,mouthPucker:.85},lip:[.20,.20]},
+ ou:{c:{jawOpen:.15,mouthPucker:1,mouthFunnel:.25},lip:[.28,0]},
+ m:{c:{mouthClose:1,...sym("mouthPress",.8)},lip:[0,.54]},
+ l:{c:{jawOpen:.38},lip:[.38,.55]},
+ f:{c:{mouthRollLower:.8,...sym("mouthUpperUp",.55)},lip:[.13,.53]},
+ s:{c:{...sym("mouthStretch",.65),jawOpen:.07},lip:[.10,.79]},
+ ch:{c:{mouthFunnel:.61,mouthPucker:.42,jawOpen:.18},lip:[.20,.35]},
+ happy:{...sym("mouthSmile",1),...sym("cheekSquint",.72),...sym("eyeSquint",.23),jawOpen:.50},
+ sad:{...sym("mouthFrown",.92),browInnerUp:1,...sym("eyeSquint",.12),jawOpen:.04},
+ angry:{...sym("browDown",1),...sym("eyeSquint",.65),...sym("mouthPress",.7),...sym("noseSneer",.38),jawOpen:.04},
+ surprise:{...sym("eyeWide",1),browInnerUp:.85,...sym("browOuterUp",1),mouthFunnel:.92,jawOpen:1},
+ disgust:{noseSneerLeft:1,noseSneerRight:.68,mouthUpperUpLeft:1,mouthUpperUpRight:.4,browDownLeft:.6,eyeSquintLeft:.48,mouthFrownRight:.5,jawOpen:.12},
+ fear:{...sym("eyeWide",.95),browInnerUp:1,...sym("browOuterUp",.35),...sym("mouthStretch",.95),...sym("mouthFrown",.32),jawOpen:.37},
+ up:{...sym("eyeLookUp",1)},down:{...sym("eyeLookDown",1)},
+ left:{eyeLookOutLeft:1,eyeLookInRight:1},right:{eyeLookOutRight:1,eyeLookInLeft:1},
+ closed:{...sym("eyeBlink",1)},wide:{...sym("eyeWide",1)},
+ winkL:{eyeBlinkLeft:1,mouthSmileLeft:.2},winkR:{eyeBlinkRight:1,mouthSmileRight:.2},
+ cheeks:{cheekPuff:1,...sym("mouthPress",.45),mouthPucker:.28},
+ kiss:{mouthPucker:1,mouthFunnel:.35,mouthClose:.4},
+ smirkL:{mouthSmileLeft:1,mouthDimpleLeft:.62},smirkR:{mouthSmileRight:1,mouthDimpleRight:.62},
+ squint:{...sym("eyeSquint",1)},jawL:{jawLeft:1,jawOpen:.17},jawR:{jawRight:1,jawOpen:.17},
+ brows:{browInnerUp:.92,...sym("browOuterUp",1)},nose:{...sym("noseSneer",1),...sym("mouthUpperUp",.52)},stretch:{...sym("mouthStretch",1),jawOpen:.18}
+};
+export function referencePose(id,strength=1){
+ const entry=refs[id];if(!entry)throw Error("Pose de référence inconnue : "+id);
+ const t=clamp(strength),coeffs=Object.fromEntries(Object.entries(entry.c||entry).map(([k,v])=>[k,v*t]));
+ if(entry.lip){
+  const style=Object.fromEntries(keys.map(k=>[k,VISEME_STYLES[id][k]*t]));
+  return {coeffs,timeMs:0,lips:{open:mix(0,entry.lip[0],t),width:mix(.52,entry.lip[1],t),round:style.round,style:{...style,confidence:1,weights:VISEMES.map(p=>p.id===id?t:0)}}};
+ }
+ return {coeffs,timeMs:0};
+}
+
+// Observable expression and articulation channels. They drive a cartoon rig,
+// not a phoneme/mental-state classifier. MediaPipe left/right denote the subject.
 export function faceRig(frame,profile){
- frame=calibrateFrame(frame,profile);const lips=frame?.lips;
- const c=frame?.coeffs||{},v=n=>clamp(Number(c[n])||0,0,1),avg=n=>(v(n+"Left")+v(n+"Right"))/2;
+ frame=calibrateFrame(frame,profile);let lips=frame?.lips;
+ const c=frame?.coeffs||{},v=n=>clamp(Number(c[n])||0),avg=n=>(v(n+"Left")+v(n+"Right"))/2;
+ // For old uncalibrated recordings use scaled lip geometry when valid; the
+ // actor-specific calibration is still preferable for anatomical differences.
+ if(!lips&&frame?.mouth){const [gap,width,curve]=frame.mouth;lips={open:clamp((gap-.007)/.28),width:clamp((width-.30)/.54),round:clamp(v("mouthPucker")*.86+v("mouthFunnel")*.74),curve};}
  const eyeL=frame?.eyes?.[0],eyeR=frame?.eyes?.[1],nose=frame?.nose;let roll=0,yaw=0;
  if(eyeL&&eyeR&&nose){roll=clamp(Math.atan2(eyeR[1]-eyeL[1],eyeR[0]-eyeL[0]),-.6,.6);const dx=eyeR[0]-eyeL[0];if(Math.abs(dx)>.01)yaw=clamp((nose[0]-(eyeL[0]+eyeR[0])/2)/dx,-.5,.5);}
  const eyes=[[-1,"Right"],[1,"Left"]].map(([sign,side])=>{
   const blink=v("eyeBlink"+side),squint=v("eyeSquint"+side),wide=v("eyeWide"+side),smile=v("mouthSmile"+side),cheek=v("cheekSquint"+side),down=v("browDown"+side),innerUp=v("browInnerUp"),outerUp=v("browOuterUp"+side);
-  return {sign,x:sign*29,blink,wide,squint,cheek,smile,down,
-   aperture:clamp((20+10*wide)*(1-blink)-7*squint-4*cheek-3*smile,0,29),
-   gazeX:clamp(sign*(v("eyeLookOut"+side)-v("eyeLookIn"+side))*12+yaw*5,-13,13),
-   gazeY:clamp((v("eyeLookDown"+side)-v("eyeLookUp"+side))*13,-12,12),
-   inner:-43-18*innerUp+20*down,outer:-42-16*outerUp+3*down+4*avg("mouthFrown")};
+  return {side,sign,x:sign*29,blink,wide,squint,cheek,smile,down,innerUp,outerUp,
+   aperture:clamp((20+11*wide)*(1-blink)-12*squint-5*cheek-4*smile,0,31),
+   gazeX:clamp(sign*(v("eyeLookOut"+side)-v("eyeLookIn"+side))*16+yaw*5,-17,17),
+   gazeY:clamp((v("eyeLookDown"+side)-v("eyeLookUp"+side))*16,-16,16),
+   inner:-43-19*innerUp+22*down,outer:-42-17*outerUp+2*down+4*avg("mouthFrown")};
  });
  const jaw=lips?lips.open:v("jawOpen"),smile=avg("mouthSmile"),frown=avg("mouthFrown"),pucker=lips?lips.round:v("mouthPucker"),funnel=v("mouthFunnel"),press=avg("mouthPress"),stretch=avg("mouthStretch"),close=v("mouthClose");
- const center=25+5*jaw,shift=11*(v("jawLeft")-v("jawRight"))+10*(v("mouthLeft")-v("mouthRight"));
- const width=lips?clamp(13+33*lips.width,9,47):clamp(28+13*smile+10*stretch-17*pucker-13*funnel-5*press,9,47);
+ const center=25+5*jaw,shift=15*(v("jawLeft")-v("jawRight"))+11*(v("mouthLeft")-v("mouthRight"));
+ const width=lips?clamp(12+35*lips.width,9,47):clamp(28+13*smile+10*stretch-17*pucker-13*funnel-5*press,9,47);
  const opening=lips?1.3+43*lips.open:clamp(1.7+37*jaw+14*funnel+4*pucker-27*close-10*press,1.3,46);
- const sides=["Right","Left"].map(side=>({corner:center-22*v("mouthSmile"+side)+18*v("mouthFrown"+side)-6*v("mouthDimple"+side)-6*v("mouthUpperUp"+side),sneer:v("noseSneer"+side),upper:v("mouthUpperUp"+side),lower:v("mouthLowerDown"+side),press:v("mouthPress"+side),smile:v("mouthSmile"+side)}));
- return {roll,yaw,eyes,jaw,smile,frown,pucker,funnel,press,stretch,close,center,shift,width,opening,sides,cheekPuff:v("cheekPuff"),tongue:v("tongueOut")};
+ const fallbackRound=clamp(pucker*.9+funnel*.52),fallback={round:fallbackRound,protrude:clamp(pucker*.9+funnel*.22+v("jawForward")*.14),upperTeeth:clamp((.36+.45*smile+.48*stretch+.55*avg("mouthUpperUp"))*(1-fallbackRound)),lowerTeeth:clamp((.10+.56*stretch+.43*avg("mouthLowerDown"))*(1-fallbackRound)),tongue:clamp(jaw*1.35*(1-fallbackRound*.75)),tongueUp:0,bite:clamp(v("mouthRollLower")*(.5+avg("mouthUpperUp"))),seal:clamp(close+press*.7)};
+ const confidence=lips?.style?.confidence??0,art=Object.fromEntries(keys.map(k=>[k,clamp(mix(fallback[k],lips?.style?.[k]??fallback[k],confidence))]));
+ if(opening<2.6){art.upperTeeth=art.lowerTeeth=art.tongue=art.tongueUp=art.bite=0;art.seal=Math.max(art.seal,.65);}
+ // Emotion coefficients add asymmetric corners without replacing the measured gap.
+ const sides=["Right","Left"].map(side=>({side,corner:center-22*v("mouthSmile"+side)+18*v("mouthFrown"+side)-6*v("mouthDimple"+side)-7*v("mouthUpperUp"+side),sneer:v("noseSneer"+side),upper:v("mouthUpperUp"+side),lower:v("mouthLowerDown"+side),press:v("mouthPress"+side),smile:v("mouthSmile"+side)}));
+ const expression={joy:clamp(.78*smile+.22*avg("cheekSquint")),sadness:clamp(.70*frown+.30*v("browInnerUp")*(.3+.7*frown)),anger:clamp(.65*avg("browDown")+.19*avg("eyeSquint")+.16*press),surprise:clamp((.38*avg("eyeWide")+.28*avg("browOuterUp")+.34*jaw)*(1-.55*stretch)),disgust:clamp(.65*avg("noseSneer")+.27*avg("mouthUpperUp")+.08*frown),fear:clamp(.38*avg("eyeWide")+.26*v("browInnerUp")+.36*stretch)*(1-.6*art.round)};
+ return {roll,yaw,eyes,jaw,smile,frown,pucker:art.round,funnel,press,stretch,close,center,shift,width,opening,sides,cheekPuff:v("cheekPuff"),art,expression,coeffs:c,visemeConfidence:confidence,visemes:lips?.style?.weights?.map(w=>w*confidence)||VISEMES.map(()=>0)};
 }
-export function drawFace(canvas,frame,profile){
- const g=canvas.getContext("2d");if(!g)return;const w=canvas.width,h=canvas.height;g.clearRect(0,0,w,h);const r=faceRig(frame,profile);
- g.save();g.translate(w/2,h*.49);g.scale(w/320,w/320);g.rotate(r.roll);g.lineCap="round";g.lineJoin="round";
+
+export function drawFace(canvas,frame,profile,{closeUp=false}={}){
+ const g=canvas.getContext("2d");if(!g)return;const w=canvas.width,h=canvas.height;g.clearRect(0,0,w,h);const r=faceRig(frame,profile),a=r.art;
+ g.save();g.translate(w/2,h*.49);const scale=Math.min(w/320,h/200)*(closeUp?1.1:1);g.scale(scale,scale);g.rotate(r.roll);g.lineCap="round";g.lineJoin="round";
  const ellipse=(x,y,rx,ry,fill,stroke=null,line=2)=>{g.beginPath();g.ellipse(x,y,Math.max(.5,rx),Math.max(.5,ry),0,0,Math.PI*2);g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=line;g.stroke();}};
  const stroke=(color,line)=>{g.strokeStyle=color;g.lineWidth=line;g.stroke();};
  const ink="#29483b",shade="#4b794a";
- // A softly shaded, legless worm silhouette. The rig drives only the features.
- g.beginPath();g.moveTo(-44,32);g.bezierCurveTo(-68,49,-111,48,-126,67);g.bezierCurveTo(-131,86,-66,88,-18,68);g.bezierCurveTo(-4,61,1,44,-2,31);g.closePath();g.fillStyle="#609b58";g.fill();stroke(ink,3.5);
- g.beginPath();g.moveTo(-115,69);g.quadraticCurveTo(-78,77,-49,55);stroke("#7fba69",5);
- ellipse(-4,61,42,18,"#76b462",ink,3);
+ if(!closeUp){
+  g.beginPath();g.moveTo(-44,32);g.bezierCurveTo(-68,49,-111,48,-126,67);g.bezierCurveTo(-131,86,-66,88,-18,68);g.bezierCurveTo(-4,61,1,44,-2,31);g.closePath();g.fillStyle="#609b58";g.fill();stroke(ink,3.5);
+  g.beginPath();g.moveTo(-115,69);g.quadraticCurveTo(-78,77,-49,55);stroke("#7fba69",5);
+  ellipse(-4,61,42,18,"#76b462",ink,3);
+ }
  const head=g.createLinearGradient(-55,-60,54,76);head.addColorStop(0,"#a9de7b");head.addColorStop(.55,"#83c66a");head.addColorStop(1,"#66a85a");
- ellipse(0,1,71+4*r.cheekPuff,76+3*r.jaw,head,ink,3.5);
+ const hw=71+11*r.cheekPuff,jx=r.shift*.38;
+ // The lower contour follows the jaw rather than just translating a mouth sticker.
+ g.beginPath();g.moveTo(0,-75);g.bezierCurveTo(-hw*.82,-75,-hw,-33,-hw,8);g.bezierCurveTo(-hw,48,jx-42,77+4*r.jaw,jx,78+4*r.jaw);g.bezierCurveTo(jx+42,77+4*r.jaw,hw,48,hw,8);g.bezierCurveTo(hw,-33,hw*.82,-75,0,-75);g.closePath();g.fillStyle=head;g.fill();stroke(ink,3.5);
  ellipse(-22,-47,22,10,"#b9ec93");g.save();g.translate(r.yaw*28,0);g.scale(1-Math.abs(r.yaw)*.19,1);
  for(const e of r.eyes){
   const {sign,x,aperture,blink,smile,cheek}=e,y=-14+2*cheek;
-  // Cheeks visibly rise/puff; squints and happy lids change the whites, not just the pupils.
-  ellipse(x+sign*17,20-5*smile,12+6*r.cheekPuff,7+4*r.cheekPuff,smile>.35?"#a1cf75":"#80b965");
+  ellipse(x+sign*(17+3*r.cheekPuff),19-5*smile,12+12*r.cheekPuff,7+9*r.cheekPuff,smile>.35?"#a1cf75":"#80b965");
+  if(r.cheekPuff>.20)ellipse(x+sign*22,16,6+4*r.cheekPuff,4+4*r.cheekPuff,"#a6d77f");
   if(aperture<2.8||blink>.94){g.beginPath();g.moveTo(x-23,y);g.quadraticCurveTo(x,y-(smile>.3?10:4),x+23,y);stroke(ink,4.5);}
   else{
    const ey=aperture,ex=24;
    g.save();g.beginPath();g.ellipse(x,y,ex,ey,0,0,Math.PI*2);g.clip();ellipse(x,y,ex,ey,"#fffbee");
-   const gx=x+clamp(e.gazeX,-13,13),gy=y+clamp(e.gazeY,-ey*.65,ey*.65),iris=Math.min(11,Math.max(7,ey*.7));
-   ellipse(gx,gy,iris,iris+1,"#597d3c",ink,1.4);ellipse(gx,gy,Math.max(4,iris*.65),Math.max(5,iris*.78),"#172b27");ellipse(gx-3,gy-4,2.7,2.7,"#fff");ellipse(gx+3,gy+4,1.2,1.2,"#dcebd8");g.restore();
+   const gx=x+clamp(e.gazeX,-17,17),gy=y+clamp(e.gazeY,-ey*.78,ey*.78),iris=Math.min(11,Math.max(7,ey*.7))*(1-.22*e.wide);
+   ellipse(gx,gy,iris,iris+1,"#597d3c",ink,1.4);ellipse(gx,gy,Math.max(3,iris*.60),Math.max(4,iris*.74),"#172b27");ellipse(gx-3,gy-4,2.4,2.4,"#fff");ellipse(gx+3,gy+4,1.2,1.2,"#dcebd8");g.restore();
    g.beginPath();g.ellipse(x,y,ex,ey,0,0,Math.PI*2);stroke(ink,2.5);
-   // Upper lid is deliberate and grows thicker for a squint or a downturned brow.
    g.beginPath();g.ellipse(x,y,ex,ey,0,Math.PI,2*Math.PI);stroke(ink,2.8+2*e.squint+1.6*e.down);
   }
-  // Independently controlled inner and outer brow ends: angry inner ends down; sad inner ends up.
   const outerX=x+sign*21,innerX=x-sign*21;
   g.beginPath();g.moveTo(outerX,e.outer);g.quadraticCurveTo(x,(e.outer+e.inner)/2-5-e.wide*4,innerX,e.inner);stroke(ink,5.5+1.5*e.down);
+  if(e.down>.35||e.innerUp>.55){const xx=innerX+sign*3;g.beginPath();g.moveTo(xx,e.inner-11);g.lineTo(xx-sign*3,e.inner-5);stroke(shade,1.5+e.down);}
  }
- // Small nose and sneer creases, shaded asymmetrically by the corresponding coefficient.
  g.beginPath();g.moveTo(-5,5);g.quadraticCurveTo(-1,-1,5,4);g.quadraticCurveTo(8,9,1,11);stroke(shade,2.5);
- for(let k=0;k<2;k++){const sign=k?1:-1,side=r.sides[k];if(side.sneer>.08){g.beginPath();g.moveTo(sign*8,6);g.quadraticCurveTo(sign*15,2-6*side.sneer,sign*19,9);stroke(shade,1.8+1.5*side.sneer);}}
- const x=r.shift,cy=r.center,mw=r.width,left=r.sides[0],right=r.sides[1],lx=x-mw,rx=x+mw,ly=left.corner,ry=right.corner;
- const top=cy-3-7*(left.upper+right.upper)/2-4*(left.sneer+right.sneer)/2,bottom=cy+r.opening;
- // Curve shape distinguishes smile, frown, round surprise/pucker, lip press and asymmetric sneer.
- const mouth=()=>{g.beginPath();g.moveTo(lx,ly);g.bezierCurveTo(x-mw*.55,top-5*left.upper,x+mw*.55,top-5*right.upper,rx,ry);g.bezierCurveTo(x+mw*.55,bottom+5*right.lower,x-mw*.55,bottom+5*left.lower,lx,ly);g.closePath();};
- mouth();g.fillStyle="#24352d";g.fill();stroke(ink,r.press>.4?3.5:2.4);
- if(r.opening>7){
+ for(let k=0;k<2;k++){const sign=k?1:-1,side=r.sides[k];if(side.sneer>.08){g.beginPath();g.moveTo(sign*8,6);g.quadraticCurveTo(sign*15,2-6*side.sneer,sign*19,9);stroke(shade,1.8+1.8*side.sneer);if(side.sneer>.5){g.beginPath();g.moveTo(sign*7,1);g.quadraticCurveTo(sign*14,-4,sign*18,1);stroke(shade,1.6);}}}
+ const x=r.shift,cy=r.center,mw=r.width,left=r.sides[0],right=r.sides[1],lx=x-mw,rx=x+mw,round=a.round,open=r.opening;
+ const ly=mix(left.corner,cy+open*.18,round*.78),ry=mix(right.corner,cy+open*.18,round*.78);
+ const top=cy-open*.29-3-7*(left.upper+right.upper)/2-3*(left.sneer+right.sneer)/2,bottom=cy+open*.71+2;
+ const control=mix(.55,1.05,round);
+ const mouth= (pad=0)=>{g.beginPath();g.moveTo(lx-pad,ly);g.bezierCurveTo(x-(mw+pad)*control,top-pad-5*left.upper,x+(mw+pad)*control,top-pad-5*right.upper,rx+pad,ry);g.bezierCurveTo(x+(mw+pad)*control,bottom+pad+5*right.lower,x-(mw+pad)*control,bottom+pad+5*left.lower,lx-pad,ly);g.closePath();};
+ // Projected lip ring and lower lip are distinct from the opening. M/B/P is
+ // completely sealed regardless of teeth/tongue suggestions.
+ if(a.protrude>.12||a.bite>.25){mouth(2+5*a.protrude);g.fillStyle="#91bb68";g.fill();stroke(shade,2.3+2*a.protrude);}
+ if(open<2.6){
+  g.beginPath();g.moveTo(lx,ly);g.quadraticCurveTo(x,cy+(left.corner+right.corner-2*cy)*-.18,rx,ry);stroke(ink,2.5+2*a.seal);
+  g.beginPath();g.moveTo(x-mw*.55,cy+5);g.quadraticCurveTo(x,cy+7+3*a.protrude,x+mw*.55,cy+5);stroke(shade,1.6+1.5*a.protrude);
+ }else{
+  mouth();g.fillStyle="#27352c";g.fill();stroke(ink,2.4);
   g.save();mouth();g.clip();
-  // Teeth and tongue stay inside the true opening. Rounded mouth keeps a dark cavity.
-  if(r.pucker+r.funnel<.65){g.beginPath();g.moveTo(lx-3,top-5);g.lineTo(rx+3,top-5);g.lineTo(rx+3,top+7);g.quadraticCurveTo(x,top+13,lx-3,top+7);g.closePath();g.fillStyle="#fff7de";g.fill();}
-  if(r.opening>13)ellipse(x,bottom-5,Math.min(mw*.63,22),Math.min(11,r.opening*.23),"#dc908b");g.restore();
+  const gap=Math.max(2,bottom-top);
+  // Tongue: floor for A/open vowels, tip high behind upper teeth for L. These
+  // are artistic approximations from the viseme references, never claimed observed.
+  if(a.tongue>.06){const raised=a.tongueUp,ty=mix(bottom-2,top+gap*.40,raised),tr=Math.min(mw*.63,26)*(1-.36*raised);ellipse(x,ty,tr,Math.max(2,gap*(.14+.24*a.tongue)), "#d98d8a");if(raised>.25){g.beginPath();g.moveTo(x,ty-3);g.lineTo(x,ty+3);stroke("#b96570",1.3);}}
+  const teeth=(upper,amount)=>{if(amount<.065)return;const half=mw*(.74+.25*amount),height=Math.max(1.4,Math.min(gap*(upper?.53:.38),2+7*amount));const yy=upper?top-1:bottom+1,edge=upper?yy+height:yy-height;
+   g.beginPath();g.moveTo(x-half,yy);g.lineTo(x+half,yy);g.lineTo(x+half,edge);g.quadraticCurveTo(x,edge+(upper?2:-2),x-half,edge);g.closePath();g.fillStyle="#fff6de";g.fill();stroke("#c9d4b8",.8);
+   if(amount>.66&&mw>21){g.beginPath();g.moveTo(x,yy);g.lineTo(x,edge);stroke("#d5d9c2",.9);}
+  };
+  teeth(false,a.lowerTeeth);teeth(true,a.upperTeeth);
+  // F/V: draw the lower lip in front, with upper incisors touching it.
+  if(a.bite>.10){const by=top+gap*(.75-.25*a.bite);g.beginPath();g.moveTo(lx,by);g.quadraticCurveTo(x,by-2-3*a.bite,rx,by);g.lineTo(rx,bottom+6);g.lineTo(lx,bottom+6);g.closePath();g.fillStyle="#9ec775";g.fill();g.beginPath();g.moveTo(x-mw*.7,by);g.quadraticCurveTo(x,by-2-3*a.bite,x+mw*.7,by);stroke(shade,1.8);}
+  g.restore();mouth();stroke(ink,2.2);
  }
- if(r.pucker>.25||r.funnel>.35){mouth();stroke("#557f48",3.5);}
+ if(a.protrude>.34){g.beginPath();g.moveTo(x-mw*.55,cy-7-open*.29);g.quadraticCurveTo(x,cy-12-open*.29,x+mw*.55,cy-7-open*.29);stroke("#b2dc8a",2);}
  for(const [sign,side] of [[-1,left],[1,right]])if(side.smile>.15){const xx=x+sign*(mw+3),yy=side.corner;g.beginPath();g.moveTo(xx-sign*2,yy-3);g.quadraticCurveTo(xx+sign*5,yy,xx+sign*3,yy+7);stroke(shade,2+side.smile);}
  g.restore();g.restore();
  canvas.dataset.valid=String(!!frame);canvas.dataset.time=frame?String(Math.round(frame.timeMs)):"";canvas.dataset.jaw=frame?String(r.jaw):"";
+ return r;
 }

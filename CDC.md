@@ -47,3 +47,6 @@ Lorsque l'aperçu facial est visible, la préparation audio et faciale précède
 
 ## Sync V0.23 — calibration par acteur et acquisition prête
 Profils faciaux nommés et sélectionnables, setup de poses guidées local, priorisation de l'articulation par géométrie des lèvres et calibration des coefficients. Profil dérivé numérique dans chaque nouveau bloc, sources brutes et données existantes inchangées. Échauffement et validation du suivi avant départ commun, horodatage vidéo avant analyse, correction temporelle par clip ou prise (ms, annulable), sans aucune image conservée. Voir docs/CDC_SYNC_V023_CALIBRATION.md et docs/SYNC_DATA.md.
+
+## Sync V0.24 — rig de calibration et données d'animation
+Références synthétiques de toutes les poses, aperçu cible/suivi réel, galerie sans caméra, contrôle du profil avant enregistrement. Les formes de bouche et les expressions indépendantes pilotent un rig continu et exportable : chaque bloc facial génère une source SYNCRIG1 (JSON numérique compressé gzip) synchronisée avec les keymaps via rigPath ; anciens clips dérivables sans changer leurs sources. Les animations tierces utilisent directement les canaux et temps précalculés. Aucun média vidéo ni échantillon de setup publié ; profils nommés locaux, données dérivées portables. Voir docs/CDC_SYNC_V024_EXPRESSION_RIG.md et docs/SYNC_DATA.md.

@@ -90,7 +90,7 @@ export async function decodeFaceBlob(blob){
  const ts=i=>v.getUint32(base+i*W,true);let previous=-1,valid=0;
  for(let i=0;i<m.frameCount;i++){const t=ts(i),flag=v.getUint8(base+i*W+4);if(t<=previous||t>Math.ceil(m.duration*1000)||flag>1)throw Error("Trame faciale invalide.");if(flag){valid++;for(let j=0;j<16;j++)if(!finite(v.getFloat32(base+i*W+poseOffset+j*4,true)))throw Error("Pose invalide.");}previous=t;}
  if(!valid)throw Error("Aucun visage exploitable.");
- return {meta:m,at(seconds){
+ return {meta:m,*frames(){for(let i=0;i<m.frameCount;i++)yield {timeMs:ts(i),frame:frameView(v,base+i*W)};},at(seconds){
   if(!finite(seconds)||seconds<0||seconds>m.duration)return null;
   const t=seconds*1000;let lo=0,hi=m.frameCount;
   while(lo<hi){const mid=(lo+hi)>>1;if(ts(mid)<=t)lo=mid+1;else hi=mid;}

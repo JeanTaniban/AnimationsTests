@@ -20,3 +20,36 @@ console.log("PASS lips geometry overrides contradictory blendshape, M closure, A
 const raw=buildFaceBlob([frame("m"),frame("a",100),frame("ou",200)],.3,profile),decoded=await decodeFaceBlob(await compressFaceBlob(raw));assert.deepEqual(decoded.meta.calibration,profile);assert.deepEqual(decoded.at(.1),unpackPreview(frame("a",100)));assert.deepEqual(faceRig(decoded.at(.1),decoded.meta.calibration),faceRig(unpackPreview(frame("a",100)),profile));assert.ok(!("name" in decoded.meta.calibration));assert.equal((await decodeFaceBlob(buildFaceBlob([frame("m")],.1))).meta.calibration,undefined);
 const seg=createFaceSegmenter({maxMs:100,profile});let parts=[];parts.push(...seg.push(frame("m")));parts.push(...seg.push(frame("a",110)));parts.push(...seg.finish(.2));assert.equal(parts.length,2);for(const p of parts)assert.deepEqual((await decodeFaceBlob(p.blob)).meta.calibration,profile);
 console.log("PASS portable bounded numeric profile in every segment, exact raw frame preserved, legacy compatible");
+
+// A portable animation is a derived signal, not a second raw capture.
+const {buildAnimationBlob,decodeAnimationBlob,RIG_CHANNELS,animationValues}=await import("../face-animation.mjs");
+const source=buildFaceBlob([frame("m"),packFrame(null,50),frame("a",100),frame("ou",200)],.3,profile);
+const src=await decodeFaceBlob(source),saved=await buildAnimationBlob(src),anim=await decodeAnimationBlob(saved.blob);
+assert.deepEqual(anim.channels,RIG_CHANNELS);assert.equal(anim.calibrated,true);assert.equal(anim.duration,.3);
+assert.deepEqual(anim.frames.map(r=>r.slice(0,2)),[[0,1],[50,0],[100,1],[200,1]]);
+for(const {timeMs,frame:f} of src.frames())if(f)assert.deepEqual(anim.frames.find(r=>r[0]===timeMs).slice(2),animationValues(f,profile));
+const val=(row,name)=>row[2+RIG_CHANNELS.indexOf(name)]/anim.scale;
+assert.ok(val(anim.frames[0],"mouth.open")<.05&&val(anim.frames[2],"mouth.open")>.8&&val(anim.frames[3],"mouth.round")>.5);
+assert.ok(val(anim.frames[0],"mouth.upperTeeth")===0&&val(anim.frames[0],"mouth.tongue")===0);
+assert.ok(!JSON.stringify(anim).includes("landmarks")&&!JSON.stringify(anim).includes('"name"'));
+const bad={...anim,frames:[[0,1,1001]]};await assert.rejects(()=>decodeAnimationBlob(new Blob([JSON.stringify(bad)])));
+await assert.rejects(()=>decodeAnimationBlob(new Blob([JSON.stringify({...anim,frames:anim.frames.slice().reverse()})])));
+const originalCompression=globalThis.CompressionStream;
+try{globalThis.CompressionStream=undefined;const plain=await buildAnimationBlob(src);assert.equal(plain.extension,"json");assert.deepEqual(await decodeAnimationBlob(plain.blob),anim);}finally{globalThis.CompressionStream=originalCompression;}
+const long=await decodeFaceBlob(buildFaceBlob(Array.from({length:900},(_,i)=>frame(["m","a","ou","i"][i%4],i*33)),30,profile)),compressed=await buildAnimationBlob(long),longAnim=await decodeAnimationBlob(compressed.blob);
+assert.equal(longAnim.frames.length,900);assert.equal(longAnim.frames.at(-1)[0],899*33);assert.ok(compressed.blob.size<100*1024);
+console.log("PASS portable animation format, exact source timestamps, validity gaps, calibrated channels, compressed + JSON fallback; 30 s example "+compressed.blob.size+" bytes");
+const {mkdtemp,writeFile,rm}=await import("node:fs/promises"),{tmpdir}=await import("node:os"),{join}=await import("node:path"),{spawnSync}=await import("node:child_process");
+const tmp=await mkdtemp(join(tmpdir(),"sync-rig-"));
+try{
+ const file=join(tmp,"sample."+saved.extension);await writeFile(file,Buffer.from(await saved.blob.arrayBuffer()));
+ for(const t of [0,.05,.1,.15,.2]){
+  const result=spawnSync("python3",["Sync-App/scripts/read-rig.py",file,String(t)],{encoding:"utf8"});assert.equal(result.status,0,result.stderr);
+  const values=JSON.parse(result.stdout);if(t===.05){assert.equal(values,null);continue;}
+  assert.equal(Object.keys(values).length,RIG_CHANNELS.length);
+  const row=anim.frames.find(r=>r[0]===t*1000);
+  if(row)for(const [i,name] of RIG_CHANNELS.entries())assert.equal(values[name],row[i+2]/anim.scale);
+  else assert.ok(Math.abs(values["mouth.open"]-(val(anim.frames[2],"mouth.open")+val(anim.frames[3],"mouth.open"))/2)<1e-9);
+ }
+ console.log("PASS independent Python decoder and interpolated numerical animation sampling");
+}finally{await rm(tmp,{recursive:true,force:true});}

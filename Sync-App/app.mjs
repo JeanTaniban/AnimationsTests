@@ -1,7 +1,8 @@
 import {C} from "./core.mjs";
 import {decodeFaceBlob,compressFaceBlob,unpackFaceBlob,unpackPreview} from "./face-data.mjs";
-import {setupPoses,summarizePose,buildCalibration,validCalibration} from "./face-calibration.mjs";
-import {drawFace} from "./face-preview.mjs";
+import {ALL_POSES,setupPoses,summarizePose,buildCalibration,validCalibration} from "./face-calibration.mjs";
+import {drawFace,referencePose} from "./face-preview.mjs";
+import {buildAnimationBlob,decodeAnimationBlob} from "./face-animation.mjs";
 (function browserApp(){
 "use strict";
 const $=id=>document.getElementById(id),copy=x=>structuredClone(x),uid=()=>crypto.randomUUID(),root="Sync-Data/projects",repo="JeanTaniban/AnimationsTests",branch="main",api="https://api.github.com/repos/"+repo;
@@ -274,7 +275,7 @@ function showMenu(e){
  selectClip(node?.dataset.clipId||"");
  const menu=$("contextMenu");menu.replaceChildren();const add=(label,fn,disabled=false)=>{const item=el("button",label);item.disabled=disabled;item.onclick=()=>{closeMenu();fn();};menu.append(item);};
  const c=currentClip();
- if(c){add("Édition",()=>task(()=>modifyClip(c)));if(c.audioPath){add(c.muted?"Unmute · Réactiver le son":"Mute · Couper le son",()=>task(()=>toggleClipMute(c)));add("Effets audio",()=>task(()=>clipEffects(c)));}if(c.facePath){add("Recaler la synchro (ms)",()=>task(()=>recalibrateTiming(c)));add("Exporter les keymaps",()=>task(async()=>download(c.id+".face",await unpackFaceBlob(await mediaBlob(project(),c)))));}add("Découper au curseur",()=>task(splitSelected),position-c.start<C.minClip||c.start+c.duration-position<C.minClip);add("Supprimer le clip",()=>task(removeSelected));}
+ if(c){add("Édition",()=>task(()=>modifyClip(c)));if(c.audioPath){add(c.muted?"Unmute · Réactiver le son":"Mute · Couper le son",()=>task(()=>toggleClipMute(c)));add("Effets audio",()=>task(()=>clipEffects(c)));}if(c.facePath){add("Recaler la synchro (ms)",()=>task(()=>recalibrateTiming(c)));add("Exporter les keymaps",()=>task(async()=>download(c.id+".face",await unpackFaceBlob(await mediaBlob(project(),c)))));add("Exporter animation JSON",()=>task(()=>exportAnimation(c)));if(!c.rigPath)add("Générer données d’animation",()=>task(()=>deriveAnimation(c)));}add("Découper au curseur",()=>task(splitSelected),position-c.start<C.minClip||c.start+c.duration-position<C.minClip);add("Supprimer le clip",()=>task(removeSelected));}
  else{const t=track();if(t&&C.isAudioTrack(t)&&lane.dataset.trackId)add(t.muted?"Unmute · Réactiver la piste":"Mute · Couper la piste",()=>task(()=>edit(p=>{const target=p.tracks.find(x=>x.id===t.id);target.muted=!target.muted;})));add("Enregistrer ici",recordToggle,!track()||(captureMode==="face"?track().type==="text_note":!C.isAudioTrack(track())));add("Ajouter un commentaire",()=>$("note").click(),track()?.type!=="text_note");}
  menu.hidden=false;menu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-menu.offsetWidth-5))+"px";menu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-menu.offsetHeight-5))+"px";
 }
@@ -447,9 +448,30 @@ function contents(p){return "/contents/"+p.split("/").map(encodeURIComponent).jo
 async function readFile(p,allow404=false){const r=await gh(contents(p)+"?ref="+branch,{allow404});if(r.status===404)return null;return r.json();}
 async function manifest(id){const m=await readFile(root+"/"+id+"/project.json",true);if(!m)return null;const p=C.validate(JSON.parse(dec(m.content)));if(p.id!==id)throw Error("Identifiant de projet distant incohérent");return {p,sha:m.sha};}
 async function writeFile(p,content,sha){const r=await gh(contents(p),{method:"PUT",body:{message:"Sync : "+p,content,branch,...(sha?{sha}:{})}});return (await r.json()).content.sha;}
-async function mediaBlob(p,c){const source=C.mediaPath(c);if(!source)throw Error("Source absente");let b=await get("audio",p.id+"/"+source);if(!b){const r=await gh(contents(path(p,source))+"?ref="+branch,{accept:"application/vnd.github.raw+json"});b=await r.blob();await put("audio",p.id+"/"+source,b);}return b;}
+async function mediaBlob(p,c,source=C.mediaPath(c)){if(!source)throw Error("Source absente");let b=await get("audio",p.id+"/"+source);if(!b){const r=await gh(contents(path(p,source))+"?ref="+branch,{accept:"application/vnd.github.raw+json"});b=await r.blob();await put("audio",p.id+"/"+source,b);}return b;}
 const audioBlob=mediaBlob;
-async function uploadMedia(p,remote){const known=new Set((remote?.clips||[]).map(C.mediaPath).filter(Boolean));for(const c of p.clips){const source=C.mediaPath(c);if(!source||known.has(source))continue;const local=await get("audio",p.id+"/"+source);const existing=await readFile(path(p,source),true);if(existing){if(local){const distant=await (await gh(contents(path(p,source))+"?ref="+branch,{accept:"application/vnd.github.raw+json"})).arrayBuffer();const [a,b]=await Promise.all([crypto.subtle.digest("SHA-256",await local.arrayBuffer()),crypto.subtle.digest("SHA-256",distant)]);if(b64(new Uint8Array(a))!==b64(new Uint8Array(b)))throw Error("Conflit : source différente pour "+c.id);}continue;}if(!local)throw Error("Source locale introuvable : "+c.id);if(local.size>10*1024*1024)throw Error("Source supérieure à 10 Mio");if(c.facePath)await decodeFaceBlob(local);await writeFile(path(p,source),await blob64(local));}}
+async function uploadMedia(p,remote){
+ const known=new Set((remote?.clips||[]).flatMap(C.mediaPaths));
+ for(const c of p.clips)for(const source of C.mediaPaths(c)){
+  if(known.has(source))continue;
+  const local=await get("audio",p.id+"/"+source),existing=await readFile(path(p,source),true);
+  if(existing){if(local){const distant=await (await gh(contents(path(p,source))+"?ref="+branch,{accept:"application/vnd.github.raw+json"})).arrayBuffer();const [a,b]=await Promise.all([crypto.subtle.digest("SHA-256",await local.arrayBuffer()),crypto.subtle.digest("SHA-256",distant)]);if(b64(new Uint8Array(a))!==b64(new Uint8Array(b)))throw Error("Conflit : source différente pour "+c.id);}known.add(source);continue;}
+  if(!local)throw Error("Source locale introuvable : "+c.id);if(local.size>10*1024*1024)throw Error("Source supérieure à 10 Mio");
+  if(source===c.facePath)await decodeFaceBlob(local);
+  if(source===c.rigPath){const rig=await decodeAnimationBlob(local);if(Math.abs(rig.duration-c.sourceDuration)>.001)throw Error("Durée d’animation incohérente.");}
+  await writeFile(path(p,source),await blob64(local));known.add(source);
+ }
+}
+async function deriveAnimation(c){
+ const p=project(),decoded=await decodeFaceBlob(await mediaBlob(p,c)),{blob,extension}=await buildAnimationBlob(decoded),rigPath="rig/"+uid()+"."+extension;
+ await put("audio",p.id+"/"+rigPath,blob);
+ await edit(draft=>{const target=draft.clips.find(x=>x.id===c.id);if(!target||target.facePath!==c.facePath)throw Error("Clip facial modifié.");target.rigPath=rigPath;});msg("Données d’animation générées. Synchronisation en attente.");
+}
+async function exportAnimation(c){
+ const p=project(),blob=c.rigPath?await mediaBlob(p,c,c.rigPath):(await buildAnimationBlob(await decodeFaceBlob(await mediaBlob(p,c)))).blob;
+ const data=await decodeAnimationBlob(blob);if(Math.abs(data.duration-c.sourceDuration)>.001)throw Error("Durée d’animation incohérente.");
+ download(c.id+".rig.json",new Blob([JSON.stringify(data)],{type:"application/json"}));
+}
 function refreshProjectList(){
  const items=Object.values(records).filter(r=>!r.local.archived||r.local.id===selected||r.conflict).sort((a,b)=>a.local.name.localeCompare(b.local.name));
  const entries=[["","Choisir un projet"],...items.map(r=>[r.local.id,r.local.name+(r.local.archived?" (archivé)":"")+(r.conflict?" ⚠":r.dirty?" •":"")])];
@@ -608,8 +630,25 @@ async function saveProfiles(profiles,active){
  await put("meta","face-profiles",{profiles,active});faceProfiles=profiles;activeFaceProfile=active;renderFaceControls();
 }
 function setupStatus(text){$("faceSetupStatus").textContent=text;}
+const poseAnimations=new WeakMap();
+function paintReference(canvas,id,animate=false){
+ const token={};poseAnimations.set(canvas,token);
+ const paint=t=>drawFace(canvas,referencePose(id,t),null,{closeUp:true});
+ if(!animate){paint(1);return;}
+ const start=performance.now();paint(0);
+ function tick(now){if(poseAnimations.get(canvas)!==token||!$("faceSetupDialog").open||!canvas.getClientRects().length)return;const t=Math.min(1,(now-start)/650);paint(t*t*(3-2*t));if(t<1)requestAnimationFrame(tick);}
+ requestAnimationFrame(tick);
+}
+function showPoseDemo(){
+ $("faceProfileManager").hidden=true;$("faceSetupWizard").hidden=true;$("faceDemoPanel").hidden=false;
+ options($("faceDemoPose"),ALL_POSES.map(p=>[p.id,p.group+" · "+p.label]),"a");renderPoseDemo();setupStatus("Démonstration synthétique · aucune caméra.");
+}
+function renderPoseDemo(animate=false){
+ const p=ALL_POSES.find(p=>p.id===$("faceDemoPose").value);if(!p)return;
+ $("faceDemoHint").textContent=p.hint;paintReference($("faceDemoCanvas"),p.id,animate);
+}
 function showProfileManager(){
- $("faceProfileManager").hidden=false;$("faceSetupWizard").hidden=true;$("faceSetupClose").textContent="Fermer";
+ $("faceProfileManager").hidden=false;$("faceSetupWizard").hidden=true;$("faceDemoPanel").hidden=true;$("faceSetupClose").textContent="Fermer";
  options($("faceProfileSelect"),[["","Sans calibration"],...faceProfiles.map(p=>[p.id,p.name])],activeFaceProfile);
  const profile=faceProfiles.find(p=>p.id===activeFaceProfile);$("faceProfileName").value=profile?.name||"";
  for(const id of ["faceProfileRedo","faceProfileRename","faceProfileDelete"])$(id).disabled=!profile;
@@ -622,7 +661,7 @@ function renderSetupPose(){
  if(!setup)return;const s=setup,pose=s.poses[s.index],count=Object.keys(s.samples).length;
  options($("faceSetupStep"),s.poses.map((p,i)=>[String(i),(s.samples[p.id]?"✓ ":"")+p.group+" · "+p.label]),String(s.index));
  $("faceSetupCount").textContent=count+" / "+s.poses.length;$("faceSetupProgress").max=s.poses.length;$("faceSetupProgress").value=count;
- $("faceSetupPose").textContent=pose.label;$("faceSetupHint").textContent=pose.hint;
+ $("faceSetupPose").textContent=pose.label;$("faceSetupHint").textContent=pose.hint;paintReference($("faceSetupReference"),pose.id);
  $("faceSetupPrevious").disabled=s.index===0||s.capturing;$("faceSetupStep").disabled=s.capturing;
  $("faceSetupCapture").textContent=s.samples[pose.id]?"Recapturer la pose":"Capturer la pose";$("faceSetupCapture").disabled=!s.ready||s.capturing;
  $("faceSetupSave").hidden=count!==s.poses.length;$("faceSetupSave").disabled=s.capturing;
@@ -633,11 +672,11 @@ function endSetup(){
 async function beginSetup(existing){
  const name=setupName();if(faceProfiles.some(p=>p.name.toLocaleLowerCase()===name.toLocaleLowerCase()&&p.id!==existing?.id))throw Error("Ce nom de profil existe déjà.");
  const s={id:existing?.id||uid(),name,poses:setupPoses(),samples:{},index:0,ready:false,capturing:false,camera:null};setup=s;
- $("faceProfileManager").hidden=true;$("faceSetupWizard").hidden=false;$("faceSetupClose").textContent="Annuler le setup";
+ $("faceProfileManager").hidden=true;$("faceSetupWizard").hidden=false;$("faceDemoPanel").hidden=true;$("faceSetupClose").textContent="Annuler le setup";
  setupStatus("Préparation de la caméra…");renderSetupPose();
  try{
   const {openFaceCamera}=await import("./face-camera.mjs");
-  const camera=await openFaceCamera({onPreview:(frame,good)=>{if(setup!==s)return;drawFace($("faceSetupCanvas"),frame,existing?.calibration);if(!s.ready&&good)setupStatus("Visage détecté · stabilisation…");}});
+  const camera=await openFaceCamera({onPreview:(frame,good)=>{if(setup!==s)return;drawFace($("faceSetupCanvas"),frame,s.reviewCalibration||existing?.calibration,{closeUp:true});if(!s.ready&&good)setupStatus("Visage détecté · stabilisation…");}});
   if(setup!==s){camera.close();return;}s.camera=camera;await camera.ready();if(setup!==s)return;s.ready=true;renderSetupPose();setupStatus("Maintiens la pose et appuie sur Capturer.");
  }catch(e){if(setup===s){endSetup();showProfileManager();setupStatus(e.message);}}
 }
@@ -648,13 +687,18 @@ function bindFaceSetup(){
  dialog.onclose=()=>{endSetup();renderControls();};
  $("faceProfileSelect").onchange=action(async()=>{await saveProfiles(faceProfiles,$("faceProfileSelect").value);showProfileManager();});
  $("faceProfileNew").onclick=action(()=>beginSetup(null));
+ $("faceProfileDemo").onclick=showPoseDemo;$("faceDemoBack").onclick=showProfileManager;
+ $("faceDemoPose").onchange=()=>renderPoseDemo();$("faceDemoAnimate").onclick=()=>renderPoseDemo(true);
+ $("faceSetupAnimate").onclick=()=>{if(setup)paintReference($("faceSetupReference"),setup.poses[setup.index].id,true);};
  $("faceProfileRedo").onclick=action(()=>beginSetup(faceProfiles.find(p=>p.id===activeFaceProfile)));
  $("faceProfileRename").onclick=action(async()=>{const name=setupName();if(faceProfiles.some(p=>p.id!==activeFaceProfile&&p.name.toLocaleLowerCase()===name.toLocaleLowerCase()))throw Error("Ce nom existe déjà.");await saveProfiles(faceProfiles.map(p=>p.id===activeFaceProfile?{...p,name}:p),activeFaceProfile);showProfileManager();});
  $("faceProfileDelete").onclick=action(async()=>{if(!window.confirm("Supprimer ce profil local ? Les prises existantes restent inchangées."))return;await saveProfiles(faceProfiles.filter(p=>p.id!==activeFaceProfile),"");showProfileManager();});
  $("faceSetupPrevious").onclick=()=>{if(setup&&!setup.capturing){setup.index=Math.max(0,setup.index-1);renderSetupPose();}};
  $("faceSetupStep").onchange=()=>{if(setup&&!setup.capturing){setup.index=Number($("faceSetupStep").value);renderSetupPose();}};
  $("faceSetupCapture").onclick=action(async()=>{const s=setup;if(!s?.ready||s.capturing)return;s.capturing=true;renderSetupPose();setupStatus("Garde la pose…");
-  try{const frames=await s.camera.snapshot();if(setup!==s)return;s.samples[s.poses[s.index].id]=summarizePose(frames.map(unpackPreview));if(s.index<s.poses.length-1)s.index++;setupStatus("Pose capturée. "+(Object.keys(s.samples).length===s.poses.length?"Tu peux enregistrer le profil.":"Pose suivante."));}
+  try{const frames=await s.camera.snapshot();if(setup!==s)return;s.samples[s.poses[s.index].id]=summarizePose(frames.map(unpackPreview));if(s.index<s.poses.length-1)s.index++;if(Object.keys(s.samples).length===s.poses.length){
+    s.reviewCalibration=null;try{s.reviewCalibration=buildCalibration(s.samples);setupStatus("Calibration prête : compare le suivi réel à la cible, puis enregistre.");}catch(e){setupStatus(e.message);}
+   }else setupStatus("Pose capturée. Pose suivante.");}
   finally{if(setup===s){s.capturing=false;renderSetupPose();}}
  });
  $("faceSetupSave").onclick=action(async()=>{const s=setup;if(!s||s.capturing)return;const calibration=buildCalibration(s.samples),profile={id:s.id,name:s.name,calibration};s.capturing=true;renderSetupPose();try{await saveProfiles([...faceProfiles.filter(p=>p.id!==s.id),profile],profile.id);endSetup();showProfileManager();setupStatus("Profil enregistré : "+profile.name);}finally{if(setup===s){s.capturing=false;renderSetupPose();}}});
@@ -709,7 +753,7 @@ function planFace(){
 }
 async function prepareFace(profile){
  if(localStorage.getItem("sync-face-sharing")!=="accepted"){
-  if(!await confirmAction("Capture faciale","Seuls les points du visage, coefficients et mouvements de tête seront conservés et synchronisés dans le dépôt GitHub PUBLIC. Aucune photo ni vidéo n’est enregistrée. Autorisez uniquement votre propre visage ou une personne consentante.","Autoriser"))return null;
+  if(!await confirmAction("Capture faciale","Seuls les points du visage, coefficients, mouvements de tête et paramètres numériques d’animation seront conservés et synchronisés dans le dépôt GitHub PUBLIC. Aucune photo ni vidéo n’est enregistrée. Autorisez uniquement votre propre visage ou une personne consentante.","Autoriser"))return null;
   localStorage.setItem("sync-face-sharing","accepted");
  }
  const {openFaceCamera}=await import("./face-camera.mjs");
@@ -722,14 +766,14 @@ async function saveFaceSegment(r,part){
  if(part.blob){
   const info={...plan.info,id:stats.attempted++===0?plan.info.id:uid(),start:plan.info.start+part.start};
   const c={...info,duration:part.duration,sourceDuration:part.duration,offset:0,facePath:"face/"+info.id+".face",faceTakeId:plan.takeId};
-  const blob=await compressFaceBlob(part.blob);await decodeFaceBlob(blob);
-  try{await put("audio",selected+"/"+c.facePath,blob);await edit(p=>{if(plan.newTrack&&!p.tracks.some(t=>t.id===plan.newTrack.id))p.tracks.push(plan.newTrack);p.clips.push(c);});}
+  const blob=await compressFaceBlob(part.blob);let rig;
+  try{const decoded=await decodeFaceBlob(part.blob);rig=await buildAnimationBlob(decoded);c.rigPath="rig/"+info.id+"."+rig.extension;await put("audio",selected+"/"+c.facePath,blob);await put("audio",selected+"/"+c.rigPath,rig.blob);await edit(p=>{if(plan.newTrack&&!p.tracks.some(t=>t.id===plan.newTrack.id))p.tracks.push(plan.newTrack);p.clips.push(c);});}
   catch(e){
    try{await put("audio","recovery-face/"+info.id,blob);$("recoverFace").hidden=false;$("recoverFace").dataset.key=info.id;}
    catch{throw Error(e.message+" — ce bloc facial n’a pas pu être sauvegardé. Les blocs précédents restent conservés.");}
    throw Error(e.message+" — bloc facial récupérable localement.");
   }
-  plan.newTrack=null;stats.saved++;stats.bytes+=blob.size;stats.rawBytes+=part.blob.size;
+  plan.newTrack=null;stats.saved++;stats.bytes+=blob.size+rig.blob.size;stats.rawBytes+=part.blob.size;
  }else stats.gaps+=part.duration;
  r.faceLiveStart=part.start+part.duration;
  if(recording===r&&!r.stopping){render();if(!r.rec)revealLiveTrack(plan.info.trackId);}

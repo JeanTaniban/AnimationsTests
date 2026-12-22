@@ -25,6 +25,7 @@ jobs:
           node Sync-App/tests/core.test.mjs
           node Sync-App/tests/face.test.mjs
           node Sync-App/tests/face-calibration.test.mjs
+          node Sync-App/tests/face-rig.test.mjs
           for file in Sync-App/face-*.mjs Sync-App/face-worker.js; do node --check "$file"; done
           node --check Sync-App/app.mjs
           node --check Sync-App/mic-limiter.mjs
@@ -39,6 +40,8 @@ jobs:
         run: |
           curl -fsSL --retry 3 --connect-timeout 15 --max-time 60 https://storage.googleapis.com/mediapipe-assets/portrait.jpg -o /tmp/sync-face-portrait.jpg
           node Sync-App/tests/face-model.test.mjs
+      - name: Canvas facial pose rendering
+        run: node Sync-App/tests/face-rig-browser.test.mjs
       - name: Facial readiness and timestamp test
         run: node Sync-App/tests/face-ready.test.mjs
       - name: Facial capture integration

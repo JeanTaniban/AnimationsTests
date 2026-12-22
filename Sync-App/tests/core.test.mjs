@@ -161,6 +161,9 @@ check("clip mute survives split, undo and scene migration",C.split(muted,9,testI
  check("face clip paths and bounds validated",fails(()=>C.validate({...p,clips:[{...f,facePath:"../a.face"}]}))&&fails(()=>C.validate({...p,clips:[{...f,trackId:audio.id}]}))&&fails(()=>C.validate({...p,clips:[{...f,duration:8}]}))&&fails(()=>C.clipTimeValue(f,"duration","1.5")));
  const [l,r]=C.split(f,1.4,id(6));const after={...p,clips:[l,r,a]};
  check("face clip split, trim, history and scenes preserve source ranges",C.validate(after)===after&&r.facePath==="face/"+id(6)+".face"&&Math.abs(r.offset-.9)<1e-9&&C.trim(f,"right",20).duration===1.5&&C.eq(C.applyHistory(after,C.historyPatch(p,after)),p)&&C.sceneView(C.withScenes(p),p.id).clips.length===2);
+ const rigged={...f,rigPath:"rig/"+f.id+".json.gz"},both=C.split(rigged,1.4,id(6));
+ check("animation sidecar optional and shared across split/trim",C.validate({...p,clips:both}).clips.every(x=>x.rigPath===rigged.rigPath)&&C.mediaPaths(rigged).length===2&&C.mediaPaths(f).length===1&&C.trim(rigged,"right",.1).rigPath===rigged.rigPath);
+ check("invalid animation path and animation on audio rejected",fails(()=>C.validate({...p,clips:[{...f,rigPath:"../a.json"}]}))&&fails(()=>C.validate({...p,clips:[{...a,rigPath:rigged.rigPath}]})));
 }
 
 {

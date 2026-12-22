@@ -4,6 +4,7 @@ import {createServer} from "node:http";
 import {readFile} from "node:fs/promises";
 import {resolve,extname} from "node:path";
 import {BLENDSHAPES,decodeFaceBlob,unpackFaceBlob} from "../face-data.mjs";
+import {decodeAnimationBlob,animationValues} from "../face-animation.mjs";
 const dir=resolve("Sync-App"),types={".html":"text/html",".mjs":"text/javascript",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".webmanifest":"application/manifest+json"};
 const fakeVision=`export const FilesetResolver={forVisionTasks:async()=>({})};export const FaceLandmarker={createFromOptions:async()=>({detectForVideo(frame,stamp){
  const label=globalThis.document?.getElementById("faceSetupPose")?.textContent;
@@ -66,9 +67,14 @@ try{
  await b.page.locator("#captureMode").selectOption("face");
  await b.page.evaluate(()=>{window.__originalWorker=window.Worker;window.Worker=undefined;});
  await click(b,"faceSetup");let unchanged=JSON.stringify(manifest());
+ await click(b,"faceProfileDemo");assert.equal(await b.page.locator("#faceDemoPose option").count(),38);
+ const demo=()=>b.page.locator("#faceDemoCanvas").evaluate(c=>c.toDataURL());const demoA=await demo();await b.page.locator("#faceDemoPose").selectOption("m");assert.notEqual(await demo(),demoA);
+ await click(b,"faceDemoAnimate");await b.page.waitForTimeout(800);assert.notEqual(await demo(),demoA);assert.equal(await b.page.evaluate(()=>window.__faceRequests.length),0);await click(b,"faceDemoBack");
+ console.log("PASS 38-pose preview gallery without camera");
  async function createProfile(name){
   await b.page.locator("#faceProfileName").fill(name);await click(b,"faceProfileNew");await b.page.locator("#faceSetupCapture:enabled").waitFor({timeout:20000});
-  const total=await b.page.locator("#faceSetupStep option").count();assert.equal(total,32);
+  const total=await b.page.locator("#faceSetupStep option").count();assert.equal(total,32);assert.ok(await b.page.locator("#faceSetupReference").isVisible()&&await b.page.locator("#faceSetupCanvas").isVisible());
+  assert.equal(await b.page.locator("#faceSetupReference").getAttribute("data-valid"),"true");
   for(let n=0;n<total;n++){await click(b,"faceSetupCapture");await b.page.waitForFunction(n=>Number(document.querySelector("#faceSetupProgress").value)===n,n+1,{timeout:10000});}
   await click(b,"faceSetupSave");await b.page.locator("#faceProfileManager").waitFor({state:"visible"});assert.equal(await b.page.locator("#faceProfileName").inputValue(),name);
  }
@@ -96,6 +102,26 @@ try{
  assert.equal(fc.start,24);assert.equal(await b.page.evaluate(()=>window.__faceStreams.at(-1).getVideoTracks().every(t=>t.readyState==="ended")),true);
  const keymap=await decodeFaceBlob(new Blob([Buffer.from(files.get(fp).content,"base64")]));assert.ok(keymap.meta.frameCount>5);assert.ok(keymap.at(.5)?.coeffs);assert.ok(keymap.meta.calibration);assert.ok(keymap.at(.18)?.coeffs,"Warmup must not leave a starting hole");assert.equal(fc.sourceDuration,keymap.meta.duration);
  assert.ok([...files.keys()].filter(k=>k.includes("/face/")).every(k=>k.endsWith(".face")));assert.equal(await b.page.locator("#facePreview").isVisible(),false);
+ async function assertRig(c,raw){
+  assert.match(c.rigPath,/^rig\/.+\.json(?:\.gz)?$/);
+  const f=files.get("Sync-Data/projects/"+id+"/"+c.rigPath);assert.ok(f,"Manifest must reference an uploaded animation");
+  const rig=await decodeAnimationBlob(new Blob([Buffer.from(f.content,"base64")]));assert.equal(rig.duration,raw.meta.duration);assert.equal(rig.calibrated,!!raw.meta.calibration);assert.equal(rig.frames.length,raw.meta.frameCount);
+  let i=0;for(const {timeMs,frame} of raw.frames()){assert.deepEqual(rig.frames[i++],frame?[timeMs,1,...animationValues(frame,raw.meta.calibration)]:[timeMs,0]);}
+  return rig;
+ }
+ const firstRig=await assertRig(fc,keymap);assert.ok(firstRig.calibrated);console.log("PASS calibrated animation uploaded with exact source times and portable channels");
+ // Legacy capture: remove only the optional derived reference in the mocked remote.
+ // Generating it again must preserve the whole original raw source and timeline.
+ async function testLegacy(){
+  const entry=[...files.entries()].find(([k])=>k.endsWith("/project.json")),legacy=manifest();delete legacy.clips.find(c=>c.id===fc.id).rigPath;
+  files.set(entry[0],{sha:String(++sequence),content:Buffer.from(JSON.stringify(legacy)).toString("base64")});await click(b,"sync");await settled(b);
+  const clip=b.page.locator('[data-clip-id="'+fc.id+'"]');await clip.scrollIntoViewIfNeeded();const rawHash=files.get(fp).content;
+  await clip.click({button:"right"});await b.page.getByRole("button",{name:"Générer données d’animation"}).click();await synced(b,()=>manifest().clips.find(c=>c.id===fc.id).rigPath!==undefined);
+  const generated=manifest().clips.find(c=>c.id===fc.id);assert.notEqual(generated.rigPath,fc.rigPath);assert.equal(files.get(fp).content,rawHash);assert.equal(generated.start,fc.start);assert.deepEqual(await assertRig(generated,keymap),firstRig);
+  console.log("PASS legacy clip generation and sync preserve the exact source and timeline");
+ }
+ if(process.env.FACE_LEGACY_ONLY==="1"){await testLegacy();assert.deepEqual(failures,[]);await a.ctx.close();await b.ctx.close();}else{
+
  console.log("PASS landscape face-only recording, floating preview toggles independently, camera closes, GitHub receives only keymaps");
 
  await click(a,"sync");await a.page.waitForFunction(id=>!!document.querySelector('[data-clip-id="'+id+'"]'),fc.id);await settled(a);
@@ -144,7 +170,7 @@ try{
  await synced(b,()=>manifest().clips.filter(c=>!priorLong.has(c.id)).length===5);
  const longPair=manifest().clips.filter(c=>!priorLong.has(c.id)),faces=longPair.filter(c=>c.facePath).sort((a,b)=>a.start-b.start),longVoice=longPair.find(c=>c.audioPath);
  assert.equal(faces.length,4);assert.equal(faces[0].start,100);assert.equal(longVoice.start,100);let sum=0;
- for(const c of faces){assert.ok(Math.abs(c.start-(100+sum))<.001);sum+=c.duration;const bytes=Buffer.from(files.get("Sync-Data/projects/"+id+"/"+c.facePath).content,"base64");assert.equal(bytes.subarray(0,8).toString(),"SYNCFZ01");assert.ok(bytes.length<8*1024*1024);const d=await decodeFaceBlob(new Blob([bytes]));assert.equal(d.meta.duration,c.duration);}
+ for(const c of faces){assert.ok(Math.abs(c.start-(100+sum))<.001);sum+=c.duration;const bytes=Buffer.from(files.get("Sync-Data/projects/"+id+"/"+c.facePath).content,"base64");assert.equal(bytes.subarray(0,8).toString(),"SYNCFZ01");assert.ok(bytes.length<8*1024*1024);const d=await decodeFaceBlob(new Blob([bytes]));assert.equal(d.meta.duration,c.duration);await assertRig(c,d);}
  assert.ok(sum>=95&&Math.abs(sum-longVoice.duration)<.45,JSON.stringify({sum,audio:longVoice.duration}));assert.deepEqual(await b.page.evaluate(()=>[window.__faceRequests.length,window.__micRequests.length]),requestsBefore.map(x=>x+1));assert.ok(await b.page.evaluate(()=>window.__recordStreams.every(s=>s.getVideoTracks().length===0)&&window.__faceStreams.at(-1).getTracks().every(t=>t.readyState==="ended")));assert.ok([...files.keys()].filter(k=>k.includes("/face/")).every(k=>k.endsWith(".face")));
  console.log("PASS 95-second uninterrupted audio+face capture, three durable local checkpoints, compressed contiguous clips and one camera/microphone acquisition");
  // The second device reads compressed sources and prefetches the next segment during playback.
@@ -153,17 +179,19 @@ try{
  const cameraBefore=await a.page.evaluate(()=>window.__faceRequests.length);
  await click(a,"play");await a.page.waitForFunction(()=>Number(document.querySelector("#position").value)>130.2&&document.querySelector("#faceCanvas").dataset.valid==="true"&&Number(document.querySelector("#faceCanvas").dataset.time)<2000,null,{timeout:20000});await click(a,"stop");assert.equal(await a.page.evaluate(()=>window.__faceRequests.length),cameraBefore);await click(a,"facePreviewClose");
  const longClip=a.page.locator('[data-clip-id="'+faces[1].id+'"]');await longClip.scrollIntoViewIfNeeded();const cursor=await cursorSnapshot(a.page);await longClip.click({button:"right"});await assertClipMenu(a.page);assert.deepEqual(await cursorSnapshot(a.page),cursor);const downloaded=a.page.waitForEvent("download");await a.page.locator("#contextMenu").getByText("Exporter les keymaps").click();const dl=await downloaded;const exported=await readFile(await dl.path());assert.equal(exported.subarray(0,8).toString(),"SYNCFAC1");const stored=new Blob([Buffer.from(files.get("Sync-Data/projects/"+id+"/"+faces[1].facePath).content,"base64")]);assert.deepEqual(exported,Buffer.from(await (await unpackFaceBlob(stored)).arrayBuffer()));
- console.log("PASS cross-segment remote playback/seek and lossless raw export without camera or cursor jump");
+ await longClip.click({button:"right"});const animatedDownload=a.page.waitForEvent("download");await a.page.locator("#contextMenu").getByText("Exporter animation JSON").click();const animFile=await animatedDownload;const exportedRig=await decodeAnimationBlob(new Blob([await readFile(await animFile.path())]));assert.deepEqual(exportedRig,await decodeAnimationBlob(new Blob([Buffer.from(files.get("Sync-Data/projects/"+id+"/"+faces[1].rigPath).content,"base64")])));
+ console.log("PASS cross-segment remote playback/seek and lossless raw/animation export without camera or cursor jump");
  await a.page.locator("#position").fill("159");await a.page.locator("#position").press("Tab");const seekGate=holdFace("Alice",faces[2].facePath);await click(a,"facePreviewToggle");await click(a,"play");await seekGate.entered;const rulerTarget=await a.page.evaluate(()=>{const lane=document.querySelector(".ruler .lane").getBoundingClientRect(),zoom=Number(document.querySelector("#zoom").value);return {x:lane.left+160.45*zoom,y:lane.top+15};});assert.ok(rulerTarget.x>110&&rulerTarget.x<412,JSON.stringify(rulerTarget));await a.page.mouse.click(rulerTarget.x,rulerTarget.y);await a.page.waitForFunction(()=>Number(document.querySelector("#position").value)>160.2);const seekTime=await a.page.locator("#position").inputValue(),seekAudio=await a.page.evaluate(()=>window.__audioStarts);await a.page.waitForTimeout(400);assert.equal(await a.page.locator("#position").inputValue(),seekTime);assert.equal(await a.page.evaluate(()=>window.__audioStarts),seekAudio);seekGate.release();await a.page.waitForFunction(({t,n})=>Number(document.querySelector("#position").value)>Number(t)+.1&&window.__audioStarts>n&&document.querySelector("#faceCanvas").dataset.valid==="true",{t:seekTime,n:seekAudio});await click(a,"stop");await click(a,"facePreviewClose");console.log("PASS seek waits for uncached facial source before resuming the audio and clock");
  // Interrupted camera should save the valid tail and release hardware, not erase an earlier recording.
  await b.page.locator("#captureMode").selectOption("face");await b.page.locator("#position").fill("210");await b.page.locator("#position").press("Tab");const beforeEnded=manifest().clips.length;
  await click(b,"record");await b.page.locator("#record.recording").waitFor();await b.page.waitForTimeout(1000);await b.page.evaluate(()=>{const t=window.__faceStreams.at(-1).getVideoTracks()[0];t.stop();t.dispatchEvent(new Event("ended"));});await synced(b,()=>manifest().clips.length===beforeEnded+1);assert.ok((await b.page.locator("#message").textContent()).includes("Caméra interrompue"));
  console.log("PASS camera interruption preserves the valid facial tail and prior sources");
  // A failed local write may not publish a dangling manifest; the recovery file remains downloadable.
- await b.page.evaluate(()=>{const original=IDBObjectStore.prototype.put;let once=true;IDBObjectStore.prototype.put=function(value,key){if(once&&typeof key==="string"&&key.includes("/face/")&&this.name==="audio"){once=false;throw new DOMException("Stockage de test saturé","QuotaExceededError");}return original.call(this,value,key);};});
+ await b.page.evaluate(()=>{const original=IDBObjectStore.prototype.put;let once=true;IDBObjectStore.prototype.put=function(value,key){if(once&&typeof key==="string"&&key.includes("/rig/")&&this.name==="audio"){once=false;throw new DOMException("Stockage de test saturé","QuotaExceededError");}return original.call(this,value,key);};});
  const beforeQuota=JSON.stringify(manifest());await b.page.locator("#position").fill("220");await b.page.locator("#position").press("Tab");await click(b,"record");await b.page.locator("#record.recording").waitFor();await b.page.waitForTimeout(1000);await click(b,"record");await b.page.waitForFunction(()=>document.querySelector("#message").textContent.includes("récupérable localement"));assert.equal(JSON.stringify(manifest()),beforeQuota);assert.ok(await b.page.locator("#recoverFace").isVisible());const recoverEvent=b.page.waitForEvent("download");await click(b,"recoverFace");const recovery=await recoverEvent;const recoveryBytes=await readFile(await recovery.path());assert.ok((await decodeFaceBlob(new Blob([recoveryBytes]))).meta.frameCount>5);assert.ok(await b.page.locator("#record").isEnabled());
  console.log("PASS local storage failure preserves prior manifest and makes failed facial block recoverable");
  const takeBefore=manifest().clips.filter(c=>c.faceTakeId===faces[0].faceTakeId);assert.equal(takeBefore.length,4);const shiftClip=b.page.locator('[data-clip-id="'+faces[0].id+'"]');await shiftClip.scrollIntoViewIfNeeded();await shiftClip.click({button:"right"});await b.page.getByRole("button",{name:"Recaler la synchro (ms)"}).click();await b.page.locator("#field-ms").fill("-120");await b.page.locator("#editorSubmit").click();await synced(b,()=>manifest().clips.find(c=>c.id===faces[0].id).start===faces[0].start-.12);assert.ok(takeBefore.every(c=>Math.abs(manifest().clips.find(x=>x.id===c.id).start-(c.start-.12))<1e-8));assert.equal(manifest().clips.find(c=>c.id===longVoice.id).start,longVoice.start);
  console.log("PASS manual 120 ms advance applied to all four facial blocks without moving audio");
- assert.deepEqual(failures,[]);await a.ctx.close();await b.ctx.close();console.log("All facial browser tests passed");
+ await testLegacy();assert.deepEqual(failures,[]);await a.ctx.close();await b.ctx.close();console.log("All facial browser tests passed");
+ }
 }finally{await browser.close();await new Promise(r=>server.close(r));}
