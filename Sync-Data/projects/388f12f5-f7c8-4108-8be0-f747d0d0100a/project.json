@@ -903,6 +903,30 @@
       "color": "#3885e8",
       "sourceDuration": 0.976,
       "facePath": "face/1bbb73af-09ea-4e12-86fd-e1eef621e256.face"
+    },
+    {
+      "id": "375212b2-2625-421e-a38c-76af185d68f2",
+      "trackId": "1a3632e7-b155-4305-b4b8-979fefb47ae3",
+      "start": 0,
+      "duration": 30,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 30,
+      "facePath": "face/375212b2-2625-421e-a38c-76af185d68f2.face"
+    },
+    {
+      "id": "36f0e2be-961e-4b6b-b59a-38b4d8afe019",
+      "trackId": "1a3632e7-b155-4305-b4b8-979fefb47ae3",
+      "start": 30,
+      "duration": 10.841,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 10.841,
+      "facePath": "face/36f0e2be-961e-4b6b-b59a-38b4d8afe019.face"
     }
   ],
   "artDirection": "",
