@@ -134,20 +134,6 @@
       "rigPath": "rig/984e2ff8-0847-4800-b403-c0d239f4f329.json.gz"
     },
     {
-      "id": "7677ee11-afbc-4780-830d-01330ef65fd9",
-      "trackId": "c15e9077-7de7-47a8-9909-dc70201e2b66",
-      "start": 0,
-      "duration": 30,
-      "offset": 0,
-      "authorId": "60a27814-0bdd-4522-9a17-30edbe19e916",
-      "authorName": "Matthis",
-      "color": "#ff0000",
-      "sourceDuration": 30,
-      "facePath": "face/7677ee11-afbc-4780-830d-01330ef65fd9.face",
-      "faceTakeId": "e482fa4e-20aa-43b4-98e7-5c46af2f3b1e",
-      "rigPath": "rig/7677ee11-afbc-4780-830d-01330ef65fd9.json.gz"
-    },
-    {
       "id": "9413f73c-1487-44fa-93ed-739ba7f2a76e",
       "trackId": "c15e9077-7de7-47a8-9909-dc70201e2b66",
       "start": 30,
