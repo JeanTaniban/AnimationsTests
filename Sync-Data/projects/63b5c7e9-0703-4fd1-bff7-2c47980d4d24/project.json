@@ -118,6 +118,34 @@
       "sourceDuration": 16.1535,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/38e6e6ac-9b5f-4b20-86c5-144b6fbc0d63.webm"
+    },
+    {
+      "id": "e76bd5e8-031d-4071-bb70-c47dc0c45ca2",
+      "trackId": "c15e9077-7de7-47a8-9909-dc70201e2b66",
+      "start": 0,
+      "duration": 30,
+      "offset": 0,
+      "authorId": "60a27814-0bdd-4522-9a17-30edbe19e916",
+      "authorName": "Matthis",
+      "color": "#ff0000",
+      "sourceDuration": 30,
+      "facePath": "face/e76bd5e8-031d-4071-bb70-c47dc0c45ca2.face",
+      "faceTakeId": "026274b5-2f8a-4f04-87c1-d2131e7e1c27",
+      "rigPath": "rig/e76bd5e8-031d-4071-bb70-c47dc0c45ca2.json.gz"
+    },
+    {
+      "id": "984e2ff8-0847-4800-b403-c0d239f4f329",
+      "trackId": "c15e9077-7de7-47a8-9909-dc70201e2b66",
+      "start": 30,
+      "duration": 9.888,
+      "offset": 0,
+      "authorId": "60a27814-0bdd-4522-9a17-30edbe19e916",
+      "authorName": "Matthis",
+      "color": "#ff0000",
+      "sourceDuration": 9.888,
+      "facePath": "face/984e2ff8-0847-4800-b403-c0d239f4f329.face",
+      "faceTakeId": "026274b5-2f8a-4f04-87c1-d2131e7e1c27",
+      "rigPath": "rig/984e2ff8-0847-4800-b403-c0d239f4f329.json.gz"
     }
   ]
 }
