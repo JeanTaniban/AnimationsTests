@@ -893,18 +893,6 @@
       "name": "Voix de la présentatrice"
     },
     {
-      "id": "62cc9771-3bac-4898-b796-be0e83ab21d0",
-      "trackId": "1a3632e7-b155-4305-b4b8-979fefb47ae3",
-      "start": 0,
-      "duration": 30,
-      "offset": 0,
-      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
-      "authorName": "MatthisPC",
-      "color": "#3885e8",
-      "sourceDuration": 30,
-      "facePath": "face/62cc9771-3bac-4898-b796-be0e83ab21d0.face"
-    },
-    {
       "id": "1bbb73af-09ea-4e12-86fd-e1eef621e256",
       "trackId": "1a3632e7-b155-4305-b4b8-979fefb47ae3",
       "start": 30,
