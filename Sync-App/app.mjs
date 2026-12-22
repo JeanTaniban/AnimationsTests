@@ -1,5 +1,5 @@
 import {C} from "./core.mjs";
-import {decodeFaceBlob} from "./face-data.mjs";
+import {decodeFaceBlob,compressFaceBlob,unpackFaceBlob} from "./face-data.mjs";
 import {drawFace} from "./face-preview.mjs";
 (function browserApp(){
 "use strict";
@@ -266,7 +266,7 @@ function showMenu(e){
  selectClip(node?.dataset.clipId||"");
  const menu=$("contextMenu");menu.replaceChildren();const add=(label,fn,disabled=false)=>{const item=el("button",label);item.disabled=disabled;item.onclick=()=>{closeMenu();fn();};menu.append(item);};
  const c=currentClip();
- if(c){add("Édition",()=>task(()=>modifyClip(c)));if(c.audioPath){add(c.muted?"Unmute · Réactiver le son":"Mute · Couper le son",()=>task(()=>toggleClipMute(c)));add("Effets audio",()=>task(()=>clipEffects(c)));}if(c.facePath)add("Exporter les keymaps",()=>task(async()=>download(c.id+".face",await mediaBlob(project(),c))));add("Découper au curseur",()=>task(splitSelected),position-c.start<C.minClip||c.start+c.duration-position<C.minClip);add("Supprimer le clip",()=>task(removeSelected));}
+ if(c){add("Édition",()=>task(()=>modifyClip(c)));if(c.audioPath){add(c.muted?"Unmute · Réactiver le son":"Mute · Couper le son",()=>task(()=>toggleClipMute(c)));add("Effets audio",()=>task(()=>clipEffects(c)));}if(c.facePath)add("Exporter les keymaps",()=>task(async()=>download(c.id+".face",await unpackFaceBlob(await mediaBlob(project(),c)))));add("Découper au curseur",()=>task(splitSelected),position-c.start<C.minClip||c.start+c.duration-position<C.minClip);add("Supprimer le clip",()=>task(removeSelected));}
  else{const t=track();if(t&&C.isAudioTrack(t)&&lane.dataset.trackId)add(t.muted?"Unmute · Réactiver la piste":"Mute · Couper la piste",()=>task(()=>edit(p=>{const target=p.tracks.find(x=>x.id===t.id);target.muted=!target.muted;})));add("Enregistrer ici",recordToggle,!track()||(captureMode==="face"?track().type==="text_note":!C.isAudioTrack(track())));add("Ajouter un commentaire",()=>$("note").click(),track()?.type!=="text_note");}
  menu.hidden=false;menu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-menu.offsetWidth-5))+"px";menu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-menu.offsetHeight-5))+"px";
 }
@@ -372,7 +372,7 @@ function refreshWaves(){
 }
 function attachWave(node){node.classList.add("audio-clip");const canvas=el("canvas",undefined,"waveform");canvas.setAttribute("aria-hidden","true");canvas.dataset.state="pending";node.append(canvas);}
 function render(){
- renderSceneBar();const view=project(),p=view&&recording?.facePlan?.newTrack?{...view,tracks:[...view.tracks,recording.facePlan.newTrack]}:view,items=Object.values(records).filter(r=>!r.local.archived||r.local.id===selected||r.conflict).sort((a,b)=>a.local.name.localeCompare(b.local.name));
+ renderSceneBar();const view=project(),p=view&&recording?.facePlan?.newTrack&&!view.tracks.some(t=>t.id===recording.facePlan.newTrack.id)?{...view,tracks:[...view.tracks,recording.facePlan.newTrack]}:view,items=Object.values(records).filter(r=>!r.local.archived||r.local.id===selected||r.conflict).sort((a,b)=>a.local.name.localeCompare(b.local.name));
 options($("projects"),[["","Choisir un projet"],...items.map(r=>[r.local.id,r.local.name+(r.local.archived?" (archivé)":"")+(r.conflict?" ⚠":r.dirty?" •":"")])],selected);
 const ts=(p?.tracks||[]).slice().sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));if(!ts.some(t=>t.id===trackId))trackId=ts[0]?.id||"";
 options($("tracks"),ts.map(t=>[t.id,t.name]),trackId);
@@ -389,7 +389,7 @@ tools.append(mute,solo,button("⋯",async()=>{
  if(!v.name.trim())throw Error("Nom vide");await edit(p=>{const target=p.tracks.find(x=>x.id===t.id);target.name=v.name.trim();if(v.volume!==undefined)target.volume=v.volume/100;const a=ts.map(x=>x.id);a.splice(a.indexOf(t.id),1);a.splice(Number(v.order),0,t.id);p.tracks.forEach(x=>x.order=a.indexOf(x.id));});
 }));h.append(tools);
 const lane=el("div",undefined,"lane");lane.dataset.trackId=t.id;lane.style.width=width+"px";lane.style.backgroundSize=zoom+"px 100%";lane.onclick=e=>{if(idle()){trackId=t.id;laneClick(e);if(editMode){selectedClip="";main.querySelectorAll(".clip-selected").forEach(x=>x.classList.remove("clip-selected"));renderEditControls();}$("tracks").value=trackId;main.querySelectorAll(".trackhead").forEach(x=>x.classList.remove("selected"));h.classList.add("selected");}};
-const liveInfo=recording&&[recording.info,recording.facePlan?.info].filter(Boolean).find(i=>i.trackId===t.id),layout=C.layout(p.clips.filter(c=>c.trackId===t.id),22/zoom);lane.style.minHeight=((layout.levels+(liveInfo?1:0))*63+13)+"px";for(const {clip:c,level} of layout.rows){const b=el("button",C.clipLabel(c),"clip");b.type="button";b.dataset.clipId=c.id;b.classList.toggle("clip-selected",editMode&&selectedClip===c.id);b.classList.toggle("clip-muted",!!c.muted);b.onclick=e=>{e.stopPropagation();if(!idle())return;if(editMode){selectClip(c.id);setPosition(c.start+Math.max(0,Math.min(c.duration,(e.clientX-b.getBoundingClientRect().left)/zoom)));renderEditControls();}else task(()=>modifyClip(c));};b.ondblclick=e=>{if(editMode&&idle()){e.preventDefault();task(()=>modifyClip(c));}};if(editMode){b.addEventListener("pointerdown",e=>beginClipDrag(e,c,b));if(C.mediaPath(c)){for(const edge of ["left","right"]){const grip=el("span",undefined,"trim-grip "+edge);grip.dataset.edge=edge;grip.title=edge==="left"?"Rogner le début":"Rogner la fin";b.append(grip);}}}b.style.left=c.start*zoom+"px";b.style.top=(10+level*63)+"px";b.style.width=Math.max(22,c.duration*zoom)+"px";b.style.backgroundColor=c.color;b.title=[c.name,(c.text||(c.facePath?"Expressions faciales":"Audio"))+" — "+c.authorName+(c.effects?" · FX":""),c.description,c.muted?"Son coupé":""].filter(Boolean).join("\n");b.append(el("small",(c.muted?"Muet · ":"")+c.authorName+" · "+c.duration.toFixed(1)+" s"));if(c.audioPath)attachWave(b);if(c.facePath)b.classList.add("facial-clip");lane.append(b);}if(liveInfo){const live=el("div",t.type==="facial"?"● Expressions":"● Enregistrement","clip live");live.dataset.live="true";live.style.left=liveInfo.start*zoom+"px";live.style.top=(10+layout.levels*63)+"px";live.style.backgroundColor=liveInfo.color;live.append(el("small","0,0 s"));lane.append(live);}row.append(h,lane);sheet.append(row);}
+const liveInfo=recording&&(recording.facePlan?.info.trackId===t.id?{...recording.facePlan.info,start:recording.facePlan.info.start+(recording.faceLiveStart||0)}:recording.info.trackId===t.id?recording.info:null),layout=C.layout(p.clips.filter(c=>c.trackId===t.id),22/zoom);lane.style.minHeight=((layout.levels+(liveInfo?1:0))*63+13)+"px";for(const {clip:c,level} of layout.rows){const b=el("button",C.clipLabel(c),"clip");b.type="button";b.dataset.clipId=c.id;b.classList.toggle("clip-selected",editMode&&selectedClip===c.id);b.classList.toggle("clip-muted",!!c.muted);b.onclick=e=>{e.stopPropagation();if(!idle())return;if(editMode){selectClip(c.id);setPosition(c.start+Math.max(0,Math.min(c.duration,(e.clientX-b.getBoundingClientRect().left)/zoom)));renderEditControls();}else task(()=>modifyClip(c));};b.ondblclick=e=>{if(editMode&&idle()){e.preventDefault();task(()=>modifyClip(c));}};if(editMode){b.addEventListener("pointerdown",e=>beginClipDrag(e,c,b));if(C.mediaPath(c)){for(const edge of ["left","right"]){const grip=el("span",undefined,"trim-grip "+edge);grip.dataset.edge=edge;grip.title=edge==="left"?"Rogner le début":"Rogner la fin";b.append(grip);}}}b.style.left=c.start*zoom+"px";b.style.top=(10+level*63)+"px";b.style.width=Math.max(22,c.duration*zoom)+"px";b.style.backgroundColor=c.color;b.title=[c.name,(c.text||(c.facePath?"Expressions faciales":"Audio"))+" — "+c.authorName+(c.effects?" · FX":""),c.description,c.muted?"Son coupé":""].filter(Boolean).join("\n");b.append(el("small",(c.muted?"Muet · ":"")+c.authorName+" · "+c.duration.toFixed(1)+" s"));if(c.audioPath)attachWave(b);if(c.facePath)b.classList.add("facial-clip");lane.append(b);}if(liveInfo){const live=el("div",t.type==="facial"?"● Expressions":"● Enregistrement","clip live");live.dataset.live="true";live.dataset.liveStart=String(liveInfo.start);live.style.left=liveInfo.start*zoom+"px";live.style.top=(10+layout.levels*63)+"px";live.style.backgroundColor=liveInfo.color;live.append(el("small","0,0 s"));lane.append(live);}row.append(h,lane);sheet.append(row);}
 sheet.append(el("div",undefined,"cursor"));main.append(sheet);main.scrollLeft=sx;main.scrollTop=sy;rememberViewScroll();setPosition(position);renderControls();refreshNavigation();if(recording)updateLive(false);
 }
 async function clipEffects(c){
@@ -601,12 +601,18 @@ function paintFace(){
  const c=tracks.map(t=>p.clips.filter(c=>c.trackId===t.id&&c.facePath&&position>=c.start&&position<c.start+c.duration).sort((a,b)=>b.start-a.start||a.id.localeCompare(b.id))[0]).find(Boolean);
  if(!c){drawFace(canvas,null);faceStatus(preparing&&captureMode!=="audio"?"Préparation caméra…":"Aucune capture au curseur");return;}
  const key=p.id+"/"+c.facePath,decoded=faceCache.get(key);
- if(decoded){const frame=decoded.at(c.offset+position-c.start);drawFace(canvas,frame);faceStatus(frame?(p.tracks.find(t=>t.id===c.trackId)?.name||"Expressions"):"Visage non détecté");return;}
- drawFace(canvas,null);faceStatus(faceFailures.has(key)?"Capture indisponible":"Chargement de la capture…");
- if(facePending.has(key)||faceFailures.has(key))return;
+ if(decoded){
+  faceCache.delete(key);faceCache.set(key,decoded);const frame=decoded.at(c.offset+position-c.start);drawFace(canvas,frame);faceStatus(frame?(p.tracks.find(t=>t.id===c.trackId)?.name||"Expressions"):"Visage non détecté");
+  if(playing&&c.start+c.duration-position<5){const next=p.clips.filter(x=>x.trackId===c.trackId&&x.facePath&&x.start>=c.start+c.duration-.001&&x.start-position<5&&x.id!==c.id).sort((a,b)=>a.start-b.start)[0];if(next)loadFace(p,next);}
+  return;
+ }
+ drawFace(canvas,null);faceStatus(faceFailures.has(key)?"Capture indisponible":"Chargement de la capture…");loadFace(p,c);
+}
+function loadFace(p,c){
+ const key=p.id+"/"+c.facePath;if(faceCache.has(key)||facePending.has(key)||faceFailures.has(key)||facePending.size>=2)return;
  facePending.add(key);mediaBlob(p,c).then(decodeFaceBlob).then(d=>{
   if(Math.abs(d.meta.duration-c.sourceDuration)>.001)throw Error("Durée faciale incohérente");
-  faceCache.set(key,d);while(faceCache.size>6)faceCache.delete(faceCache.keys().next().value);
+  faceCache.set(key,d);while(faceCache.size>4)faceCache.delete(faceCache.keys().next().value);
  }).catch(()=>faceFailures.add(key)).finally(()=>{facePending.delete(key);queueFacePaint();});
 }
 function planFace(){
@@ -623,17 +629,32 @@ async function prepareFace(){
  msg("Préparation de la caméra et du suivi facial…");
  return openFaceCamera();
 }
-async function saveFace(plan,result){
- if(!result)throw Error("Capture faciale indisponible.");
- const {blob,duration}=result,info=plan.info,c={...info,duration,sourceDuration:duration,offset:0,facePath:"face/"+info.id+".face"};
- await decodeFaceBlob(blob);
- try{await put("audio",selected+"/"+c.facePath,blob);await edit(p=>{if(plan.newTrack&&!p.tracks.some(t=>t.id===plan.newTrack.id))p.tracks.push(plan.newTrack);p.clips.push(c);});}
- catch(e){try{await put("audio","recovery-face/"+info.id,blob);$("recoverFace").hidden=false;$("recoverFace").dataset.key=info.id;throw Error(e.message+" — keymaps récupérables localement.");}catch(err){throw err;}}
- return c;
+async function saveFaceSegment(r,part){
+ const plan=r.facePlan,stats=r.faceStats;
+ if(part.blob){
+  const info={...plan.info,id:stats.attempted++===0?plan.info.id:uid(),start:plan.info.start+part.start};
+  const c={...info,duration:part.duration,sourceDuration:part.duration,offset:0,facePath:"face/"+info.id+".face"};
+  const blob=await compressFaceBlob(part.blob);await decodeFaceBlob(blob);
+  try{await put("audio",selected+"/"+c.facePath,blob);await edit(p=>{if(plan.newTrack&&!p.tracks.some(t=>t.id===plan.newTrack.id))p.tracks.push(plan.newTrack);p.clips.push(c);});}
+  catch(e){
+   try{await put("audio","recovery-face/"+info.id,blob);$("recoverFace").hidden=false;$("recoverFace").dataset.key=info.id;}
+   catch{throw Error(e.message+" — ce bloc facial n’a pas pu être sauvegardé. Les blocs précédents restent conservés.");}
+   throw Error(e.message+" — bloc facial récupérable localement.");
+  }
+  plan.newTrack=null;stats.saved++;stats.bytes+=blob.size;stats.rawBytes+=part.blob.size;
+ }else stats.gaps+=part.duration;
+ r.faceLiveStart=part.start+part.duration;
+ if(recording===r&&!r.stopping){render();if(!r.rec)revealLiveTrack(plan.info.trackId);}
 }
 function finishFaceCapture(r,now=performance.now()){
  if(!r?.faceSession||r.faceFinished)return;
- r.faceFinished=true;try{r.faceResult=r.faceSession.finish(now);}catch(e){r.faceError=e.message;r.faceSession.close();}
+ r.faceFinished=true;try{r.faceDone=Promise.resolve(r.faceSession.finish(now)).catch(e=>{r.faceError=e.message||String(e);});}catch(e){r.faceError=e.message;r.faceSession.close();}
+}
+async function finishFaceReport(r){
+ await r.faceDone;
+ const stats=r.faceStats;if(stats?.saved)schedule();
+ const message=stats?.saved?`Capture faciale sauvegardée (${stats.saved} ${stats.saved===1?"bloc":"blocs"}, ${(stats.bytes/1024/1024).toFixed(2)} Mio).`:r.faceError?"Aucun bloc facial sauvegardé.":"Aucun visage exploitable enregistré.";
+ return [message,stats?.gaps>=.01?`${stats.gaps.toFixed(1)} s sans suivi valide (trou conservé).`:"",r.faceError||""].filter(Boolean).join(" ");
 }
 function stopCapture(r,reason=""){
  if(!r||recording!==r||r.stopping)return;r.stopping=true;r.stopReason=reason;
@@ -642,7 +663,9 @@ function stopCapture(r,reason=""){
  else finishFaceOnly(r);
 }
 function startFaceSession(r){
- r.faceSession?.start(r.started,{onUpdate:()=>queueFacePaint(),onLimit:()=>stopCapture(r,"Limite de taille faciale atteinte."),onError:e=>stopCapture(r,e.message)});
+ if(!r.faceSession)return;
+ r.faceStats={attempted:0,saved:0,gaps:0,bytes:0,rawBytes:0};r.faceLiveStart=0;
+ r.faceSession.start(r.started,{onUpdate:()=>queueFacePaint(),onSegment:part=>saveFaceSegment(r,part),onError:e=>stopCapture(r,e.message||String(e))});
 }
 function revealLiveTrack(id){
  const main=$("timeline"),live=[...main.querySelectorAll("[data-live]")].find(n=>n.parentElement.dataset.trackId===id);
@@ -651,7 +674,7 @@ function revealLiveTrack(id){
 function liveClock(r){function frame(){if(recording!==r)return;updateLive();requestAnimationFrame(frame);}requestAnimationFrame(frame);}
 async function finishFaceOnly(r){
  if(recording!==r)return;busy=true;recording=null;stop();setPosition(r.info.start);followCursor(true);$("recordClock").textContent="";
- try{if(r.faceError)throw Error(r.faceError);await saveFace(r.facePlan,r.faceResult);trackId=r.info.trackId;msg((r.stopReason?r.stopReason+" ":"")+"Capture faciale sauvegardée.");}
+ try{const report=await finishFaceReport(r);if(r.faceStats?.saved)trackId=r.info.trackId;msg([r.stopReason,report].filter(Boolean).join(" "));}
  catch(e){msg(e.message);}
  finally{busy=false;render();followCursor(true);}
 }
@@ -660,6 +683,7 @@ async function recordFaceOnly(){
  try{
   const facePlan=planFace(),p=copy(project()),monitor=monitorEnabled;camera=await prepareFace();if(!camera){msg("Capture faciale annulée.");return;}
   let decoded=[];if(monitor&&C.active(p).length){ac=new AudioContext();await ac.resume();decoded=await prepareMix(ac,p,facePlan.info.start);}
+  if(document.hidden)throw Error("Application en arrière-plan.");
   const started=performance.now()+(ac?20:0),r={info:facePlan.info,facePlan,faceSession:camera,started,monitor,rec:null};
   recording=r;preparing=false;if(ac)startMix(ac,p,r.info.start,decoded,ac.currentTime+.02,true);
   startFaceSession(r);trackId=r.info.trackId;render();
@@ -672,7 +696,7 @@ function updateLive(follow=true){
  const r=recording;if(!r)return;
  const time=elapsed(r),main=$("timeline");let lives=[...main.querySelectorAll("[data-live]")];
  if(lives.some(live=>r.info.start*zoom+time*zoom+40>live.parentElement.offsetWidth)){render();lives=[...main.querySelectorAll("[data-live]")];}
- for(const live of lives){live.style.width=Math.max(22,time*zoom)+"px";live.querySelector("small").textContent=time.toFixed(1)+" s";}
+ for(const live of lives){const span=Math.max(0,r.info.start+time-Number(live.dataset.liveStart));live.style.width=Math.max(22,span*zoom)+"px";live.querySelector("small").textContent=span.toFixed(1)+" s";}
  if(follow){setPosition(r.info.start+time);followCursor();}
  $("recordClock").textContent=time.toFixed(1)+" s";
 }
@@ -762,14 +786,16 @@ async function recordToggle(){
   rec.onstop=async()=>{
    const r=recording;if(!r)return;busy=true;finishFaceCapture(r);recording=null;stop();setPosition(r.info.start);followCursor(true);cleanup();$("recordClock").textContent="";
    const blob=new Blob(chunks,{type:rec.mimeType||type||"audio/webm"}),messages=[];
+   await r.faceDone; // Serialize the last facial write and the audio manifest edit.
    try{if(failed)throw Error("Capture interrompue");await addAudio(blob,info,r.preRoll);messages.push("Enregistrement sauvegardé.");}
    catch(e){if(blob.size){try{await put("audio","recovery/"+info.id,blob);messages.push(e.message+" — copie de la prise conservée localement. Exportez-la avec Récupérer la prise.");$("recover").hidden=false;$("recover").dataset.key=info.id; }catch(_){messages.push(e.message+" — sauvegarde de secours impossible.");}}else messages.push(e.message);}
-   try{if(r.facePlan){if(r.faceError)throw Error(r.faceError);await saveFace(r.facePlan,r.faceResult);messages.push("Capture faciale sauvegardée.");}}
+   try{if(r.facePlan)messages.push(await finishFaceReport(r));}
    catch(e){messages.push(e.message);}
    finally{msg([r.stopReason,...messages].filter(Boolean).join(" "));busy=false;render();followCursor(true);}
   };
   const capturedAt=await startRecorderReady(rec);
   if(failed||rec.state!=="recording")throw Error("Le micro s’est interrompu pendant la préparation.");
+  if(camera&&document.hidden)throw Error("Application en arrière-plan.");
   const readyAt=performance.now()+(monitor?20:0),preRoll=(readyAt-capturedAt)/1000;
   recording={rec,info,started:readyAt,monitor,preRoll,facePlan,faceSession:camera};preparing=false;
   if(monitor)startMix(ac,p,info.start,decoded,ac.currentTime+.02,true);

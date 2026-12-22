@@ -38,3 +38,6 @@ Le clic droit et l'appui long sur un clip ne déplacent pas le curseur. « Édit
 
 ## Sync V0.20 — capture faciale
 Piste d'expressions faciales optionnelle, enregistrement visage seul ou simultané avec le micro. Les repères, coefficients et poses sont enregistrés avec leur horodatage ; aucune image ou vidéo ne quitte l'appareil ni n'est sauvegardée. Aperçu personnage rétractable indépendamment de la capture et du transport ; audio seul par défaut. Voir docs/CDC_SYNC_V020_FACE_CAPTURE.md.
+
+## Sync V0.21 — compression et prises longues
+Compression faciale sans perte par différences entre trames et gzip (ancien format brut toujours lisible). Capture continue par blocs de 30 s environ, sauvegarde locale progressive, synchronisation après arrêt, montage par bloc ; sans redémarrage de caméra ni micro. Aucun média vidéo ni photo. Les limites audio et quotas réels demeurent. Voir docs/CDC_SYNC_V021_FACE_LONG.md et docs/SYNC_DATA.md.

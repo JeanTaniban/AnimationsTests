@@ -4,6 +4,8 @@ export const LANDMARKS=478;
 export const BLENDSHAPES=Object.freeze("_neutral browDownLeft browDownRight browInnerUp browOuterUpLeft browOuterUpRight cheekPuff cheekSquintLeft cheekSquintRight eyeBlinkLeft eyeBlinkRight eyeLookDownLeft eyeLookDownRight eyeLookInLeft eyeLookInRight eyeLookOutLeft eyeLookOutRight eyeLookUpLeft eyeLookUpRight eyeSquintLeft eyeSquintRight eyeWideLeft eyeWideRight jawForward jawLeft jawOpen jawRight mouthClose mouthDimpleLeft mouthDimpleRight mouthFrownLeft mouthFrownRight mouthFunnel mouthLeft mouthLowerDownLeft mouthLowerDownRight mouthPressLeft mouthPressRight mouthPucker mouthRight mouthRollLower mouthRollUpper mouthShrugLower mouthShrugUpper mouthSmileLeft mouthSmileRight mouthStretchLeft mouthStretchRight mouthUpperUpLeft mouthUpperUpRight noseSneerLeft noseSneerRight".split(" "));
 const W=4+4+LANDMARKS*3*2+BLENDSHAPES.length*2+16*4;
 const MAX_BYTES=8*1024*1024;
+export const FACE_SEGMENT_MS=30000;
+const ZIP_MAGIC="SYNCFZ01";
 export const MAX_FRAMES=Math.floor((MAX_BYTES-4096)/W);
 export const FRAME_BYTES=W;
 const SCALE=8192,magic="SYNCFAC1",finite=Number.isFinite;
@@ -38,9 +40,47 @@ export function buildFaceBlob(frames,duration){
  prefix.set(new TextEncoder().encode(magic));new DataView(prefix.buffer).setUint32(8,header.length,true);
  return new Blob([prefix,header,...frames],{type:"application/octet-stream"});
 }
-export async function decodeFaceBlob(blob){
+// Delta across consecutive fixed-size frames, bytewise modulo 256. Reversible exactly.
+function deltaFace(bytes,reverse){
+ const data=new Uint8Array(bytes),v=new DataView(bytes),base=12+v.getUint32(8,true);
+ if(base>data.length||base<12||(data.length-base)%W!==0)throw Error("Structure faciale compressée invalide.");
+ if(reverse){for(let i=base+W;i<data.length;i++)data[i]=(data[i]+data[i-W])&255;}
+ else{for(let i=data.length-1;i>=base+W;i--)data[i]=(data[i]-data[i-W])&255;}
+}
+async function readBounded(stream,size,exact=false){
+ const reader=stream.getReader(),out=new Uint8Array(size);let offset=0;
+ try{while(true){const {done,value}=await reader.read();if(done)break;if(offset+value.byteLength>size)throw Error("Taille faciale décompressée excessive.");out.set(value,offset);offset+=value.byteLength;}}
+ finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+ if(exact&&offset!==size)throw Error("Taille faciale décompressée incohérente.");
+ return offset===size?out:out.slice(0,offset);
+}
+// Store the original quantized bytes if gzip is unavailable or not beneficial.
+export async function compressFaceBlob(raw){
+ if(!globalThis.CompressionStream||!globalThis.DecompressionStream)return raw;
+ const bytes=await raw.arrayBuffer();if(bytes.byteLength>MAX_BYTES||new TextDecoder().decode(bytes.slice(0,8))!==magic)throw Error("Source faciale brute invalide.");
+ deltaFace(bytes,false);
+ try{
+  const compressed=await readBounded(new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip")),bytes.byteLength);
+  if(compressed.byteLength+12>=raw.size)return raw;
+  const prefix=new Uint8Array(12);prefix.set(new TextEncoder().encode(ZIP_MAGIC));new DataView(prefix.buffer).setUint32(8,raw.size,true);
+  return new Blob([prefix,compressed],{type:"application/octet-stream"});
+ }catch{return raw;}
+}
+// Restore the exact SYNCFAC1 bytes; consumers can export an uncompressed source if required.
+export async function unpackFaceBlob(blob){
  if(!blob||blob.size>MAX_BYTES||blob.size<12)throw Error("Fichier facial invalide.");
- const bytes=await blob.arrayBuffer(),v=new DataView(bytes);
+ const prefix=await blob.slice(0,12).arrayBuffer(),format=new TextDecoder().decode(prefix.slice(0,8));
+ if(format===magic)return blob;
+ if(format!==ZIP_MAGIC)throw Error("Format facial inconnu.");
+ const size=new DataView(prefix).getUint32(8,true);
+ if(size<12||size>MAX_BYTES)throw Error("Taille faciale décompressée invalide.");
+ if(!globalThis.DecompressionStream)throw Error("Décompression faciale indisponible : actualisez le navigateur.");
+ const raw=await readBounded(blob.slice(12).stream().pipeThrough(new DecompressionStream("gzip")),size,true);
+ if(new TextDecoder().decode(raw.slice(0,8))!==magic)throw Error("Format facial compressé invalide.");
+ deltaFace(raw.buffer,true);return new Blob([raw],{type:"application/octet-stream"});
+}
+export async function decodeFaceBlob(blob){
+ const bytes=await (await unpackFaceBlob(blob)).arrayBuffer(),v=new DataView(bytes);
  if(new TextDecoder().decode(bytes.slice(0,8))!==magic)throw Error("Format facial inconnu.");
  const size=v.getUint32(8,true);if(size>4096||12+size>v.byteLength)throw Error("En-tête facial invalide.");
  let m;try{m=JSON.parse(new TextDecoder().decode(bytes.slice(12,12+size)));}catch{throw Error("En-tête facial invalide.");}
@@ -62,3 +102,32 @@ export async function decodeFaceBlob(blob){
  }};
 }
 export function unpackPreview(b){return frameView(new DataView(b),0);}
+
+// Streaming segmentation: each frame belongs to exactly one window; all times use the same monotonic clock.
+// A missing/invalid-only window produces a timing gap, not invented keypoints.
+export function createFaceSegmenter({maxMs=FACE_SEGMENT_MS,maxFrames=MAX_FRAMES}={}){
+ if(!Number.isSafeInteger(maxMs)||maxMs<1||!Number.isSafeInteger(maxFrames)||maxFrames<1||maxFrames>MAX_FRAMES)throw Error("Bornes faciales invalides.");
+ let start=0,frames=[],previous=-1,closed=false;
+ const flush=end=>{
+  if(end<=start)return null;
+  const duration=(end-start)/1000,offset=start/1000,validFrames=frames.filter(frameValid).length;
+  const result={start:offset,duration,validFrames,blob:validFrames?buildFaceBlob(frames,duration):null};
+  frames=[];start=end;return result;
+ };
+ return {get buffered(){return frames.length;},get start(){return start/1000;},
+  push(frame){
+   if(closed||frame.byteLength!==W)throw Error("Trame faciale invalide.");
+   const time=frameTime(frame);if(time<=previous)throw Error("Horodatage facial incohérent.");previous=time;
+   const output=[];
+   // Skip empty elapsed windows in one step after a stalled device; never allocate a huge queue.
+   if(time-start>=maxMs){const out=flush(start+maxMs);if(out)output.push(out);if(time-start>=maxMs){const end=start+Math.floor((time-start)/maxMs)*maxMs;output.push({start:start/1000,duration:(end-start)/1000,validFrames:0,blob:null});start=end;}}
+   if(frames.length>=maxFrames){const out=flush(time);if(out)output.push(out);}
+   const local=frame.slice(0);new DataView(local).setUint32(0,time-start,true);frames.push(local);return output;
+  },
+  finish(seconds){
+   if(closed)throw Error("Capture faciale terminée.");closed=true;
+   if(!finite(seconds)||seconds<0)throw Error("Durée faciale invalide.");
+   const end=Math.max(start,Math.ceil(seconds*1000),previous+1),out=flush(end);return out?[out]:[];
+  }
+ };
+}
