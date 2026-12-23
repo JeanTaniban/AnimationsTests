@@ -766,10 +766,10 @@ async function beginSetup(existing){
  $("faceSetupLevels").textContent="En attente du visage";$("faceSetupTestResult").hidden=true;setupStatus("Préparation de la caméra…");renderSetupPose();
  try{
   const {openFaceCamera}=await import("./face-camera.mjs");
-  const camera=await openFaceCamera({onPreview:(frame,good)=>{if(setup!==s)return;const p=s.reviewCalibration||existing?.calibration,r=drawFace($("faceSetupCanvas"),frame&&s.samples.neutral?.headOrigin?{...frame,headOrigin:s.samples.neutral.headOrigin}:frame,p,{closeUp:true});
+  const camera=await openFaceCamera({onStatus:status=>{if(setup===s&&!s.ready)setupStatus(status);},onPreview:(frame,good,progress)=>{if(setup!==s)return;const p=s.reviewCalibration||existing?.calibration,r=drawFace($("faceSetupCanvas"),frame&&s.samples.neutral?.headOrigin?{...frame,headOrigin:s.samples.neutral.headOrigin}:frame,p,{closeUp:true});
    const info=frame?(s.changed.size&&s.reviewCalibration?"Brouillon":p?"Profil actuel":"Sans profil")+" · Colère "+Math.round(r.expression.anger*100)+" % · Tristesse "+Math.round(r.expression.sadness*100)+" %":"Visage non détecté";
    if($("faceSetupLevels").textContent!==info)$("faceSetupLevels").textContent=info;
-   if(!s.ready&&good)setupStatus("Visage détecté · stabilisation…");}});
+   if(!s.ready&&good)setupStatus("Visage détecté · stabilisation "+progress.stableFrames+"/3…");}});
   if(setup!==s){camera.close();return;}s.camera=camera;await camera.ready();if(setup!==s)return;s.ready=true;renderSetupPose();
   setupStatus(existing?Object.keys(samples).length?"Choisis une pose à modifier, ou mime librement et appuie sur Tester.":"Ancien profil : réglages conservés. Pour corriger la tristesse, capture seulement le neutre et la tristesse, puis Enregistrer.":"Capture les 36 poses guidées. Tu peux aussi tester une pose à tout moment.");
  }catch(e){if(setup===s){endSetup();showProfileManager();setupStatus(e.message);}}
@@ -879,7 +879,7 @@ async function prepareFace(profile){
  }
  const {openFaceCamera}=await import("./face-camera.mjs");
  msg("Préparation du visage… garde la tête en position neutre jusqu’au départ.");
- const camera=await openFaceCamera({profile,onPreview:()=>queueFacePaint()});preparingFaceSession=camera;
+ const camera=await openFaceCamera({profile,onStatus:status=>msg(status),onPreview:()=>queueFacePaint()});preparingFaceSession=camera;
  try{await camera.ready();return camera;}catch(e){camera.close();preparingFaceSession=null;throw e;}
 }
 async function saveFaceSegment(r,part){
