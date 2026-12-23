@@ -917,20 +917,6 @@
       "facePath": "face/36f0e2be-961e-4b6b-b59a-38b4d8afe019.face"
     },
     {
-      "id": "b5ee4e5b-117d-442a-b55a-573862669849",
-      "trackId": "1a3632e7-b155-4305-b4b8-979fefb47ae3",
-      "start": 0,
-      "duration": 30,
-      "offset": 0,
-      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
-      "authorName": "MatthisPC",
-      "color": "#3885e8",
-      "sourceDuration": 30,
-      "facePath": "face/b5ee4e5b-117d-442a-b55a-573862669849.face",
-      "faceTakeId": "7f8704ad-ee4c-4755-879c-c78fe98d60bc",
-      "rigPath": "rig/b5ee4e5b-117d-442a-b55a-573862669849.json.gz"
-    },
-    {
       "id": "3073b04d-d762-426e-9457-550f8bef96dd",
       "trackId": "1a3632e7-b155-4305-b4b8-979fefb47ae3",
       "start": 30,
