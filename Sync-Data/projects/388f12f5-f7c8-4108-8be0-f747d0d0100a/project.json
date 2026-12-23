@@ -452,7 +452,8 @@
       "color": "#3885e8",
       "sourceDuration": 7.413500000000005,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/fb606e21-a364-4ca6-bf46-87763c31a529.webm"
+      "audioPath": "audio/fb606e21-a364-4ca6-bf46-87763c31a529.webm",
+      "muted": true
     },
     {
       "id": "d482b4f0-39d7-4c05-9b25-5b5b84db1119",
@@ -555,7 +556,8 @@
       "color": "#3885e8",
       "sourceDuration": 12.9535,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/260aca38-0522-4563-b72c-f80823621869.webm"
+      "audioPath": "audio/260aca38-0522-4563-b72c-f80823621869.webm",
+      "muted": true
     },
     {
       "id": "48d09c23-f386-4bc0-a97d-e79b57d23c64",
@@ -568,7 +570,8 @@
       "color": "#3885e8",
       "sourceDuration": 11.8135,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/48d09c23-f386-4bc0-a97d-e79b57d23c64.webm"
+      "audioPath": "audio/48d09c23-f386-4bc0-a97d-e79b57d23c64.webm",
+      "muted": true
     },
     {
       "id": "b3cebef9-5ff7-4cf7-9975-025ac25f1c7f",
@@ -581,7 +584,8 @@
       "color": "#3885e8",
       "sourceDuration": 17.1935,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/b3cebef9-5ff7-4cf7-9975-025ac25f1c7f.webm"
+      "audioPath": "audio/b3cebef9-5ff7-4cf7-9975-025ac25f1c7f.webm",
+      "muted": true
     },
     {
       "id": "c1c18653-170f-4d42-ab2f-21a20c2c3fa7",
@@ -605,7 +609,8 @@
       "color": "#3885e8",
       "sourceDuration": 10.7535,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/b9f313da-9e4b-4f9d-b21e-55e3e5bdeabb.webm"
+      "audioPath": "audio/b9f313da-9e4b-4f9d-b21e-55e3e5bdeabb.webm",
+      "muted": true
     },
     {
       "id": "332ccbc5-6f0e-4440-9942-afc32582cef3",
@@ -662,7 +667,8 @@
       "color": "#3885e8",
       "sourceDuration": 24.0135,
       "mimeType": "audio/webm;codecs=opus",
-      "audioPath": "audio/3c326245-5144-401f-81f5-7c87461201f2.webm"
+      "audioPath": "audio/3c326245-5144-401f-81f5-7c87461201f2.webm",
+      "muted": true
     },
     {
       "id": "73846c8e-68a4-46c5-a0b9-96965a78efb6",
