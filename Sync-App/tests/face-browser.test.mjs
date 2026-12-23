@@ -150,14 +150,24 @@ try{
  // Generating it again must preserve the whole original raw source and timeline.
  async function testLegacy(){
   const entry=[...files.entries()].find(([k])=>k.endsWith("/project.json")),legacy=manifest();delete legacy.clips.find(c=>c.id===fc.id).rigPath;
-  files.set(entry[0],{sha:String(++sequence),content:Buffer.from(JSON.stringify(legacy)).toString("base64")});await click(b,"sync");await settled(b);
-  const clip=b.page.locator('[data-clip-id="'+fc.id+'"]');await clip.scrollIntoViewIfNeeded();const rawHash=files.get(fp).content;
+  // The status can still say Synchronisé before a manual pull receives its
+  // first response. Wait for the specific persisted revision, not the old
+  // status; integration rebuilds clip buttons and can detach a locator.
+  async function pullRevision(sha){
+   await click(b,"sync");
+   await b.page.waitForFunction(async ({id,sha})=>{
+    const db=await new Promise((ok,no)=>{const r=indexedDB.open("sync-animations-v1",1);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+    try{const state=await new Promise((ok,no)=>{const r=db.transaction("meta").objectStore("meta").get("state");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});return state?.records[id]?.sha===sha&&!state.records[id].dirty;}finally{db.close();}
+   },{id,sha},{polling:100,timeout:20000});await settled(b);
+  }
+  files.set(entry[0],{sha:String(++sequence),content:Buffer.from(JSON.stringify(legacy)).toString("base64")});await pullRevision(files.get(entry[0]).sha);
+  const clip=b.page.locator('[data-clip-id="'+fc.id+'"]');const rawHash=files.get(fp).content;
   await clip.click({button:"right"});await b.page.getByRole("button",{name:"Générer données d’animation"}).click();await synced(b,()=>manifest().clips.find(c=>c.id===fc.id).rigPath!==undefined);
   const generated=manifest().clips.find(c=>c.id===fc.id);assert.notEqual(generated.rigPath,fc.rigPath);assert.equal(files.get(fp).content,rawHash);assert.equal(generated.start,fc.start);assert.deepEqual(await assertRig(generated,keymap),firstRig);
   // Emulate a stored V0.24 rig and explicitly regenerate a V2 sidecar.
   const legacyRig={format:"SYNCRIG1",version:1,duration:firstRig.duration,scale:1000,calibrated:true,channels:RIG_CHANNELS_V1,frames:firstRig.frames.map(r=>r.slice(0,r[1]?2+RIG_CHANNELS_V1.length:2))};
   const oldPath="rig/11111111-1111-4111-8111-111111111111.json",oldSource="Sync-Data/projects/"+id+"/"+oldPath,oldContent=Buffer.from(JSON.stringify(legacyRig)).toString("base64");
-  files.set(oldSource,{sha:String(++sequence),content:oldContent});const older=manifest();older.clips.find(c=>c.id===fc.id).rigPath=oldPath;files.set(entry[0],{sha:String(++sequence),content:Buffer.from(JSON.stringify(older)).toString("base64")});await click(b,"sync");await settled(b);
+  files.set(oldSource,{sha:String(++sequence),content:oldContent});const older=manifest();older.clips.find(c=>c.id===fc.id).rigPath=oldPath;files.set(entry[0],{sha:String(++sequence),content:Buffer.from(JSON.stringify(older)).toString("base64")});await pullRevision(files.get(entry[0]).sha);
   await clip.click({button:"right"});const dl=b.page.waitForEvent("download");await b.page.getByRole("button",{name:"Exporter animation JSON"}).click();assert.equal((await decodeAnimationBlob(new Blob([await readFile(await (await dl).path())]))).version,1);
   await clip.click({button:"right"});await b.page.getByRole("button",{name:"Régénérer données d’animation"}).click();await synced(b,()=>manifest().clips.find(c=>c.id===fc.id).rigPath!==oldPath);
   const updated=manifest().clips.find(c=>c.id===fc.id);assert.deepEqual(await assertRig(updated,keymap),firstRig);assert.equal(files.get(oldSource).content,oldContent);assert.equal(files.get(fp).content,rawHash);
