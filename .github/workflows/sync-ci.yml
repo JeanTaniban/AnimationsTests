@@ -26,6 +26,7 @@ jobs:
           node Sync-App/tests/face.test.mjs
           node Sync-App/tests/face-calibration.test.mjs
           node Sync-App/tests/face-emotion.test.mjs
+          node Sync-App/tests/face-sadness.test.mjs
           node Sync-App/tests/face-rig.test.mjs
           node Sync-App/tests/face-head.test.mjs
           for file in Sync-App/face-*.mjs Sync-App/face-worker.js; do node --check "$file"; done

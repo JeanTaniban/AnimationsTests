@@ -1,6 +1,6 @@
 import {C} from "./core.mjs";
 import {decodeFaceBlob,compressFaceBlob,unpackFaceBlob,unpackPreview} from "./face-data.mjs";
-import {ALL_POSES,HEAD_POSES,setupPoses,summarizePose,buildCalibration,validCalibration,EMOTION_SETUP_POSES,updateEmotionCalibration,emotionQuality} from "./face-calibration.mjs";
+import {ALL_POSES,HEAD_POSES,setupPoses,summarizePose,buildCalibration,validCalibration,EMOTION_SETUP_POSES,SADNESS_SETUP_POSES,updateEmotionCalibration,emotionQuality} from "./face-calibration.mjs";
 import {drawFace,referencePose} from "./face-preview.mjs";
 import {buildAnimationBlob,decodeAnimationBlob} from "./face-animation.mjs";
 (function browserApp(){
@@ -651,38 +651,41 @@ function showProfileManager(){
  $("faceProfileManager").hidden=false;$("faceSetupWizard").hidden=true;$("faceDemoPanel").hidden=true;$("faceSetupClose").textContent="Fermer";
  options($("faceProfileSelect"),[["","Sans calibration"],...faceProfiles.map(p=>[p.id,p.name])],activeFaceProfile);
  const profile=faceProfiles.find(p=>p.id===activeFaceProfile);$("faceProfileName").value=profile?.name||"";
- for(const id of ["faceProfileRedo","faceProfileRename","faceProfileDelete"])$(id).disabled=!profile;
+ for(const id of ["faceProfileRedo","faceProfileRename","faceProfileDelete","faceProfileTest"])$(id).disabled=!profile;
  $("faceProfileEmotions").disabled=!profile||profile.calibration.v<2;
- const missing=emotionQuality(profile?.calibration.emotion);
+ $("faceProfileSadness").disabled=!profile||profile.calibration.v<3||!profile.calibration.emotion.anger.length;
+ const missing=emotionQuality(profile?.calibration.emotion,profile?.calibration.sadnessModel);
  setupStatus(profile?"Profil actif : "+profile.name+(profile.calibration.v===1?" · Recalibration complète nécessaire pour les sourires gradués.":missing.length?" · "+(profile.calibration.v<3?"Colère/tristesse : ancien algorithme.":"Certaines expressions restent peu distinctes.")+" Utilise Affiner colère / tristesse.":" · Sourires, colère et tristesse calibrés."):"Aucun profil actif.");
 }
 function setupName(){
  const name=$("faceProfileName").value.trim();if(!name||name.length>60)throw Error("Saisis un nom de profil.");return name;
 }
 function resolvedSetupCalibration(s){
- return s.emotionsOnly?updateEmotionCalibration(s.existing.calibration,s.samples):buildCalibration(s.samples);
+ return s.emotionsOnly?updateEmotionCalibration(s.existing.calibration,s.samples,{preserveAnger:s.sadnessOnly}):buildCalibration(s.samples);
 }
 function reportCalibration(p){
- const missing=emotionQuality(p.emotion),labels={anger:"Colère",sadness:"Tristesse"};
+ const missing=emotionQuality(p.emotion,p.sadnessModel),labels={anger:"Colère",sadness:"Tristesse"};
  if(missing.length)return "Signal peu distinct : "+missing.map(k=>labels[k]).join(", ")+". Reprends ces poses avec les sourcils et commissures plus marqués.";
  return new Set(p.smile).size<6?"Certains sourires se ressemblent ; colère et tristesse calibrées.":"Calibration prête : vérifie les niveaux et le suivi réel, puis enregistre.";
 }
 function renderSetupPose(){
  if(!setup)return;const s=setup,pose=s.poses[s.index],count=Object.keys(s.samples).length;
+ $("faceSetupProgressWrap").hidden=s.testOnly;$("faceSetupCaptureActions").hidden=s.testOnly;
  options($("faceSetupStep"),s.poses.map((p,i)=>[String(i),(s.samples[p.id]?"✓ ":"")+p.group+" · "+p.label]),String(s.index));
  $("faceSetupCount").textContent=count+" / "+s.poses.length;$("faceSetupProgress").max=s.poses.length;$("faceSetupProgress").value=count;
  $("faceSetupPose").textContent=pose.label;$("faceSetupHint").textContent=pose.hint;paintReference($("faceSetupReference"),pose.id);
  $("faceSetupPrevious").disabled=s.index===0||s.capturing;$("faceSetupStep").disabled=s.capturing;
- $("faceSetupCapture").textContent=s.samples[pose.id]?"Recapturer la pose":"Capturer la pose";$("faceSetupCapture").disabled=!s.ready||s.capturing;
- $("faceSetupSave").hidden=count!==s.poses.length;$("faceSetupSave").disabled=s.capturing||!s.reviewCalibration||(s.emotionsOnly&&emotionQuality(s.reviewCalibration.emotion).length>0);
+ $("faceSetupCapture").textContent=s.samples[pose.id]?"Recapturer la pose":"Capturer la pose";$("faceSetupCapture").disabled=s.testOnly||!s.ready||s.capturing;
+ $("faceSetupSave").hidden=s.testOnly||count!==s.poses.length;$("faceSetupSave").disabled=s.testOnly||s.capturing||!s.reviewCalibration||(s.emotionsOnly&&emotionQuality(s.reviewCalibration.emotion,s.reviewCalibration.sadnessModel).length>0);
 }
 function endSetup(){
  const s=setup;setup=null;s?.camera?.close();
 }
-async function beginSetup(existing,emotionsOnly=false){
- const name=setupName();if(faceProfiles.some(p=>p.name.toLocaleLowerCase()===name.toLocaleLowerCase()&&p.id!==existing?.id))throw Error("Ce nom de profil existe déjà.");
- const s={id:existing?.id||uid(),name,existing,emotionsOnly,poses:emotionsOnly?EMOTION_SETUP_POSES:setupPoses(),samples:{},index:0,ready:false,capturing:false,camera:null};setup=s;
- $("faceProfileManager").hidden=true;$("faceSetupWizard").hidden=false;$("faceDemoPanel").hidden=true;$("faceSetupClose").textContent="Annuler le setup";
+async function beginSetup(existing,mode="full"){
+ const testOnly=mode==="test",sadnessOnly=mode==="sadness",emotionsOnly=mode==="emotions"||sadnessOnly;
+ const name=testOnly?existing?.name:setupName();if(faceProfiles.some(p=>p.name.toLocaleLowerCase()===name.toLocaleLowerCase()&&p.id!==existing?.id))throw Error("Ce nom de profil existe déjà.");
+ const s={id:existing?.id||uid(),name,existing,emotionsOnly,sadnessOnly,testOnly,poses:sadnessOnly?SADNESS_SETUP_POSES:emotionsOnly||testOnly?EMOTION_SETUP_POSES:setupPoses(),samples:{},index:testOnly?2:0,ready:false,capturing:false,camera:null};setup=s;
+ $("faceProfileManager").hidden=true;$("faceSetupWizard").hidden=false;$("faceDemoPanel").hidden=true;$("faceSetupClose").textContent=testOnly?"Terminer le test":"Annuler le setup";
  $("faceSetupLevels").textContent="En attente du visage";setupStatus("Préparation de la caméra…");renderSetupPose();
  try{
   const {openFaceCamera}=await import("./face-camera.mjs");
@@ -690,7 +693,7 @@ async function beginSetup(existing,emotionsOnly=false){
    const info=frame?(s.reviewCalibration?"Nouveau profil":p?"Profil actuel":"Sans profil")+" · Colère "+Math.round(r.expression.anger*100)+" % · Tristesse "+Math.round(r.expression.sadness*100)+" %":"Visage non détecté";
    if($("faceSetupLevels").textContent!==info)$("faceSetupLevels").textContent=info;
    if(!s.ready&&good)setupStatus("Visage détecté · stabilisation…");}});
-  if(setup!==s){camera.close();return;}s.camera=camera;await camera.ready();if(setup!==s)return;s.ready=true;renderSetupPose();setupStatus("Maintiens la pose et appuie sur Capturer.");
+  if(setup!==s){camera.close();return;}s.camera=camera;await camera.ready();if(setup!==s)return;s.ready=true;renderSetupPose();setupStatus(testOnly?"Test du profil actif : reproduis la pose. Rien n’est enregistré.":"Maintiens la pose et appuie sur Capturer.");
  }catch(e){if(setup===s){endSetup();showProfileManager();setupStatus(e.message);}}
 }
 function bindFaceSetup(){
@@ -704,18 +707,20 @@ function bindFaceSetup(){
  $("faceDemoPose").onchange=()=>renderPoseDemo();$("faceDemoAnimate").onclick=()=>renderPoseDemo(true);
  $("faceSetupAnimate").onclick=()=>{if(setup)paintReference($("faceSetupReference"),setup.poses[setup.index].id,true);};
  $("faceProfileRedo").onclick=action(()=>beginSetup(faceProfiles.find(p=>p.id===activeFaceProfile)));
- $("faceProfileEmotions").onclick=action(()=>beginSetup(faceProfiles.find(p=>p.id===activeFaceProfile),true));
+ $("faceProfileEmotions").onclick=action(()=>beginSetup(faceProfiles.find(p=>p.id===activeFaceProfile),"emotions"));
+ $("faceProfileSadness").onclick=action(()=>beginSetup(faceProfiles.find(p=>p.id===activeFaceProfile),"sadness"));
+ $("faceProfileTest").onclick=action(()=>beginSetup(faceProfiles.find(p=>p.id===activeFaceProfile),"test"));
  $("faceProfileRename").onclick=action(async()=>{const name=setupName();if(faceProfiles.some(p=>p.id!==activeFaceProfile&&p.name.toLocaleLowerCase()===name.toLocaleLowerCase()))throw Error("Ce nom existe déjà.");await saveProfiles(faceProfiles.map(p=>p.id===activeFaceProfile?{...p,name}:p),activeFaceProfile);showProfileManager();});
  $("faceProfileDelete").onclick=action(async()=>{if(!window.confirm("Supprimer ce profil local ? Les prises existantes restent inchangées."))return;await saveProfiles(faceProfiles.filter(p=>p.id!==activeFaceProfile),"");showProfileManager();});
  $("faceSetupPrevious").onclick=()=>{if(setup&&!setup.capturing){setup.index=Math.max(0,setup.index-1);renderSetupPose();}};
  $("faceSetupStep").onchange=()=>{if(setup&&!setup.capturing){setup.index=Number($("faceSetupStep").value);renderSetupPose();}};
- $("faceSetupCapture").onclick=action(async()=>{const s=setup;if(!s?.ready||s.capturing)return;s.capturing=true;renderSetupPose();setupStatus("Garde la pose…");
+ $("faceSetupCapture").onclick=action(async()=>{const s=setup;if(!s?.ready||s.capturing||s.testOnly)return;s.capturing=true;renderSetupPose();setupStatus("Garde la pose…");
   try{const frames=await s.camera.snapshot();if(setup!==s)return;s.samples[s.poses[s.index].id]=summarizePose(frames.map(unpackPreview),s.poses[s.index].id);if(s.index<s.poses.length-1)s.index++;if(Object.keys(s.samples).length===s.poses.length){
     s.reviewCalibration=null;try{s.reviewCalibration=resolvedSetupCalibration(s);setupStatus(reportCalibration(s.reviewCalibration));}catch(e){setupStatus(e.message);}
    }else setupStatus("Pose capturée. Pose suivante.");}
   finally{if(setup===s){s.capturing=false;renderSetupPose();}}
  });
- $("faceSetupSave").onclick=action(async()=>{const s=setup;if(!s||s.capturing)return;const calibration=resolvedSetupCalibration(s);if(s.emotionsOnly&&emotionQuality(calibration.emotion).length)throw Error(reportCalibration(calibration));const profile={id:s.id,name:s.name,calibration};s.capturing=true;renderSetupPose();try{await saveProfiles([...faceProfiles.filter(p=>p.id!==s.id),profile],profile.id);endSetup();showProfileManager();setupStatus("Profil enregistré : "+profile.name+(emotionQuality(calibration.emotion).length?" · "+reportCalibration(calibration):" · Colère et tristesse calibrées."));}finally{if(setup===s){s.capturing=false;renderSetupPose();}}});
+ $("faceSetupSave").onclick=action(async()=>{const s=setup;if(!s||s.capturing||s.testOnly)return;const calibration=resolvedSetupCalibration(s);if(s.emotionsOnly&&emotionQuality(calibration.emotion,calibration.sadnessModel).length)throw Error(reportCalibration(calibration));const profile={id:s.id,name:s.name,calibration};s.capturing=true;renderSetupPose();try{await saveProfiles([...faceProfiles.filter(p=>p.id!==s.id),profile],profile.id);endSetup();showProfileManager();setupStatus("Profil enregistré : "+profile.name+(emotionQuality(calibration.emotion,calibration.sadnessModel).length?" · "+reportCalibration(calibration):" · Colère et tristesse calibrées."));}finally{if(setup===s){s.capturing=false;renderSetupPose();}}});
 }
 function setFacePreview(open){facePreviewOpen=!!open;renderFaceControls();}
 function faceStatus(text){const n=$("facePreviewStatus");if(n.textContent!==text)n.textContent=text;}
@@ -728,7 +733,7 @@ function faceAt(p,time){return visibleFaceTracks(p).map(t=>p.clips.filter(c=>c.t
 function nextFace(p,time,seconds=5){
  const ids=new Set(visibleFaceTracks(p).map(t=>t.id));return p.clips.filter(c=>c.facePath&&ids.has(c.trackId)&&c.start>time&&c.start-time<=seconds).sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id))[0];
 }
-function faceCalibrationLabel(p){return !p?"Sans profil":p.v===3&&!emotionQuality(p.emotion).length?"Profil calibré":"Profil · expressions à affiner";}
+function faceCalibrationLabel(p){return !p?"Sans profil":p.v>=3&&!emotionQuality(p.emotion,p.sadnessModel).length?"Profil calibré":"Profil · expressions à affiner";}
 function paintFace(){
  if(!facePreviewOpen||$("facePreview").hidden)return;
  const canvas=$("faceCanvas"),session=recording?.faceSession||preparingFaceSession;

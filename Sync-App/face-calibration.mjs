@@ -1,7 +1,7 @@
 import {makeHeadOrigin} from "./face-head.mjs";
 // Named calibration samples remain local. The compact numeric transform in each .face
 // header is independent of actor name, and never modifies original frames.
-const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),q=x=>Math.round(x*1000),uq=x=>x/1000;
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),q=x=>Math.round(x*1000)+0,uq=x=>x/1000;
 const median=a=>{const b=[...a].sort((x,y)=>x-y),i=Math.floor(b.length/2);return b.length%2?b[i]:(b[i-1]+b[i])/2;};
 const pose=(id,label,hint,group)=>({id,label,hint,group});
 export const VISEMES=Object.freeze([
@@ -59,6 +59,7 @@ export const GRIMACES=Object.freeze([
 ].map(([id,label,hint])=>pose(id,label,hint,"Grimaces")));
 // The short upgrade preserves the user's previous lips/gaze/smile calibration.
 export const EMOTION_SETUP_POSES=Object.freeze(["neutral","angry","sad","a","i","m","surprise","fear","happy","squint","disgust"].map(id=>[...REQUIRED_POSES,...GRIMACES].find(p=>p.id===id)));
+export const SADNESS_SETUP_POSES=Object.freeze(EMOTION_SETUP_POSES.filter(p=>p.id!=="squint"));
 export const ALL_POSES=Object.freeze([...REQUIRED_POSES,...GRIMACES,...HEAD_POSES]);
 export function setupPoses(random=Math.random){const pool=[...GRIMACES],extra=[];while(extra.length<6)extra.push(...pool.splice(Math.min(pool.length-1,Math.floor(random()*pool.length)),1));return [...REQUIRED_POSES,...extra];}
 // Measurements along the eye axis and its perpendicular (independent of head roll and scale).
@@ -108,13 +109,19 @@ export function validSmileCalibration(a){return arr(a,6,0,1000)&&a.every((n,i)=>
 // Each row is [feature index, direction, low, high, weight] in signed
 // thousandths (except index/direction). No setup images or landmarks saved.
 const EMOTION_FEATURE_COUNT=11;
+const validEmotionRows=rows=>Array.isArray(rows)&&rows.length<=EMOTION_FEATURE_COUNT&&new Set(rows.map(r=>r?.[0])).size===rows.length&&rows.every(r=>Array.isArray(r)&&r.length===5&&r.every(Number.isInteger)&&r[0]>=0&&r[0]<EMOTION_FEATURE_COUNT&&[-1,1].includes(r[1])&&r[2]>=-1500&&r[3]<=1500&&r[3]-r[2]>=8&&r[4]>0&&r[4]<=1000);
 export function validEmotionCalibration(e){
- return !!e&&Object.keys(e).sort().join(",")==="anger,sadness"&&Object.values(e).every(rows=>Array.isArray(rows)&&rows.length<=EMOTION_FEATURE_COUNT&&new Set(rows.map(r=>r?.[0])).size===rows.length&&rows.every(r=>Array.isArray(r)&&r.length===5&&r.every(Number.isInteger)&&r[0]>=0&&r[0]<EMOTION_FEATURE_COUNT&&[-1,1].includes(r[1])&&r[2]>=-1500&&r[3]<=1500&&r[3]-r[2]>=8&&r[4]>0&&r[4]<=1000));
+ return !!e&&Object.keys(e).sort().join(",")==="anger,sadness"&&Object.values(e).every(validEmotionRows);
+}
+// Joint sadness model: normalized neutral-to-target actions and the maximum
+// *combined* response among control poses, in thousandths. No raw landmarks.
+export function validSadnessModel(m){
+ return !!m&&Object.keys(m).sort().join(",")==="control,rows"&&Number.isInteger(m.control)&&m.control>=0&&m.control<=920&&validEmotionRows(m.rows)&&m.rows.length>0&&m.rows.every(r=>[1,3,6,8,9,10].includes(r[0]));
 }
 export function validCalibration(p){
- if(!p||typeof p!=="object"||![1,2,3].includes(p.v))return false;
- const expected=p.v===3?"base,emotion,geom,high,smile,v,vis":p.v===2?"base,geom,high,smile,v,vis":"base,geom,high,v,vis";
- return Object.keys(p).sort().join(",")===expected&&arr(p.base,52,0,1000)&&arr(p.high,52,0,1000)&&p.high.every((n,i)=>n>=p.base[i])&&arr(p.geom,4,0,2000)&&p.geom[1]-p.geom[0]>=25&&p.geom[3]-p.geom[2]>=20&&Array.isArray(p.vis)&&p.vis.length===VISEMES.length&&p.vis.every(a=>arr(a,4,-1500,2000))&&(p.v===1||validSmileCalibration(p.smile))&&(p.v!==3||validEmotionCalibration(p.emotion));
+ if(!p||typeof p!=="object"||![1,2,3,4].includes(p.v))return false;
+ const expected=p.v===4?"base,emotion,geom,high,sadnessModel,smile,v,vis":p.v===3?"base,emotion,geom,high,smile,v,vis":p.v===2?"base,geom,high,smile,v,vis":"base,geom,high,v,vis";
+ return Object.keys(p).sort().join(",")===expected&&arr(p.base,52,0,1000)&&arr(p.high,52,0,1000)&&p.high.every((n,i)=>n>=p.base[i])&&arr(p.geom,4,0,2000)&&p.geom[1]-p.geom[0]>=25&&p.geom[3]-p.geom[2]>=20&&Array.isArray(p.vis)&&p.vis.length===VISEMES.length&&p.vis.every(a=>arr(a,4,-1500,2000))&&(p.v===1||validSmileCalibration(p.smile))&&(p.v<3||validEmotionCalibration(p.emotion))&&(p.v!==4||validSadnessModel(p.sadnessModel));
 }
 const smileIds=["neutral","smileSmall","smileShy","smileClosed","happy","smileHuge"],smileTargets=[0,.24,.37,.55,.78,1];
 // Pool-adjacent-violators: ambiguous or inverted intermediate samples are
@@ -162,18 +169,83 @@ export function buildEmotionCalibration(samples){
  if(!validEmotionCalibration(model))throw Error("Calibration des expressions invalide.");
  return model;
 }
-export function emotionQuality(model){
- return ["anger","sadness"].filter(k=>!model?.[k]?.length);
+export function emotionQuality(model,sadnessModel){
+ return ["anger","sadness"].filter(k=>!model?.[k]?.length&&!(k==="sadness"&&validSadnessModel(sadnessModel)));
 }
-export function updateEmotionCalibration(profile,samples){
+// Normalized activation of the target direction. A missing live feature
+// contributes zero rather than artificially increasing the surviving weights.
+// Missing control measurements are conservatively counted as positive.
+function jointActivation(features,rows,missing=0){
+ let total=0,weight=0;
+ for(const [i,direction,lo,hi,w] of rows){
+  const v=features[i],t=Number.isFinite(v)?clamp((direction*v*1000-lo)/(hi-lo)):missing;
+  total+=w*t;weight+=w;
+ }
+ return weight?total/weight:0;
+}
+export function buildSadnessModel(samples){
+ const positive=samples.sad?.emotion,neutral=samples.neutral?.emotion;
+ const controls=Object.entries(samples).filter(([id])=>id!=="sad").map(([,s])=>s.emotion).filter(Boolean);
+ if(!positive||!neutral||controls.length<8)return null;
+ const rows=[];
+ for(const [i,direction,importance] of emotionSpecs.sadness.cues){
+  if(!Number.isFinite(positive[i])||!Number.isFinite(neutral[i]))continue;
+  const lo=q(direction*neutral[i]),hi=q(direction*positive[i]),span=hi-lo;
+  if(span<(i>=9?12:28))continue;
+  // Prefer actions that are usually absent from the control poses, but
+  // permit co-activation patterns when each action alone is ambiguous.
+  const mean=controls.reduce((v,f)=>v+(Number.isFinite(f[i])?clamp((direction*f[i]*1000-lo)/span):1),0)/controls.length;
+  const weight=q(clamp(importance*Math.sqrt(span/(i>=9?60:160))*(.2+.8*(1-mean)),.05,1));
+  rows.push([i,direction,lo,hi,weight]);
+ }
+ if(!rows.length)return null;
+ const control=Math.ceil(1000*Math.max(...controls.map(f=>jointActivation(f,rows,1))));
+ const model={rows,control};
+ return validSadnessModel(model)?model:null;
+}
+function withEmotionModels(profile,samples,preserveAnger=false){
+ const emotion=buildEmotionCalibration(samples),sadnessModel=buildSadnessModel(samples);
+ if(preserveAnger)emotion.anger=profile.emotion.anger;
+ // Strip any old joint model before replacing it. The original profile
+ // object and every previous capture stay immutable.
+ const {sadnessModel:previous,...base}=profile;
+ return sadnessModel?{...base,v:4,emotion,sadnessModel}:{...base,v:3,emotion};
+}
+export function updateEmotionCalibration(profile,samples,{preserveAnger=false}={}){
  if(!validCalibration(profile)||profile.v<2)throw Error("Une calibration complète avec les sourires est nécessaire.");
- if(EMOTION_SETUP_POSES.some(p=>!samples[p.id]))throw Error("Termine les poses de contrôle.");
- return {...profile,v:3,emotion:buildEmotionCalibration(samples)};
+ if(preserveAnger&&profile.v<3)throw Error("Calibre d'abord les deux expressions.");
+ if((preserveAnger?SADNESS_SETUP_POSES:EMOTION_SETUP_POSES).some(p=>!samples[p.id]))throw Error("Termine les poses de contrôle.");
+ return withEmotionModels(profile,samples,preserveAnger);
+}
+const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
+// V0.26 stored low=high-.82*(high-controlMax). Recover the control
+// boundary (with a 2 milliunit quantization guard) and saturate well before
+// the exact calibration median. A distinct eyebrow OR lip cue is sufficient;
+// do not let an absent secondary cue dilute the expression to near zero.
+function sadnessScore(features,rows){
+ let best=0,total=0,weight=0;
+ for(const [i,direction,low,high,w] of rows){
+  if(!Number.isFinite(features[i]))continue;
+  const control=high-(high-low)/.82,begin=control+2,end=control+.45*(high-control);
+  const score=smooth((direction*features[i]*1000-begin)/Math.max(1,end-begin));
+  best=Math.max(best,score);total+=w*score;weight+=w;
+ }
+ return weight?best*.95+.05*(total/weight):undefined;
 }
 export function personalizedExpressions(frame,profile){
- if(profile?.v!==3)return {};
+ if(![3,4].includes(profile?.v))return {};
  const f=emoFeatures(frame),out={};
  for(const [name,rows] of Object.entries(profile.emotion)){
+  if(name==="sadness"){
+   const score=sadnessScore(f,rows);
+   if(score!==undefined)out[name]=score;
+   if(profile.v===4&&validSadnessModel(profile.sadnessModel)){
+    const {rows:joint,control}=profile.sadnessModel,negative=control/1000,begin=negative+.002,end=negative+.45*(1-negative);
+    const combined=smooth((jointActivation(f,joint)-begin)/(end-begin));
+    out[name]=Math.max(out[name]??0,combined);
+   }
+   continue;
+  }
   let total=0,weight=0;
   for(const [i,direction,low,high,w] of rows){
    if(!Number.isFinite(f[i]))continue;
@@ -191,7 +263,7 @@ export function buildCalibration(samples){
  const values=Object.values(samples),neutral=samples.neutral,closed=samples.m.mouth[0],open=Math.max(samples.a.mouth[0],samples.surprise.mouth[0]),narrow=Math.min(samples.u.mouth[1],samples.ou.mouth[1],samples.o.mouth[1]),wide=Math.max(samples.i.mouth[1],samples.e.mouth[1],neutral.mouth[1]);
  if(open-closed<.025||wide-narrow<.02)throw Error("Les formes A/M ou I/OU sont trop proches. Reprends ces poses avec une articulation plus marquée.");
  const base=neutral.coeffs.map(q),high=neutral.coeffs.map((v,i)=>q(Math.max(v,...values.map(s=>s.coeffs[i]))));
- const profile={v:3,base,high,smile:buildSmileCalibration(samples),emotion:buildEmotionCalibration(samples),geom:[closed,open,narrow,wide].map(q),vis:VISEMES.map(p=>samples[p.id].mouth.map(q))};
+ const profile=withEmotionModels({base,high,smile:buildSmileCalibration(samples),geom:[closed,open,narrow,wide].map(q),vis:VISEMES.map(p=>samples[p.id].mouth.map(q))},samples);
  if(!validCalibration(profile))throw Error("Calibration invalide. Reprends les poses.");return profile;
 }
 // A viseme is a visible pose, not phoneme recognition. These are continuous

@@ -35,9 +35,9 @@ function packed(id,t=0,{strength=1,actor=0,speech=null,geometry=true,onlyGeometr
 const f=(id,opts)=>unpackPreview(packed(id,0,opts));
 const samples=opts=>Object.fromEntries(EMOTION_SETUP_POSES.map(p=>[p.id,summarizePose(Array.from({length:5},()=>f(p.id,opts)),p.id)]));
 const a=updateEmotionCalibration(profile,samples()),b=updateEmotionCalibration(profile,samples({actor:1}));
-assert.ok(validCalibration(a)&&validCalibration(b));assert.equal(a.v,3);
-assert.deepEqual({...a,emotion:undefined,v:2},{...profile,emotion:undefined});
-assert.deepEqual(emotionQuality(a.emotion),[]);assert.deepEqual(emotionQuality(b.emotion),[]);assert.notDeepEqual(a.emotion,b.emotion);
+assert.ok(validCalibration(a)&&validCalibration(b));assert.equal(a.v,4);assert.ok(a.sadnessModel);
+const {emotion:discardEmotion,sadnessModel:discardJoint,...rest}=a;assert.deepEqual({...rest,v:2},profile);
+assert.deepEqual(emotionQuality(a.emotion,a.sadnessModel),[]);assert.deepEqual(emotionQuality(b.emotion,b.sadnessModel),[]);assert.notDeepEqual(a.emotion,b.emotion);
 for(const [p,options] of [[a,{}],[b,{actor:1}]]){
  const check=(id,k)=>faceRig(f(id,options),p).expression[k];
  assert.ok(check("angry","anger")>.97&&check("sad","sadness")>.97);
@@ -50,7 +50,7 @@ for(const [p,options] of [[a,{}],[b,{actor:1}]]){
   if(k==="anger")assert.ok(r.eyes.every(e=>e.inner-e.outer>8));else assert.ok(r.eyes.every(e=>e.inner-e.outer< -10)&&r.sides.every(s=>s.corner>r.center+6));
  }
 }
-const geo=updateEmotionCalibration(profile,samples({onlyGeometry:true}));assert.deepEqual(emotionQuality(geo.emotion),[]);assert.ok(faceRig(f("sad",{onlyGeometry:true}),geo).expression.sadness>.95);assert.ok(faceRig(f("angry",{onlyGeometry:true}),geo).expression.anger>.95);
+const geo=updateEmotionCalibration(profile,samples({onlyGeometry:true}));assert.deepEqual(emotionQuality(geo.emotion,geo.sadnessModel),[]);assert.ok(faceRig(f("sad",{onlyGeometry:true}),geo).expression.sadness>.95);assert.ok(faceRig(f("angry",{onlyGeometry:true}),geo).expression.anger>.95);
 const indistinct=buildEmotionCalibration(samples({onlyGeometry:true,geometry:false}));assert.deepEqual(emotionQuality(indistinct),["anger","sadness"]);
 assert.ok(validEmotionCalibration(indistinct));assert.ok(!validEmotionCalibration({anger:[[10,1,0,0,100]],sadness:[]}));
 assert.throws(()=>summarizePose([f("neutral"),f("angry"),f("neutral"),f("angry"),f("neutral")],"angry"),/expression a bougé/);
@@ -61,13 +61,13 @@ const raw=buildFaceBlob([packed("angry"),packed("sad",100),packed("a",200),packF
 const compact=await compressFaceBlob(raw),decoded=await decodeFaceBlob(compact);
 assert.deepEqual(decoded.meta.calibration,a);assert.ok(Math.abs(decoded.at(.05).brow-(decoded.at(0).brow+decoded.at(.1).brow)/2)<1e-10);
 const {blob}=await buildAnimationBlob(decoded),rig=await decodeAnimationBlob(blob),get=(row,k)=>row[2+RIG_CHANNELS.indexOf(k)]/1000;
-assert.deepEqual(rig.expressionCalibrated,{anger:true,sadness:true});assert.equal(rig.expressionAlgorithm,2);assert.equal(rig.version,2);
+assert.deepEqual(rig.expressionCalibrated,{anger:true,sadness:true});assert.equal(rig.expressionAlgorithm,3);assert.equal(rig.version,2);
 assert.deepEqual(rig.frames.map(r=>r.slice(0,2)),[[0,1],[100,1],[200,1],[300,0]]);
 assert.ok(get(rig.frames[0],"expression.anger")>.97&&get(rig.frames[1],"expression.sadness")>.97&&get(rig.frames[2],"expression.anger")<.05);
 for(const {timeMs,frame} of decoded.frames())if(frame)assert.deepEqual(rig.frames.find(r=>r[0]===timeMs).slice(2),animationValues(frame,a));
 const seg=createFaceSegmenter({maxMs:100,profile:a}),parts=[...seg.push(packed("angry")),...seg.push(packed("sad",100)),...seg.finish(.2)];
 for(const part of parts)assert.deepEqual((await decodeFaceBlob(part.blob)).meta.calibration,a);
 const bytes=await raw.arrayBuffer(),n=new DataView(bytes).getUint32(8,true),header=JSON.parse(new TextDecoder().decode(bytes.slice(12,12+n)));
-assert.equal(header.calibration.v,1);assert.deepEqual(header.smileCalibration,profile.smile);assert.deepEqual(header.emotionCalibration,a.emotion);assert.ok(n<4096);
+assert.equal(header.calibration.v,1);assert.deepEqual(header.smileCalibration,profile.smile);assert.deepEqual(header.emotionCalibration,a.emotion);assert.deepEqual(header.sadnessModel,a.sadnessModel);assert.ok(n<4096);
 assert.ok(!JSON.stringify(header.emotionCalibration).includes("landmarks"));
-console.log("PASS V3 embedded discriminants, V1/V2 compatible header, interpolated geometry, exact rig/preview numerical channels and original timestamps across blocks");
+console.log("PASS V4 embedded discriminants and joint sadness model, V1/V2 compatible header, interpolated geometry, exact rig/preview numerical channels and original timestamps across blocks");

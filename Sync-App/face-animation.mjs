@@ -22,7 +22,7 @@ export async function buildAnimationBlob(decoded){
   frames.push(frame?[timeMs,1,...animationValues(frame,decoded.meta.calibration)]:[timeMs,0]);
   if(++i%64===0)await new Promise(r=>setTimeout(r,0));
  }
- const data={format:"SYNCRIG2",version:2,headReference:validHeadOrigin(decoded.meta.headOrigin)?"take":"camera",smileCalibrated:(decoded.meta.calibration?.v||0)>=2,expressionAlgorithm:2,expressionCalibrated:{anger:!!decoded.meta.calibration?.emotion?.anger?.length,sadness:!!decoded.meta.calibration?.emotion?.sadness?.length},duration:decoded.meta.duration,scale:SCALE,calibrated:!!decoded.meta.calibration,channels:RIG_CHANNELS,frames};
+ const data={format:"SYNCRIG2",version:2,headReference:validHeadOrigin(decoded.meta.headOrigin)?"take":"camera",smileCalibrated:(decoded.meta.calibration?.v||0)>=2,expressionAlgorithm:3,expressionCalibrated:{anger:!!decoded.meta.calibration?.emotion?.anger?.length,sadness:!!decoded.meta.calibration?.emotion?.sadness?.length||!!decoded.meta.calibration?.sadnessModel},duration:decoded.meta.duration,scale:SCALE,calibrated:!!decoded.meta.calibration,channels:RIG_CHANNELS,frames};
  validateAnimation(data);
  const plain=new Blob([JSON.stringify(data)],{type:"application/json"});if(plain.size>MAX_SIZE)throw Error("Données d’animation trop volumineuses.");
  if(globalThis.CompressionStream&&globalThis.DecompressionStream){try{

@@ -56,3 +56,6 @@ Six axes de tête réellement suivis depuis les matrices faciales, référence f
 
 ## Sync V0.26 — expressions personnalisées
 Calibration spécifique de colère et tristesse : signatures discriminantes des actions faciales par acteur, repères géométriques de sourcils/commissures et poses négatives de contrôle, avec avertissement lorsque le contraste est insuffisant. Assistant de retouche ciblé de 11 poses préservant les réglages bouche/sourires, niveaux en direct, statut du profil effectivement utilisé. Le rig restitue les expressions via sourcils/commissures sans retarder ni modifier la géométrie lipsync. Profil V3 et extension numérique rétrocompatible, SYNCRIG2 conserve ses canaux. Voir docs/CDC_SYNC_V026_EMOTIONS.md.
+
+## Sync V0.27 — tristesse reproductible
+Reconnaissance de tristesse plus tolérante sur les signatures V3 existantes, sans modifier la colère. Modèle combiné optionnel V4 (actions normalisées depuis le neutre, seuil appris sur les témoins) pour traiter des indices individuellement ambigus. Test en direct sans enregistrement et retouche ciblée conservant la colère et les autres réglages. Extension d'en-tête numérique rétrocompatible ; SYNCRIG2 inchangé, expressionAlgorithm 3. Voir docs/CDC_SYNC_V027_SADNESS.md.
