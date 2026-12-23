@@ -891,6 +891,33 @@
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/175f715a-daab-41b2-ad70-b082591f5d93.webm",
       "name": "Voix de la présentatrice"
+    },
+    {
+      "id": "4053a503-656d-4c53-98a0-f5228aef3572",
+      "trackId": "1a3632e7-b155-4305-b4b8-979fefb47ae3",
+      "start": 0,
+      "duration": 24.494,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 24.494,
+      "facePath": "face/4053a503-656d-4c53-98a0-f5228aef3572.face",
+      "faceTakeId": "9b4dbe77-d60e-4e0a-ab83-b576df962fb3",
+      "rigPath": "rig/4053a503-656d-4c53-98a0-f5228aef3572.json.gz"
+    },
+    {
+      "id": "433d8da6-8dcc-4952-80e2-f86bc714be78",
+      "trackId": "ea0c0681-6028-4b81-b997-6636be5bf8eb",
+      "start": 0,
+      "duration": 24.5135,
+      "offset": 1.2,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 25.7135,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/433d8da6-8dcc-4952-80e2-f86bc714be78.webm"
     }
   ],
   "artDirection": "",
