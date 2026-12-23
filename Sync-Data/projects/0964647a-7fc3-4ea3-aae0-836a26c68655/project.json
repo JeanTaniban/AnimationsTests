@@ -103,6 +103,16 @@
       "muted": false,
       "solo": false,
       "sceneId": "c04e9b63-2339-41db-9868-585bcf510bc1"
+    },
+    {
+      "id": "1d436496-01af-4a8e-8633-e3036b60da4c",
+      "type": "facial",
+      "name": "Expressions faciales",
+      "order": 5,
+      "volume": 1,
+      "muted": false,
+      "solo": false,
+      "sceneId": "c04e9b63-2339-41db-9868-585bcf510bc1"
     }
   ],
   "clips": [
@@ -201,6 +211,61 @@
       "sourceDuration": 20.52,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/00a630bc-32d1-45db-9473-d205344116f1.webm"
+    },
+    {
+      "id": "39bb8ddd-0caf-40fc-8feb-d5d84a3ae3f6",
+      "trackId": "1d436496-01af-4a8e-8633-e3036b60da4c",
+      "start": 0,
+      "duration": 30,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 30,
+      "facePath": "face/39bb8ddd-0caf-40fc-8feb-d5d84a3ae3f6.face",
+      "faceTakeId": "c2ede1de-a6b7-4f0d-8a9c-78ae410a1477",
+      "rigPath": "rig/39bb8ddd-0caf-40fc-8feb-d5d84a3ae3f6.json.gz"
+    },
+    {
+      "id": "97d9805b-2d6d-4ef2-8b45-4f67eea4446f",
+      "trackId": "1d436496-01af-4a8e-8633-e3036b60da4c",
+      "start": 30,
+      "duration": 30,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 30,
+      "facePath": "face/97d9805b-2d6d-4ef2-8b45-4f67eea4446f.face",
+      "faceTakeId": "c2ede1de-a6b7-4f0d-8a9c-78ae410a1477",
+      "rigPath": "rig/97d9805b-2d6d-4ef2-8b45-4f67eea4446f.json.gz"
+    },
+    {
+      "id": "5fccf749-3452-4b55-be6c-6a56a7e6c00f",
+      "trackId": "1d436496-01af-4a8e-8633-e3036b60da4c",
+      "start": 60,
+      "duration": 15.765,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 15.765,
+      "facePath": "face/5fccf749-3452-4b55-be6c-6a56a7e6c00f.face",
+      "faceTakeId": "c2ede1de-a6b7-4f0d-8a9c-78ae410a1477",
+      "rigPath": "rig/5fccf749-3452-4b55-be6c-6a56a7e6c00f.json.gz"
+    },
+    {
+      "id": "9fcc5c3d-ca14-4b24-a57e-38c830458b2e",
+      "trackId": "ddf2171c-caa4-4f0c-99b4-297a4d43ab5a",
+      "start": 0,
+      "duration": 75.7935,
+      "offset": 1.22,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 77.0135,
+      "mimeType": "audio/webm;codecs=opus",
+      "audioPath": "audio/9fcc5c3d-ca14-4b24-a57e-38c830458b2e.webm"
     }
   ],
   "artDirection": "",
