@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {profileDoc,validateProfileDoc,tombstone,loadProfileRecords,profilesFrom,withLocalProfiles,pendingProfile,plannedProfile,integrateProfile,resolveProfile} from '../face-profile-sync.mjs';
+const id='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
+const v1={v:1,base:Array(52).fill(100),high:Array(52).fill(850),geom:[0,250,300,800],vis:Array.from({length:11},()=>[60,550,0,100])};
+const v2={...v1,v:2,smile:[100,240,370,550,780,950]};const v3={...v2,v:3,emotion:{anger:[[0,1,300,450,700]],sadness:[]}};
+const v4={...v3,v:4,sadnessModel:{rows:[[1,1,100,250,700]],control:150}};
+const v5={...v3,v:5,sadnessPose:{rows:[[0,100,200,100,500]],controls:[]}};
+const sample={coeffs:Array(52).fill(.1),mouth:[.008,.55,0,.048],smile:.1,emotion:Array(11).fill(.1),sadness:Array.from({length:11},()=>[100,0]),headOrigin:[0,0,-50000,0,0,0]};
+const p={id,name:'Acteur 1',calibration:v5,poseIds:['neutral','sad'],samples:{neutral:sample,sad:{...sample,smile:.2}}};
+for(const calibration of [v1,v2,v3,v4,v5])assert.deepEqual(validateProfileDoc(JSON.parse(JSON.stringify(profileDoc({id,name:'Ancien',calibration})))),profileDoc({id,name:'Ancien',calibration}));
+assert.deepEqual(profilesFrom(loadProfileRecords({profiles:[p]})),[p]);
+assert.throws(()=>validateProfileDoc({...profileDoc(p),video:'x'}));assert.throws(()=>validateProfileDoc({...profileDoc(p),samples:{neutral:{...sample,frames:[]}}}));assert.throws(()=>validateProfileDoc({...profileDoc(p),samples:{neutral:{...sample,coeffs:Array(52).fill(Infinity)}}}));assert.throws(()=>validateProfileDoc({...profileDoc(p),poseIds:['unknown']}));assert.throws(()=>validateProfileDoc({...profileDoc(p),id:other},id));
+console.log('PASS profile numeric contract, legacy versions, migration and rejection of media/invalid references');
+const local=loadProfileRecords({profiles:[p]})[id],doc=profileDoc(p),remote={doc,sha:'a'};
+assert.ok(pendingProfile(local));assert.deepEqual(plannedProfile(local,null),doc);const ack=integrateProfile(local,remote,{local:doc});assert.ok(!pendingProfile(ack));assert.deepEqual(integrateProfile(undefined,remote).local,doc);
+const renamed={...p,name:'Renommé'},edit=withLocalProfiles({[id]:ack},[renamed])[id];assert.deepEqual(plannedProfile(edit,remote),profileDoc(renamed));
+const updated={doc:profileDoc(renamed),sha:'b'};assert.deepEqual(integrateProfile(ack,updated).local,updated.doc);
+const second=loadProfileRecords({profiles:[{...p,id:other}]})[other];assert.equal(plannedProfile(second,null).id,other);
+const conflict=integrateProfile(edit,{doc:profileDoc({...p,name:'Distant'}),sha:'c'});assert.ok(conflict.conflict);assert.equal(conflict.local.name,'Renommé');assert.equal(resolveProfile(conflict,'remote').local.name,'Distant');assert.equal(resolveProfile(conflict,'local').local.name,'Renommé');assert.equal(resolveProfile(conflict,'local').sha,'c');
+assert.throws(()=>plannedProfile(resolveProfile(conflict,'local'),{doc:profileDoc({...p,name:'Encore'}),sha:'d'}));
+const deleted=withLocalProfiles({[id]:ack},[])[id];assert.deepEqual(plannedProfile(deleted,remote),tombstone(id));assert.equal(profilesFrom({[id]:integrateProfile(ack,{doc:tombstone(id),sha:'d'})}).length,0);
+assert.ok(integrateProfile(local,{doc:tombstone(id),sha:'d'}).conflict);assert.ok(integrateProfile(ack,null).conflict);assert.equal(resolveProfile(integrateProfile(ack,null),'remote'),null);
+// In-flight upload, local name/pose change and deletion must survive the ACK.
+assert.deepEqual(integrateProfile(edit,remote,{local:doc}).local,profileDoc(renamed));
+const freshDeleted=withLocalProfiles({[id]:local},[])[id];const rebaseDeleted=integrateProfile(freshDeleted,remote,{local:doc});assert.deepEqual(rebaseDeleted.local,tombstone(id));assert.ok(pendingProfile(rebaseDeleted));
+assert.equal(integrateProfile(freshDeleted,null),null);
+console.log('PASS per-actor create/update/delete, remote merge, explicit conflicts, SHA resolution and in-flight edit/deletion rebase');

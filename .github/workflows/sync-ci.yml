@@ -28,6 +28,7 @@ jobs:
           node Sync-App/tests/face-emotion.test.mjs
           node Sync-App/tests/face-sadness.test.mjs
           node Sync-App/tests/face-pose-editor.test.mjs
+          node Sync-App/tests/face-profile-sync.test.mjs
           node Sync-App/tests/face-rig.test.mjs
           node Sync-App/tests/face-head.test.mjs
           for file in Sync-App/face-*.mjs Sync-App/face-worker.js; do node --check "$file"; done
@@ -48,6 +49,8 @@ jobs:
         run: node Sync-App/tests/face-rig-browser.test.mjs
       - name: Facial readiness and timestamp test
         run: node Sync-App/tests/face-ready.test.mjs
+      - name: Facial profile synchronization across devices
+        run: node Sync-App/tests/face-profile-browser.test.mjs
       - name: Facial capture integration
         run: node Sync-App/tests/face-browser.test.mjs
       - name: Two-device browser integration

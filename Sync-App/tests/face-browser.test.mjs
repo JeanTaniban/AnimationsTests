@@ -3,18 +3,10 @@ import {chromium} from "playwright";
 import {createServer} from "node:http";
 import {readFile} from "node:fs/promises";
 import {resolve,extname} from "node:path";
-import {BLENDSHAPES,decodeFaceBlob,unpackFaceBlob} from "../face-data.mjs";
+import {decodeFaceBlob,unpackFaceBlob} from "../face-data.mjs";
 import {decodeAnimationBlob,animationValues,RIG_CHANNELS_V1} from "../face-animation.mjs";
 const dir=resolve("Sync-App"),types={".html":"text/html",".mjs":"text/javascript",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".webmanifest":"application/manifest+json"};
-const fakeVision=`export const FilesetResolver={forVisionTasks:async()=>({})};export const FaceLandmarker={createFromOptions:async()=>({detectForVideo(frame,stamp){
- const selected=globalThis.document?.getElementById("faceSetupPose")?.textContent,label=globalThis.__mimePose||(selected==="Peur"&&globalThis.__overlapSad?"Tristesse":selected),repeat=globalThis.__sadRepeat??1;
- const poses={"Visage neutre":[.008,.55],"A":[.25,.62],"É / È":[.08,.7],"I":[.03,.82],"O":[.11,.42],"U":[.035,.33],"OU":[.045,.30],"M / B / P":[0,.54],"L / LA":[.085,.56],"F / V":[.015,.56],"S / Z":[.018,.68],"CH / J":[.05,.45],"Surprise":[.28,.6]};
- const [gap,w]=poses[label]||(label?[.008,.55]:[.10+.085*Math.sin(stamp/300),.55]),x=.5,y=.64,scale=.35,p=Array.from({length:478},()=>({x,y,z:0})),point=(i,x,y)=>p[i]={x,y,z:0};
- point(33,x-scale/2,.42);point(263,x+scale/2,.42);const curve=label==="Tristesse"?.06*repeat:0,slope=label==="Tristesse"?-.08*repeat:label==="Colère"?.08:0;point(61,x-scale*w/2,y+curve*scale);point(291,x+scale*w/2,y+curve*scale);point(70,.31,.34);point(107,.44,.34+slope*scale);point(300,.69,.34);point(336,.56,.34+slope*scale);point(13,x,y-gap*scale/2);point(14,x,y+gap*scale/2);point(0,x,y-(gap+.04)*scale/2);point(17,x,y+(gap+.04)*scale/2);
- const smile={"Petit sourire":.28,"Sourire timide":.38,"Sourire moyen, lèvres fermées":.52,"Joie":.78,"Sourire exagéré":.95,"Visage neutre":.1}[label]??(label?.length ? .1 : .4+.25*Math.sin(stamp/500));
- const rot=.22*Math.sin(stamp/400),cs=Math.cos(rot),sn=Math.sin(rot);
- const matrix=label?[1,0,0,0,0,1,0,0,0,0,1,-50,0,0,0,1]:[cs,-sn,0,3*Math.sin(stamp/300),sn,cs,0,2*Math.sin(stamp/410),0,0,1,-50+3*Math.sin(stamp/550),0,0,0,1];
- return {faceLandmarks:[p],faceBlendshapes:[{categories:${JSON.stringify(BLENDSHAPES)}.map(categoryName=>({categoryName,score:categoryName==="jawOpen"?.5+.4*Math.sin(stamp/300):categoryName.startsWith("mouthSmile")?smile:label==="Yeux fermés"&&categoryName.startsWith("eyeBlink")?.9:label==="Colère"&&categoryName.startsWith("browDown")?.24:label==="Tristesse"&&categoryName==="browInnerUp"?.1+.13*repeat:label==="Tristesse"&&categoryName.startsWith("mouthFrown")?.1+.05*repeat:.1}))}],facialTransformationMatrixes:[{data:matrix}]};},close(){}})};`;
+import {fakeVision} from "./face-fixture.mjs";
 
 const server=createServer(async(req,res)=>{try{const p=new URL(req.url,"http://localhost").pathname;if(p==="/vendor/face/vision_bundle.mjs"){res.writeHead(200,{"Content-Type":"text/javascript"});res.end(fakeVision);return;}const f=resolve(dir,"."+ (p==="/" ? "/index.html":p));if(!f.startsWith(dir+"/"))throw Error("path");res.writeHead(200,{"Content-Type":types[extname(f)]||"application/octet-stream"});res.end(await readFile(f));}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
@@ -46,15 +38,15 @@ async function device(name){
  const ctx=await browser.newContext({permissions:["microphone","camera"],serviceWorkers:"block",viewport:{width:412,height:830},isMobile:true,hasTouch:true});
  await ctx.addInitScript(()=>{window.__faceRequests=[];window.__faceStreams=[];window.__micRequests=[];window.__micActual=[];window.__micStreams=[];window.__recordStreams=[];const Recorder=window.MediaRecorder;window.MediaRecorder=class extends Recorder{constructor(stream,options){super(stream,options);window.__recordStreams.push(stream);}};const gum=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getUserMedia=async constraints=>{if(constraints.video){window.__faceRequests.push(structuredClone(constraints));if(window.__denyCamera)throw new DOMException("Caméra refusée","NotAllowedError");const stream=await gum(constraints);window.__faceStreams.push(stream);return stream;}window.__micRequests.push(structuredClone(constraints));const stream=await gum(constraints);window.__micActual.push(stream.getAudioTracks()[0].getSettings());window.__micStreams.push(stream);return stream;};window.__audioStarts=0;window.__startArgs=[];const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){window.__audioStarts++;window.__startArgs.push(args);return start.apply(this,args);};});await ctx.route("https://api.github.com/**",r=>mock(r,name));
  const page=await ctx.newPage();page.on("pageerror",e=>failures.push(e.message));const answers=[];
- page.on("dialog",async d=>{if(!answers.length){failures.push("Unexpected dialog: "+d.message());await d.dismiss();return;}const a=answers.shift();if(a===null)await d.dismiss();else await d.accept(a);});
+ page.on("dialog",async d=>{if(d.message().startsWith("Synchroniser les profils faciaux")){await d.dismiss();return;}if(!answers.length){failures.push("Unexpected dialog: "+d.message());await d.dismiss();return;}const a=answers.shift();if(a===null)await d.dismiss();else await d.accept(a);});
  await page.goto(origin);await page.locator("#config").waitFor({state:"visible"});await page.locator("#name").fill(name);await page.locator("#token").fill("fake-test-token");await page.locator("#remember").check();await page.locator("#configForm button[type=submit]").click();
- await page.waitForFunction(()=>document.querySelector("#status").textContent==="Synchronisé");
+ await page.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Synchronisé"));
  return {ctx,page,answers};
 }
 async function click(d,id,answers=[]){d.answers.push(...answers);await d.page.locator("#"+id).click();}
 async function cursorSnapshot(page){return page.evaluate(()=>({time:document.querySelector("#position").value,left:document.querySelector("#timeline .cursor").style.left}));}
 async function assertClipMenu(page){const menu=page.locator("#contextMenu");await menu.waitFor({state:"visible"});assert.equal(await menu.locator("button").first().textContent(),"Édition");assert.equal(await menu.getByRole("button",{name:/mode édition/i}).count(),0);}
-async function settled(d){await d.page.waitForFunction(()=>document.querySelector("#status").textContent==="Synchronisé"&&!document.querySelector("#projects").disabled&&![...document.querySelector("#projects").options].some(o=>o.textContent.endsWith(" •")));}
+async function settled(d){await d.page.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Synchronisé")&&!document.querySelector("#projects").disabled&&![...document.querySelector("#projects").options].some(o=>o.textContent.endsWith(" •")));}
 async function synced(d,predicate){for(let i=0;i<8;i++){if(predicate()){await settled(d);return;}await click(d,"sync");await d.page.waitForTimeout(300);}assert.ok(predicate(),JSON.stringify(manifest()));await settled(d);}
 try{
  const a=await device("Alice"),b=await device("Bob");
@@ -85,7 +77,7 @@ try{
  async function profiles(change=false){return b.page.evaluate(async change=>{
   const db=await new Promise((ok,no)=>{const r=indexedDB.open("sync-animations-v1",1);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
   const data=await new Promise((ok,no)=>{const r=db.transaction("meta").objectStore("meta").get("face-profiles");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
-  if(change){const p=data.profiles.find(p=>p.id===data.active);delete p.calibration.sadnessPose;delete p.calibration.sadnessModel;p.calibration.v=3;delete p.samples;delete p.poseIds;await new Promise((ok,no)=>{const t=db.transaction("meta","readwrite");t.objectStore("meta").put(data,"face-profiles");t.oncomplete=ok;t.onerror=()=>no(t.error);});}
+  if(change){const p=data.profiles.find(p=>p.id===data.active);delete p.calibration.sadnessPose;delete p.calibration.sadnessModel;p.calibration.v=3;delete p.samples;delete p.poseIds;delete data.sync;await new Promise((ok,no)=>{const t=db.transaction("meta","readwrite");t.objectStore("meta").put(data,"face-profiles");t.oncomplete=ok;t.onerror=()=>no(t.error);});}
   db.close();return data;
  },change);}
  async function capturePose(label){await selectPose(label);await click(b,"faceSetupCapture");await b.page.locator("#faceSetupCapture:enabled").waitFor({timeout:10000});}
@@ -125,7 +117,7 @@ try{
  await click(b,"faceSetupClose");assert.equal(await b.page.locator("#faceSetup").textContent(),"Visage : Acteur 1");
  assert.equal(JSON.stringify(manifest()),unchanged);assert.ok(await b.page.evaluate(()=>window.__faceStreams.every(s=>s.getTracks().every(t=>t.readyState==="ended"))));
  await b.page.evaluate(()=>{window.Worker=window.__originalWorker;});await b.page.reload();await settled(b);await b.page.locator("#captureMode").selectOption("face");assert.equal(await b.page.locator("#faceSetup").textContent(),"Visage : Acteur 1");
- console.log("PASS two named calibration profiles, 36 poses each, landscape and portrait, persistent choice, camera closed and nothing published");
+ console.log("PASS two named calibration profiles, 36 poses each, landscape and portrait, persistent choice, camera closed, profile sharing declined and project unchanged");
  await b.page.setViewportSize({width:830,height:412});await b.page.locator("#captureMode").selectOption("face");
  assert.ok(await b.page.locator("#facePreviewToggle").isVisible());assert.equal(await b.page.locator("#facePreview").isVisible(),false);
  await b.page.locator("#position").fill("24");await b.page.locator("#position").press("Tab");

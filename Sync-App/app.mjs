@@ -3,13 +3,14 @@ import {decodeFaceBlob,compressFaceBlob,unpackFaceBlob,unpackPreview} from "./fa
 import {ALL_POSES,HEAD_POSES,setupPoses,summarizePose,buildCalibration,validCalibration,REQUIRED_POSES,VISEMES,editCalibrationPoses,recognizeCapturedPose,sadnessDiagnostics,emotionQuality} from "./face-calibration.mjs";
 import {drawFace,referencePose,faceRig} from "./face-preview.mjs";
 import {buildAnimationBlob,decodeAnimationBlob} from "./face-animation.mjs";
+import {PROFILE_ROOT,profileId,validateProfileDoc,profilesFrom,loadProfileRecords,withLocalProfiles,pendingProfile,plannedProfile,integrateProfile,resolveProfile} from "./face-profile-sync.mjs";
 (function browserApp(){
 "use strict";
 const $=id=>document.getElementById(id),copy=x=>structuredClone(x),uid=()=>crypto.randomUUID(),root="Sync-Data/projects",repo="JeanTaniban/AnimationsTests",branch="main",api="https://api.github.com/repos/"+repo;
 const labels={dialogue:"Dialogue",voiceover:"Voix off",vocal_note:"Commentaire vocal",text_note:"Commentaire écrit",facial:"Expressions faciales"};
 let config={name:"",color:"#3885e8",id:uid(),token:"",remember:false},records={},selected="",sceneId="",trackId="",position=0,zoom=45,db,busy=false,polling=false,recording=null,playing=null,timer,etag="",status="Local",persistChain=Promise.resolve(),monitorEnabled=false,lastPan=0,followSuspended=false,viewLeft=0,viewTop=0,suppressClickUntil=0,gesture=null,syncAgain=false,folderShas=new Map(),editMode=false,selectedClip='',drag=null,scrub=null,preparing=false,micPrefs=C.micPreset(),micLast=null;
 let captureMode="audio",lastAudioTrack="",facePreviewOpen=false,facePaint=0,playPreparing=false;const faceCache=new Map(),facePending=new Map(),faceFailures=new Set();
-let faceProfiles=[],activeFaceProfile="",setup=null,preparingFaceSession=null;
+let faceProfiles=[],faceProfileRecords={},activeFaceProfile="",setup=null,preparingFaceSession=null,profileSharing="",profileStorageError="",profilePersisting=false;
 function msg(s=""){ $("message").textContent=s;}
 function setStatus(s){status=s;$("status").textContent=s;$("foldScope").dataset.status=s;$("foldTop").dataset.alert=String(/conflit|erreur/i.test(s));}
 function fullProject(){return records[selected]?.local;}
@@ -38,7 +39,7 @@ function put(store,key,value){return new Promise((ok,no)=>{const t=db.transactio
 function persist(){const state=copy({records,selected,sceneId});persistChain=persistChain.catch(()=>{}).then(()=>put("meta","state",state));return persistChain;}
 function saveConfig(){const local={...config,token:config.remember?config.token:""};localStorage.setItem("sync-profile",JSON.stringify(local));}
 function schedule(){if(!polling&&config.token&&navigator.onLine)setStatus("Modifications en attente");clearTimeout(timer);timer=setTimeout(()=>sync(),2000);}
-function idle(){return !busy&&!recording&&!playing&&!drag&&!scrub&&!$("config").open&&!$("editor").open&&!$("micDialog").open&&!$("faceSetupDialog").open;}
+function idle(){return !busy&&!profilePersisting&&!recording&&!playing&&!drag&&!scrub&&!$("config").open&&!$("editor").open&&!$("micDialog").open&&!$("faceSetupDialog").open;}
 async function task(fn){if(!idle())return;busy=true;renderControls();try{await fn();}catch(e){msg(e.message||String(e));}finally{busy=false;render();}}
 const HISTORY_LIMIT=50;
 function historyOf(r){return r?.history||{undo:[],redo:[]};}
@@ -150,7 +151,7 @@ function bindMic(){
 }
 function normalPlayback(){return !!playing&&!playing.overdub&&!recording;}
 function canZoom(){return !!project()&&!busy&&!recording&&!drag&&!scrub&&!gesture?.moved&&!document.querySelector("dialog[open]")&&(!playing||normalPlayback()&&!playing.seeking);}
-function renderControls(){const p=project(),lock=busy||!!playing||!!recording,has=!!p;for(const id of ["projects","create","rename","archive","sync","play","record","import","note","addTrack","export","tracks","settings"])$(id).disabled=lock||(!has&&["rename","archive","play","record","import","note","addTrack","export","tracks"].includes(id));$("play").textContent=playPreparing?"Préparation…":"▶ Lecture";$("play").setAttribute("aria-busy",String(playPreparing));$("record").disabled=busy||(!recording&&!!playing)||!has;$("record").textContent=preparing?"Préparation…":recording?"■ Terminer":captureMode==="face"?"● Visage":captureMode==="both"?"● Micro + visage":"● Micro";$("record").classList.toggle("preparing",preparing);$("record").classList.toggle("recording",!!recording);$("stop").disabled=!playing||!!recording;$("micSettings").disabled=lock;$("monitor").disabled=lock;$("monitor").checked=monitorEnabled;$("rewind").disabled=lock||!has;const target=conflictTarget();$("resolve").hidden=!target;$("resolve").disabled=lock||!!(target?.resolution&&polling);$("resolve").textContent=target?.resolution?"Résolution en attente":"Résoudre le conflit";$("position").disabled=lock;$("zoom").disabled=busy||!!recording||!has||!!playing&&!normalPlayback();$("timeline").classList.toggle("view-playing",normalPlayback());renderEditControls();renderHistoryControls();renderSceneControls();renderFaceControls();}
+function renderControls(){const p=project(),lock=busy||!!playing||!!recording,has=!!p;for(const id of ["projects","create","rename","archive","sync","play","record","import","note","addTrack","export","tracks","settings"])$(id).disabled=lock||(!has&&["rename","archive","play","record","import","note","addTrack","export","tracks"].includes(id));$("play").textContent=playPreparing?"Préparation…":"▶ Lecture";$("play").setAttribute("aria-busy",String(playPreparing));$("record").disabled=busy||(!recording&&!!playing)||!has;$("record").textContent=preparing?"Préparation…":recording?"■ Terminer":captureMode==="face"?"● Visage":captureMode==="both"?"● Micro + visage":"● Micro";$("record").classList.toggle("preparing",preparing);$("record").classList.toggle("recording",!!recording);$("stop").disabled=!playing||!!recording;$("micSettings").disabled=lock;$("monitor").disabled=lock;$("monitor").checked=monitorEnabled;$("rewind").disabled=lock||!has;const target=conflictTarget(),profileConflict=profileConflictTarget();$("resolve").hidden=!target&&!profileConflict;$("resolve").disabled=lock||!!(target?.resolution&&polling)||!target&&!!profileConflict&&polling;$("resolve").textContent=target?.resolution?"Résolution en attente":"Résoudre le conflit";$("position").disabled=lock;$("zoom").disabled=busy||!!recording||!has||!!playing&&!normalPlayback();$("timeline").classList.toggle("view-playing",normalPlayback());renderEditControls();renderHistoryControls();renderSceneControls();renderFaceControls();}
 function headWidth(){return $("timeline").querySelector(".trackhead")?.offsetWidth||110;}
 function setPosition(n,forceInput=false){position=Math.min(86400,Math.max(0,Number(n)||0));const input=$("position");if(forceInput||document.activeElement!==input||input.disabled)input.value=position.toFixed(2);if(editMode)renderEditControls();const cur=$("timeline").querySelector(".cursor");if(cur)cur.style.left=headWidth()+position*zoom+"px";queueFacePaint();}
 function refreshNavigation(){
@@ -517,17 +518,77 @@ function integrate(results){
  if(project()?.archived&&!records[selected]?.conflict){selected="";trackId="";position=0;changed=true;}
  if(changed||before!==fullProject())render();else{refreshProjectList();renderControls();}
 }
-async function sync(force=false){
- if(polling){if(force)syncAgain=true;return;}
+function profileConflictTarget(){return Object.values(faceProfileRecords).find(r=>r.conflict);}
+const profilePending=()=>Object.values(faceProfileRecords).some(pendingProfile);
+function profileSyncLabel(){
+ if(profileStorageError)return "Erreur de stockage des profils : "+profileStorageError;
+ if(profileConflictTarget())return "Conflit de profil · résoudre depuis Sync.";
+ if(!config.token)return "Profils locaux · configure GitHub pour synchroniser.";
+ if(!navigator.onLine)return "Profils locaux · hors connexion.";
+ if(profilePending())return profileSharing==="accepted"?"Profils à synchroniser à la fermeture.":"Profils locaux · autorisation de partage requise (Sync).";
+ return polling?"Vérification des profils GitHub…":status.startsWith("Erreur")?"Profils locaux · synchronisation à vérifier.":"Profils synchronisés via GitHub (dépôt public).";
+}
+function authorizeProfileSharing(manual=false){
+ if(!profilePending()||profileSharing==="accepted"||profileSharing==="declined"&&!manual)return;
+ const accepted=window.confirm("Synchroniser les profils faciaux sur GitHub PUBLIC ? Le nom, les réglages et les mesures numériques des poses seront visibles dans le dépôt et son historique. Aucune photo ni vidéo. Autorise uniquement les personnes consentantes.");
+ profileSharing=accepted?"accepted":"declined";localStorage.setItem("sync-face-profile-sharing",profileSharing);
+}
+async function persistFaceRecords(next,active=activeFaceProfile){
+ if(profilePersisting)throw Error("Sauvegarde des profils en cours");
+ profilePersisting=true;renderFaceControls();
+ try{const profiles=profilesFrom(next),selected=profiles.some(p=>p.id===active)?active:"";
+  await put("meta","face-profiles",{profiles,active:selected,sync:{version:1,records:next}});
+  faceProfileRecords=next;faceProfiles=profiles;activeFaceProfile=selected;
+ }finally{profilePersisting=false;renderFaceControls();}
+}
+async function syncProfileSnapshot(snapshot,token,allowWrite,issues){
+ if(profileStorageError)return [];
+ const response=await gh(contents(PROFILE_ROOT)+"?ref="+branch,{allow404:true}),list=response.status===404?[]:await response.json();
+ if(!Array.isArray(list)||list.length>=1000)throw Error("Liste des profils distante invalide ou trop grande");
+ const files=new Map();for(const f of list){if(f.type!=="file"||!f.name.endsWith(".json"))continue;const id=f.name.slice(0,-5);if(profileId(id))files.set(id,f);}
+ const results=[];
+ for(const id of new Set([...Object.keys(snapshot),...files.keys()])){
+  const r=snapshot[id],file=files.get(id),path=PROFILE_ROOT+"/"+id+".json";
+  try{
+   if(config.token!==token)throw Error("Configuration modifiée");
+   let remote=null;
+   if(file){
+    // The directory SHA is the blob SHA. Reuse an already validated copy.
+    if(file.sha&&file.sha===r?.sha&&r.base)remote={doc:r.base,sha:r.sha};
+    else if(file.sha&&file.sha===r?.remote?.sha)remote=r.remote;
+    else{const m=await readFile(path,true);if(!m||typeof m.sha!=="string"||!m.sha||typeof m.content!=="string")throw Error("Profil distant modifié ou illisible ; réessai");remote={doc:validateProfileDoc(JSON.parse(dec(m.content)),id),sha:m.sha};}
+   }
+   results.push({id,remote});
+   if(!allowWrite)continue;
+   let draft;try{draft=plannedProfile(r,remote);}catch(e){continue;}
+   if(!draft||C.eq(draft,remote?.doc))continue;
+   if(config.token!==token)throw Error("Configuration modifiée");
+   const sha=await writeFile(path,enc(JSON.stringify(validateProfileDoc(draft,id))+"\n"),remote?.sha);if(typeof sha!=="string"||!sha)throw Error("Confirmation GitHub invalide ; réessai");
+   results[results.length-1]={id,remote:{doc:copy(draft),sha},ack:{local:copy(r.local)}};
+  }catch(e){issues.push("Profil "+(r?.local?.name||id)+" : "+e.message);}
+ }
+ return results;
+}
+async function integrateProfiles(results){
+ if(!results.length)return;
+ const next=copy(faceProfileRecords);
+ for(const {id,remote,ack} of results){const r=integrateProfile(next[id],remote,ack);if(r)next[id]=r;else delete next[id];}
+ if(!C.eq(next,faceProfileRecords))await persistFaceRecords(next);
+}
+async function sync(force=false,manual=false){
+ if(polling){if(force)syncAgain=true;if(manual&&idle()&&config.token&&navigator.onLine)authorizeProfileSharing(true);return;}
  if(!idle())return;
  if(!config.token){setStatus("Local · token absent");return;}if(!navigator.onLine){setStatus("Hors connexion");return;}
- polling=true;renderControls();const token=config.token,snapshot=copy(records),results=new Map(),issues=[],nextFolders=new Map(folderShas);let newTag=etag;
+ authorizeProfileSharing(manual);
+ polling=true;renderControls();const token=config.token,snapshot=copy(records),profileSnapshot=copy(faceProfileRecords),results=new Map(),issues=[],nextFolders=new Map(folderShas);let newTag=etag,profileResults=[];
  try{
   await persistChain;
   const ref=await gh("/git/ref/heads/"+branch,{tag:force?"":etag});
   const changed=ref.status!==304;newTag=ref.headers.get("ETag")||etag;
-  if(!changed&&!force&&!Object.values(snapshot).some(r=>r.resolution||r.dirty&&!r.conflict))return;
+  if(!changed&&!force&&!Object.values(snapshot).some(r=>r.resolution||r.dirty&&!r.conflict)&&!(profileSharing==="accepted"&&Object.values(profileSnapshot).some(pendingProfile)))return;
   setStatus("Synchronisation…");
+  // Profile errors must not block synchronization of projects and recordings.
+  try{profileResults=await syncProfileSnapshot(profileSnapshot,token,profileSharing==="accepted",issues);}catch(e){issues.push("Profils : "+e.message);}
   const remotes=new Map();
   if(changed||force){
    const dir=await gh(contents(root)+"?ref="+branch,{allow404:true}),list=dir.status===404?[]:await dir.json();
@@ -576,14 +637,14 @@ async function sync(force=false){
  }catch(e){issues.push(e.message);}
  finally{
   try{
-   if(results.size){await waitToIntegrate();if(config.token===token){integrate([...results.values()]);await persist();}}
+   if(results.size||profileResults.length){await waitToIntegrate();if(config.token===token){if(results.size){integrate([...results.values()]);await persist();}await integrateProfiles(profileResults);}}
    if(config.token===token){etag=issues.length?"":newTag;folderShas=issues.length?new Map():nextFolders;}
    else{etag="";folderShas.clear();syncAgain=true;}
   }catch(e){issues.push(e.message);etag="";folderShas.clear();}
   polling=false;renderControls();
-  const conflicts=Object.values(records).filter(r=>r.conflict),pending=Object.values(records).some(r=>r.resolution),dirty=Object.values(records).some(r=>r.resolution||r.dirty&&!r.conflict);
-  setStatus(!navigator.onLine?"Hors connexion":issues.length?"Erreur · réessai":pending?"Résolution en attente":conflicts.length?"Conflit · brouillon conservé":dirty?"Modifications en attente":config.token?"Synchronisé":"Local · token absent");
-  if(conflicts.length||issues.length)msg([...conflicts.map(r=>r.local.name+" — "+r.conflict),...issues].join("\n"));
+  const conflicts=Object.values(records).filter(r=>r.conflict),profileConflicts=Object.values(faceProfileRecords).filter(r=>r.conflict),pending=Object.values(records).some(r=>r.resolution),dirty=Object.values(records).some(r=>r.resolution||r.dirty&&!r.conflict)||profileSharing==="accepted"&&profilePending();
+  setStatus(!navigator.onLine?"Hors connexion":issues.length?"Erreur · réessai":pending?"Résolution en attente":(conflicts.length||profileConflicts.length)?"Conflit · brouillon conservé":dirty?"Modifications en attente":config.token?(profilePending()&&profileSharing!=="accepted"?"Synchronisé · profils locaux":"Synchronisé"):"Local · token absent");
+  if(conflicts.length||profileConflicts.length||issues.length)msg([...conflicts.map(r=>r.local.name+" — "+r.conflict),...profileConflicts.map(r=>"Profil "+(r.local.name||r.remote?.doc?.name||r.local.id)+" — "+r.conflict),...issues].join("\n"));
   if(syncAgain||(!issues.length&&dirty)){const forceNext=syncAgain;syncAgain=false;clearTimeout(timer);timer=setTimeout(()=>sync(forceNext),2000);}
  }
 }
@@ -601,13 +662,20 @@ async function queueResolution(r,choice){
  schedule();setStatus(choice==="delete"?"Suppression en attente":"Résolution en attente");
  msg(choice==="delete"?"Projet retiré de la liste ; synchronisation en attente.":"Choix enregistré. La prochaine synchronisation appliquera cette version.");
 }
-function askResolution(r){
- const dialog=$("conflictDialog");$("conflictProject").textContent=r.local.name;
+function askResolution(r,profile=false){
+ const dialog=$("conflictDialog");$("conflictProject").textContent=profile?"Profil facial : "+(r.local.name||r.remote?.doc?.name||r.local.id):r.local.name;
+ $("conflictDescription").textContent=profile?"Choisis la version complète de ce profil (calibration et poses). Les deux versions sont conservées en sauvegarde locale.":"Choisissez la version complète du projet à conserver. Il n’y aura pas de fusion entre les deux.";
+ $("conflictRemoteHint").textContent=profile?"Conserve la version GitHub de ce profil, ou sa suppression.":"Remplace ce projet local par la dernière version GitHub. Si elle a disparu, retire le projet local.";
+ $("conflictLocalHint").textContent=profile?"Publie la version de ce profil sur cet appareil, sans modifier les autres profils.":"Remplace la version GitHub de ce projet par celle de cet appareil, sans modifier les autres projets.";
  return new Promise(resolve=>{let choice=null;const finish=v=>{choice=v;dialog.close();};$("takeRemote").onclick=()=>finish("remote");$("takeLocal").onclick=()=>finish("local");$("cancelConflict").onclick=()=>finish(null);dialog.onclose=()=>resolve(choice);dialog.showModal();});
 }
 async function resolveConflict(){
- const r=conflictTarget();if(!r||r.resolution&&polling)return;
- const choice=await askResolution(r);if(choice)await queueResolution(r,choice);
+ const r=conflictTarget();if(r){if(r.resolution&&polling)return;const choice=await askResolution(r);if(choice)await queueResolution(r,choice);return;}
+ const profile=profileConflictTarget();if(!profile||polling)return;
+ const choice=await askResolution(profile,true);if(!choice)return;
+ const id=profile.local.id,next=copy(faceProfileRecords);await put("meta","backup-profile-"+id+"-"+uid(),profile);
+ const resolved=resolveProfile(profile,choice);if(resolved)next[id]=resolved;else delete next[id];
+ await persistFaceRecords(next);etag="";schedule();if(choice==="local"&&profileSharing!=="accepted")msg("Version locale conservée. Autorise son partage via Sync pour la publier.");
 }
 function extension(file,type){const m=(file?.name||"").match(/\.(webm|ogg|wav|mp3|m4a|aac|flac|mp4)$/i);if(m)return m[1].toLowerCase();if(type.includes("webm"))return "webm";if(type.includes("ogg"))return "ogg";if(type.includes("mp4"))return "m4a";if(type.includes("wav"))return "wav";if(type.includes("mpeg"))return "mp3";throw Error("Format audio non pris en charge");}
 async function durationOf(blob){const ac=new AudioContext();try{return (await ac.decodeAudioData(await blob.arrayBuffer())).duration;}finally{await ac.close();}}
@@ -623,11 +691,13 @@ function renderFaceControls(){
  if(!C.eq([...node.options].map(o=>[o.value,o.textContent]),targets))options(node,targets,value);
  node.disabled=$("captureMode").disabled;$("faceTargetWrap").hidden=captureMode!=="both"||!tracks.length;
  if(captureMode==="face")$("micSettings").disabled=true;
- const setupButton=$("faceSetup"),profile=faceProfiles.find(p=>p.id===activeFaceProfile);setupButton.hidden=!has||captureMode==="audio";setupButton.disabled=$("captureMode").disabled;setupButton.textContent=profile?"Visage : "+profile.name:"Setup visage";setupButton.title="Setup facial recognition · "+(profile?.name||"Non calibré");
+ const setupButton=$("faceSetup"),profile=faceProfiles.find(p=>p.id===activeFaceProfile);setupButton.hidden=!has||captureMode==="audio";setupButton.disabled=$("captureMode").disabled||profilePersisting;setupButton.textContent=profile?"Visage : "+profile.name:"Setup visage";setupButton.title="Setup facial recognition · "+(profile?.name||"Non calibré");
  queueFacePaint();
 }
 async function saveProfiles(profiles,active){
- await put("meta","face-profiles",{profiles,active});faceProfiles=profiles;activeFaceProfile=active;renderFaceControls();
+ if(profileStorageError)throw Error("Profils : stockage local non récupérable ; anciens profils préservés.");
+ const next=withLocalProfiles(faceProfileRecords,profiles),changed=!C.eq(next,faceProfileRecords);
+ await persistFaceRecords(next,active);if(changed)schedule();
 }
 function setupStatus(text){$("faceSetupStatus").textContent=text;}
 const poseAnimations=new WeakMap();
@@ -643,7 +713,8 @@ function poseLabel(id){return ALL_POSES.find(p=>p.id===id)?.label||id;}
 function quality(p){return emotionQuality(p?.emotion,p?.sadnessModel,p?.sadnessPose);}
 function showProfileManager(){
  $("faceProfileManager").hidden=false;$("faceSetupWizard").hidden=true;$("faceSetupClose").textContent="Fermer";$("faceSetupClose").disabled=false;
- options($("faceProfileSelect"),[["","Sans calibration"],...faceProfiles.map(p=>[p.id,p.name])],activeFaceProfile);
+ options($("faceProfileSelect"),[["","Sans calibration"],...faceProfiles.map(p=>[p.id,p.name+(faceProfiles.some(x=>x.id!==p.id&&x.name.toLocaleLowerCase()===p.name.toLocaleLowerCase())?" · "+p.id.slice(0,6):"")])],activeFaceProfile);
+ $("faceProfileSyncStatus").textContent=profileSyncLabel();
  const profile=faceProfiles.find(p=>p.id===activeFaceProfile);$("faceProfileName").value=profile?.name||"";
  for(const id of ["faceProfileEdit","faceProfileRename","faceProfileDelete"])$(id).disabled=!profile;
  const count=Object.keys(profile?.samples||{}).length;
@@ -684,7 +755,7 @@ function endSetup(){
  const s=setup;setup=null;s?.camera?.close();
 }
 async function beginSetup(existing){
- const name=existing?.name||setupName();if(faceProfiles.some(p=>p.name.toLocaleLowerCase()===name.toLocaleLowerCase()&&p.id!==existing?.id))throw Error("Ce nom de profil existe déjà.");
+ const name=existing?.name||setupName();if(!existing&&faceProfiles.some(p=>p.name.toLocaleLowerCase()===name.toLocaleLowerCase()))throw Error("Ce nom de profil existe déjà.");
  // Keep the original guided 36 poses for new profiles. Other references are
  // available, but not required; older profiles have no recoverable pose IDs.
  const required=existing?(existing.poseIds||REQUIRED_POSES.map(p=>p.id)).filter(id=>ALL_POSES.some(p=>p.id===id)):setupPoses().map(p=>p.id);
@@ -718,18 +789,18 @@ function testPoseText(s,frames,measured){
  return text;
 }
 function bindFaceSetup(){
- const dialog=$("faceSetupDialog"),action=fn=>async()=>{try{await fn();}catch(e){setupStatus(e.message);}};
+ const dialog=$("faceSetupDialog"),action=fn=>async()=>{if(profilePersisting)return;try{await fn();}catch(e){setupStatus(e.message);}};
  const leave=()=>!setup?.changed.size||window.confirm("Quitter sans enregistrer les poses modifiées ?");
  $("faceSetup").onclick=()=>{if(!idle())return;showProfileManager();dialog.showModal();};
- $("faceSetupClose").onclick=()=>{if(setup){if(!setup.capturing&&leave()){endSetup();showProfileManager();}}else dialog.close();};
- dialog.oncancel=e=>{if(setup?.capturing||!leave())e.preventDefault();};
- dialog.onclose=()=>{endSetup();renderControls();};
+ $("faceSetupClose").onclick=()=>{if(profilePersisting)return;if(setup){if(!setup.capturing&&leave()){endSetup();showProfileManager();}}else dialog.close();};
+ dialog.oncancel=e=>{if(profilePersisting||setup?.capturing||!leave())e.preventDefault();};
+ dialog.onclose=()=>{endSetup();renderControls();if(profilePending()){if(polling)syncAgain=true;else sync();}};
  $("faceProfileSelect").onchange=action(async()=>{await saveProfiles(faceProfiles,$("faceProfileSelect").value);showProfileManager();});
  $("faceProfileNew").onclick=action(()=>beginSetup(null));
  $("faceProfileEdit").onclick=action(()=>beginSetup(faceProfiles.find(p=>p.id===activeFaceProfile)));
  $("faceSetupAnimate").onclick=()=>{if(setup)paintReference($("faceSetupReference"),setup.poses[setup.index].id,true);};
  $("faceProfileRename").onclick=action(async()=>{const name=setupName();if(faceProfiles.some(p=>p.id!==activeFaceProfile&&p.name.toLocaleLowerCase()===name.toLocaleLowerCase()))throw Error("Ce nom existe déjà.");await saveProfiles(faceProfiles.map(p=>p.id===activeFaceProfile?{...p,name}:p),activeFaceProfile);showProfileManager();});
- $("faceProfileDelete").onclick=action(async()=>{if(!window.confirm("Supprimer ce profil local ? Les prises existantes restent inchangées."))return;await saveProfiles(faceProfiles.filter(p=>p.id!==activeFaceProfile),"");showProfileManager();});
+ $("faceProfileDelete").onclick=action(async()=>{if(!window.confirm("Supprimer ce profil de tous les appareils après synchronisation ? Les prises et l’historique Git restent inchangés."))return;await saveProfiles(faceProfiles.filter(p=>p.id!==activeFaceProfile),"");showProfileManager();});
  $("faceSetupStep").onchange=()=>{if(setup&&!setup.capturing){setup.index=Number($("faceSetupStep").value);renderSetupPose();}};
  $("faceSetupCapture").onclick=action(async()=>{const s=setup;if(!s?.ready||s.capturing)return;s.capturing=true;renderSetupPose();$("faceSetupTestResult").hidden=true;setupStatus("Garde la pose…");
   try{
@@ -1010,7 +1081,7 @@ function stop(){if(!playing)return;const p=playing;playing=null;followSuspended=
 function download(name,data){const a=el("a");const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:"application/json"}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 async function init(){
 if(navigator.locks){let ready;const acquired=new Promise(resolve=>ready=resolve);navigator.locks.request("sync-animations-v1",{ifAvailable:true},async lock=>{ready(!!lock);if(lock)await new Promise(()=>{});}).catch(()=>ready(true));if(!await acquired){document.querySelectorAll("button,input,select").forEach(e=>e.disabled=true);setStatus("Autre onglet actif");msg("Fermez l’autre onglet Sync puis rechargez cette page.");return;}}
-db=await openDB();const savedProfiles=await get("meta","face-profiles");if(savedProfiles&&Array.isArray(savedProfiles.profiles)){faceProfiles=savedProfiles.profiles.filter(p=>p&&typeof p.id==="string"&&typeof p.name==="string"&&validCalibration(p.calibration));activeFaceProfile=faceProfiles.some(p=>p.id===savedProfiles.active)?savedProfiles.active:"";}bindFaceSetup();try{const c=JSON.parse(localStorage.getItem("sync-profile")||"null");if(c)config={...config,...c};monitorEnabled=localStorage.getItem("sync-monitor")==="true";micPrefs=C.micPrefs(JSON.parse(localStorage.getItem("sync-mic-v1")||"null"));}catch(_){}const state=await get("meta","state");if(state){records=state.records||{};selected=state.selected||"";sceneId=state.sceneId||"";}if(!records[selected])selected=Object.keys(records).find(k=>!records[k].local.archived)||"";
+db=await openDB();const savedProfiles=await get("meta","face-profiles");try{faceProfileRecords=loadProfileRecords(savedProfiles);faceProfiles=profilesFrom(faceProfileRecords);}catch(e){profileStorageError=e.message;faceProfiles=(savedProfiles?.profiles||[]).filter(p=>p&&typeof p.id==="string"&&typeof p.name==="string"&&validCalibration(p.calibration));}activeFaceProfile=faceProfiles.some(p=>p.id===savedProfiles?.active)?savedProfiles.active:"";profileSharing=localStorage.getItem("sync-face-profile-sharing")||"";bindFaceSetup();try{const c=JSON.parse(localStorage.getItem("sync-profile")||"null");if(c)config={...config,...c};monitorEnabled=localStorage.getItem("sync-monitor")==="true";micPrefs=C.micPrefs(JSON.parse(localStorage.getItem("sync-mic-v1")||"null"));}catch(_){}const state=await get("meta","state");if(state){records=state.records||{};selected=state.selected||"";sceneId=state.sceneId||"";}if(!records[selected])selected=Object.keys(records).find(k=>!records[k].local.archived)||"";
 $("settings").onclick=()=>{$("name").value=config.name;$("color").value=config.color;$("token").value=config.token;$("remember").checked=config.remember;$("config").showModal();};$("closeConfig").onclick=()=>{$("config").close();queueWavePaint();};$("configForm").onsubmit=e=>{e.preventDefault();config={...config,name:$("name").value.trim(),color:$("color").value,token:$("token").value.trim(),remember:$("remember").checked};saveConfig();etag="";folderShas.clear();$("config").close();queueWavePaint();sync(true);};
 $("projects").onchange=()=>task(async()=>{choose($("projects").value);await persist();});
  $("scenes").onchange=()=>task(async()=>{chooseScene($("scenes").value);await persist();});
@@ -1019,7 +1090,7 @@ $("projects").onchange=()=>task(async()=>{choose($("projects").value);await pers
 $("create").onclick=()=>task(async()=>{const v=await ask("Nouveau projet",[{key:"name",label:"Nom du projet",value:""}],{submit:"Créer"});if(!v?.name.trim())return;const p=makeProject(v.name.trim());records[p.id]={local:p,base:null,sha:null,dirty:true};choose(p.id);await persist();schedule();});
 $("rename").onclick=()=>task(async()=>{const v=await ask("Renommer le projet",[{key:"name",label:"Nom du projet",value:project().name}]);if(v?.name.trim())await editFull(p=>{p.name=v.name.trim();return p;});});
 $("archive").onclick=()=>task(async()=>{const r=records[selected];if(!r)return;document.querySelector(".projectmenu").open=false;if(await confirmAction("Supprimer le projet ?","« "+r.local.name+" » disparaîtra de Sync sur tous les appareils après synchronisation. Les audios et l’historique Git seront conservés.","Supprimer"))await queueResolution(r,"delete");});
-$("sync").onclick=()=>sync(true);$("resolve").onclick=()=>task(resolveConflict);$("rewind").onclick=()=>{setPosition(0);navigateTo(0);lastPan=0;};
+$("sync").onclick=()=>sync(true,true);$("resolve").onclick=()=>task(resolveConflict);$("rewind").onclick=()=>{setPosition(0);navigateTo(0);lastPan=0;};
 $("tracks").onchange=()=>{trackId=$("tracks").value;render();};$("position").onchange=()=>{setPosition(Number($("position").value),true);render();followCursor(true);};$("zoom").oninput=()=>changeZoom(Number($("zoom").value));
 $("addTrack").onclick=()=>task(async()=>{const v=await ask("Ajouter une piste",[{key:"type",label:"Type",kind:"select",value:"dialogue",options:Object.entries(labels)},{key:"name",label:"Nom (facultatif)",required:false,value:""}],{submit:"Ajouter"});if(!v)return;const id=uid();await edit(p=>p.tracks.push({id,type:v.type,name:v.name.trim()||labels[v.type],order:Math.max(-1,...p.tracks.map(t=>t.order))+1,volume:1,muted:false,solo:false}));trackId=id;});
 $("note").onclick=()=>task(async()=>{const c=clipInfo(needTrack(true)),v=await ask("Nouveau commentaire",[{key:"text",label:"Commentaire",kind:"textarea",value:""},...clipMetadataFields(),{key:"duration",label:"Durée (s)",kind:"number",min:.01,max:86400,value:3}],{submit:"Ajouter"});if(v?.text.trim())await edit(p=>p.clips.push(C.withClipMetadata({...c,text:v.text,duration:v.duration},v)));});
