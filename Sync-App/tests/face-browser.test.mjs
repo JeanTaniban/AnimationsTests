@@ -7,7 +7,7 @@ import {BLENDSHAPES,decodeFaceBlob,unpackFaceBlob} from "../face-data.mjs";
 import {decodeAnimationBlob,animationValues,RIG_CHANNELS_V1} from "../face-animation.mjs";
 const dir=resolve("Sync-App"),types={".html":"text/html",".mjs":"text/javascript",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".webmanifest":"application/manifest+json"};
 const fakeVision=`export const FilesetResolver={forVisionTasks:async()=>({})};export const FaceLandmarker={createFromOptions:async()=>({detectForVideo(frame,stamp){
- const label=globalThis.document?.getElementById("faceSetupPose")?.textContent,repeat=globalThis.__sadRepeat??1;
+ const selected=globalThis.document?.getElementById("faceSetupPose")?.textContent,label=globalThis.__mimePose||(selected==="Peur"&&globalThis.__overlapSad?"Tristesse":selected),repeat=globalThis.__sadRepeat??1;
  const poses={"Visage neutre":[.008,.55],"A":[.25,.62],"É / È":[.08,.7],"I":[.03,.82],"O":[.11,.42],"U":[.035,.33],"OU":[.045,.30],"M / B / P":[0,.54],"L / LA":[.085,.56],"F / V":[.015,.56],"S / Z":[.018,.68],"CH / J":[.05,.45],"Surprise":[.28,.6]};
  const [gap,w]=poses[label]||(label?[.008,.55]:[.10+.085*Math.sin(stamp/300),.55]),x=.5,y=.64,scale=.35,p=Array.from({length:478},()=>({x,y,z:0})),point=(i,x,y)=>p[i]={x,y,z:0};
  point(33,x-scale/2,.42);point(263,x+scale/2,.42);const curve=label==="Tristesse"?.06*repeat:0,slope=label==="Tristesse"?-.08*repeat:label==="Colère"?.08:0;point(61,x-scale*w/2,y+curve*scale);point(291,x+scale*w/2,y+curve*scale);point(70,.31,.34);point(107,.44,.34+slope*scale);point(300,.69,.34);point(336,.56,.34+slope*scale);point(13,x,y-gap*scale/2);point(14,x,y+gap*scale/2);point(0,x,y-(gap+.04)*scale/2);point(17,x,y+(gap+.04)*scale/2);
@@ -70,52 +70,58 @@ try{
  await b.page.locator("#captureMode").selectOption("face");
  await b.page.evaluate(()=>{window.__originalWorker=window.Worker;window.Worker=undefined;});
  await click(b,"faceSetup");let unchanged=JSON.stringify(manifest());
- await click(b,"faceProfileDemo");assert.equal(await b.page.locator("#faceDemoPose option").count(),54);
- const demo=()=>b.page.locator("#faceDemoCanvas").evaluate(c=>c.toDataURL());const demoA=await demo();await b.page.locator("#faceDemoPose").selectOption("m");assert.notEqual(await demo(),demoA);
- await click(b,"faceDemoAnimate");await b.page.waitForTimeout(800);assert.notEqual(await demo(),demoA);await b.page.locator("#faceDemoPose").selectOption("headMoveUp");assert.ok(Number(await b.page.locator("#faceDemoCanvas").getAttribute("data-head-y"))<-.8);await b.page.locator("#faceDemoPose").selectOption("smileHuge");assert.ok(Number(await b.page.locator("#faceDemoCanvas").getAttribute("data-smile"))>.9);assert.equal(await b.page.evaluate(()=>window.__faceRequests.length),0);await click(b,"faceDemoBack");
- console.log("PASS 54-pose preview gallery without camera");
+ const selectPose=async label=>{const option=await b.page.locator("#faceSetupStep option").evaluateAll((opts,label)=>opts.find(o=>o.textContent.endsWith(" · "+label))?.value,label);assert.ok(option!==undefined,"Pose absent: "+label);await b.page.locator("#faceSetupStep").selectOption(option);};
  async function createProfile(name){
   await b.page.locator("#faceProfileName").fill(name);await click(b,"faceProfileNew");await b.page.locator("#faceSetupCapture:enabled").waitFor({timeout:20000});
-  const total=await b.page.locator("#faceSetupStep option").count();assert.equal(total,36);assert.ok(await b.page.locator("#faceSetupReference").isVisible()&&await b.page.locator("#faceSetupCanvas").isVisible());
+  assert.equal(await b.page.locator("#faceSetupStep option").count(),54);
+  const total=Number(await b.page.locator("#faceSetupProgress").getAttribute("max"));assert.equal(total,36);assert.ok(await b.page.locator("#faceSetupReference").isVisible()&&await b.page.locator("#faceSetupCanvas").isVisible());
   assert.equal(await b.page.locator("#faceSetupReference").getAttribute("data-valid"),"true");
+  if(name==="Acteur 1"){await selectPose("Déplacement vers le haut");assert.ok(Number(await b.page.locator("#faceSetupReference").getAttribute("data-head-y"))<-.8);await selectPose("Sourire exagéré");assert.ok(Number(await b.page.locator("#faceSetupReference").getAttribute("data-smile"))>.9);await selectPose("Visage neutre");}
   for(let n=0;n<total;n++){await click(b,"faceSetupCapture");await b.page.waitForFunction(n=>Number(document.querySelector("#faceSetupProgress").value)===n,n+1,{timeout:10000});}
   await click(b,"faceSetupSave");await b.page.locator("#faceProfileManager").waitFor({state:"visible"});assert.equal(await b.page.locator("#faceProfileName").inputValue(),name);
  }
  await createProfile("Acteur 1");const one=await b.page.locator("#faceProfileSelect").inputValue();await b.page.setViewportSize({width:830,height:412});await createProfile("Acteur 2");const two=await b.page.locator("#faceProfileSelect").inputValue();assert.notEqual(one,two);
  await b.page.locator("#faceProfileSelect").selectOption(one);await b.page.waitForFunction(()=>document.querySelector("#faceProfileName").value==="Acteur 1");
- // Simulate an existing V0.25 device and upgrade only the expression poses.
  async function profiles(change=false){return b.page.evaluate(async change=>{
   const db=await new Promise((ok,no)=>{const r=indexedDB.open("sync-animations-v1",1);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
   const data=await new Promise((ok,no)=>{const r=db.transaction("meta").objectStore("meta").get("face-profiles");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
-  if(change){const p=data.profiles.find(p=>p.id===data.active);delete p.calibration.sadnessModel;if(change==="v3"){p.calibration.v=3;}else{delete p.calibration.emotion;p.calibration.v=2;}await new Promise((ok,no)=>{const t=db.transaction("meta","readwrite");t.objectStore("meta").put(data,"face-profiles");t.oncomplete=ok;t.onerror=()=>no(t.error);});}
+  if(change){const p=data.profiles.find(p=>p.id===data.active);delete p.calibration.sadnessPose;delete p.calibration.sadnessModel;p.calibration.v=3;delete p.samples;delete p.poseIds;await new Promise((ok,no)=>{const t=db.transaction("meta","readwrite");t.objectStore("meta").put(data,"face-profiles");t.oncomplete=ok;t.onerror=()=>no(t.error);});}
   db.close();return data;
  },change);}
- await click(b,"faceSetupClose");const before=await profiles(true);await b.page.reload();await settled(b);await b.page.locator("#captureMode").selectOption("face");
- await b.page.evaluate(()=>{window.__originalWorker=window.Worker;window.Worker=undefined;});
- await click(b,"faceSetup");assert.match(await b.page.locator("#faceSetupStatus").textContent(),/ancien algorithme/);await click(b,"faceProfileEmotions");await b.page.locator("#faceSetupCapture:enabled").waitFor({timeout:20000});
- const quickTotal=await b.page.locator("#faceSetupStep option").count();assert.equal(quickTotal,11);
- for(let n=0;n<quickTotal;n++){await click(b,"faceSetupCapture");await b.page.waitForFunction(n=>Number(document.querySelector("#faceSetupProgress").value)===n,n+1,{timeout:10000});}
- await b.page.locator("#faceSetupSave:enabled").waitFor();await b.page.locator("#faceSetupStep").selectOption("1");await b.page.waitForFunction(()=>document.querySelector("#faceSetupLevels").textContent.includes("Nouveau profil")&&Number(document.querySelector("#faceSetupCanvas").dataset.anger)>.9);await b.page.locator("#faceSetupStep").selectOption("2");await b.page.waitForFunction(()=>Number(document.querySelector("#faceSetupCanvas").dataset.sadness)>.9);
- await click(b,"faceSetupSave");await b.page.locator("#faceProfileManager").waitFor({state:"visible"});const after=await profiles();assert.equal(after.active,one);
- const upgraded=after.profiles.find(p=>p.id===one).calibration,{emotion,sadnessModel,...rest}=upgraded;assert.equal(upgraded.v,4);assert.ok(sadnessModel);assert.ok(emotion.anger.length&&emotion.sadness.length);assert.deepEqual({...rest,v:2},before.profiles.find(p=>p.id===one).calibration);assert.deepEqual(after.profiles.find(p=>p.id===two),before.profiles.find(p=>p.id===two));
- console.log("PASS V0.25 profile quick upgrade in landscape, live personalized scores, other profile and lips/smiles preserved");
- // Existing V0.26 profile is still recognized; test its imperfect repeated pose
- // without any capture or database write, then optionally refit sadness only.
- await click(b,"faceSetupClose");const oldV3=await profiles("v3");await b.page.reload();await settled(b);await b.page.locator("#captureMode").selectOption("face");
- await b.page.evaluate(()=>{window.__originalWorker=window.Worker;window.Worker=undefined;window.__sadRepeat=.8;});
- await click(b,"faceSetup");await click(b,"faceProfileTest");await b.page.waitForFunction(()=>document.querySelector("#faceSetupCanvas").dataset.calibration==="3"&&Number(document.querySelector("#faceSetupCanvas").dataset.sadness)>.9);
- assert.equal(await b.page.locator("#faceSetupCapture").isVisible(),false);assert.equal(await b.page.locator("#faceSetupSave").isVisible(),false);assert.equal(await b.page.locator("#faceSetupProgress").isVisible(),false);
- await b.page.locator("#faceSetupStep").selectOption("0");await b.page.waitForFunction(()=>Number(document.querySelector("#faceSetupCanvas").dataset.sadness)<.05);
- await click(b,"faceSetupClose");assert.deepEqual(await profiles(),oldV3);assert.ok(await b.page.evaluate(()=>window.__faceStreams.at(-1).getTracks().every(t=>t.readyState==="ended")));
- console.log("PASS existing V0.26 profile repeated sadness >90%, live read-only mobile test, no recalibration or publication");
- await b.page.evaluate(()=>window.__sadRepeat=1);await click(b,"faceProfileSadness");await b.page.locator("#faceSetupCapture:enabled").waitFor({timeout:20000});
- const sadTotal=await b.page.locator("#faceSetupStep option").count();assert.equal(sadTotal,10);
- for(let n=0;n<sadTotal;n++){await click(b,"faceSetupCapture");await b.page.waitForFunction(n=>Number(document.querySelector("#faceSetupProgress").value)===n,n+1,{timeout:10000});}
- await click(b,"faceSetupSave");await b.page.locator("#faceProfileManager").waitFor({state:"visible"});
- const updatedSad=await profiles(),sadProfile=updatedSad.profiles.find(p=>p.id===one).calibration,oldProfile=oldV3.profiles.find(p=>p.id===one).calibration;
- assert.equal(sadProfile.v,4);assert.ok(sadProfile.sadnessModel);assert.deepEqual(sadProfile.emotion.anger,oldProfile.emotion.anger);
- const {emotion:sadEmotion,sadnessModel:sadModel,...sadRest}=sadProfile,{emotion:oldEmotion,...oldRest}=oldProfile;assert.deepEqual({...sadRest,v:3},oldRest);assert.deepEqual(updatedSad.profiles.find(p=>p.id===two),oldV3.profiles.find(p=>p.id===two));
- console.log("PASS sadness-only retouch in landscape preserves prior anger, mouth, smiles and second actor");
+ async function capturePose(label){await selectPose(label);await click(b,"faceSetupCapture");await b.page.locator("#faceSetupCapture:enabled").waitFor({timeout:10000});}
+ const before=await profiles(),first=before.profiles.find(p=>p.id===one);assert.equal(Object.keys(first.samples).length,36);assert.equal(first.calibration.v,5);assert.equal(Object.keys(before.profiles.find(p=>p.id===two).samples).length,36);
+ // Single editor: no prior modes or duplicate gallery list.
+ assert.equal(await b.page.locator("#faceProfileManager button").count(),4);await click(b,"faceProfileEdit");await b.page.locator("#faceSetupCapture:enabled").waitFor({timeout:20000});
+ assert.equal(await b.page.locator("#faceSetupStep option").count(),54);assert.equal(await b.page.locator("#faceSetupStep option").filter({hasText:/^✓/}).count(),36);
+ await b.page.evaluate(()=>window.__sadRepeat=.8);await capturePose("Tristesse");assert.equal(await b.page.locator("#faceSetupPose").textContent(),"Tristesse");await b.page.waitForFunction(()=>Number(document.querySelector("#faceSetupCanvas").dataset.sadness)>.9);assert.equal(await b.page.locator("#faceSetupSave").isEnabled(),true);
+ // Mimic anger while sadness is selected: the estimator must not use the UI label.
+ await b.page.evaluate(()=>window.__mimePose="Colère");await click(b,"faceSetupTest");await b.page.locator("#faceSetupTestResult").waitFor({state:"visible"});assert.match(await b.page.locator("#faceSetupTestResult").textContent(),/Pose reconnue : Colère/);assert.equal(await b.page.locator("#faceSetupPose").textContent(),"Tristesse");assert.deepEqual(await profiles(),before);
+ await b.page.evaluate(()=>delete window.__mimePose);await click(b,"faceSetupSave");await b.page.locator("#faceProfileManager").waitFor({state:"visible"});
+ const after=await profiles(),edited=after.profiles.find(p=>p.id===one);assert.equal(after.active,one);assert.equal(Object.keys(edited.samples).length,36);assert.notDeepEqual(edited.samples.sad,first.samples.sad);
+ for(const id of Object.keys(first.samples).filter(k=>k!=="sad"))assert.deepEqual(edited.samples[id],first.samples[id]);
+ const {sadnessPose:oldModel,emotion:oldEmotion,...oldRest}=first.calibration,{sadnessPose:newModel,emotion:newEmotion,...newRest}=edited.calibration;assert.deepEqual(oldRest,newRest);assert.deepEqual(newEmotion.anger,oldEmotion.anger);assert.deepEqual(after.profiles.find(p=>p.id===two),before.profiles.find(p=>p.id===two));
+ console.log("PASS single pose list, selective recapture preserves 35 references/other actor and settings, independent snapshot test recognizes anger while sadness selected");
+ // Reopen in portrait and cancel a draft capture; reference count and samples remain.
+ await b.page.setViewportSize({width:320,height:700});await click(b,"faceProfileEdit");await b.page.locator("#faceSetupCapture:enabled").waitFor({timeout:20000});assert.equal(await b.page.locator("#faceSetupStep option").filter({hasText:/^✓/}).count(),36);
+ assert.ok(await b.page.evaluate(()=>[...document.querySelectorAll("#faceSetupCaptureActions button:not([hidden])")].every(e=>e.scrollWidth<=e.clientWidth+2)));
+ await selectPose("Tristesse");await click(b,"faceSetupTest");await b.page.locator("#faceSetupTestResult").waitFor({state:"visible"});assert.match(await b.page.locator("#faceSetupTestResult").textContent(),/Pose reconnue : Tristesse/);assert.equal(await b.page.locator("#faceSetupSave").isEnabled(),false);assert.deepEqual(await profiles(),after);
+ await b.page.evaluate(()=>window.__sadRepeat=.6);await capturePose("Tristesse");await click(b,"faceSetupClose",[""]);await b.page.locator("#faceProfileManager").waitFor({state:"visible"});assert.deepEqual(await profiles(),after);assert.ok(await b.page.evaluate(()=>window.__faceStreams.at(-1).getTracks().every(t=>t.readyState==="ended")));
+ console.log("PASS test is read-only, reopened pose references and portrait buttons, cancelled draft preserves saved profile");
+ // An old V3 profile has only derived values, never pretend it has 36
+ // recoverable examples. Two captures are enough; the remaining settings survive.
+ await click(b,"faceSetupClose");const oldV3=await profiles(true);await b.page.reload();await settled(b);await b.page.locator("#captureMode").selectOption("face");
+ await b.page.setViewportSize({width:830,height:412});await b.page.evaluate(()=>{window.__originalWorker=window.Worker;window.Worker=undefined;window.__sadRepeat=1;});
+ await click(b,"faceSetup");assert.match(await b.page.locator("#faceSetupStatus").textContent(),/ancien profil/);await click(b,"faceProfileEdit");await b.page.locator("#faceSetupCapture:enabled").waitFor({timeout:20000});
+ await capturePose("Visage neutre");await capturePose("Tristesse");await b.page.waitForFunction(()=>Number(document.querySelector("#faceSetupCanvas").dataset.sadness)>.9);
+ assert.equal(await b.page.locator("#faceSetupSave").isEnabled(),true);assert.match(await b.page.locator("#faceSetupStatus").textContent(),/100 %/);
+ await click(b,"faceSetupSave");await b.page.locator("#faceProfileManager").waitFor({state:"visible"});const pair=await profiles(),old=oldV3.profiles.find(p=>p.id===one),updated=pair.profiles.find(p=>p.id===one);
+ assert.equal(updated.calibration.v,5);assert.equal(Object.keys(updated.samples).length,2);const {sadnessPose,emotion,...portable}=updated.calibration,{emotion:prior,...legacy}=old.calibration;assert.deepEqual({...portable,v:3},legacy);assert.deepEqual(emotion.anger,prior.anger);
+ await click(b,"faceProfileEdit");await b.page.locator("#faceSetupCapture:enabled").waitFor({timeout:20000});await b.page.evaluate(()=>window.__overlapSad=true);await capturePose("Peur");
+ assert.match(await b.page.locator("#faceSetupStatus").textContent(),/Poses proches : Peur/);assert.equal(await b.page.locator("#faceSetupSave").isEnabled(),true);
+ await click(b,"faceSetupTest");await b.page.locator("#faceSetupTestResult").waitFor({state:"visible"});assert.match(await b.page.locator("#faceSetupTestResult").textContent(),/Poses proches : .*Tristesse.*Peur|Poses proches : .*Peur.*Tristesse/);
+ await click(b,"faceSetupSave");await b.page.locator("#faceProfileManager").waitFor({state:"visible"});const updatedSad=await profiles(),sadProfile=updatedSad.profiles.find(p=>p.id===one).calibration;
+ assert.equal(sadProfile.v,5);assert.deepEqual(sadProfile.emotion.anger,old.calibration.emotion.anger);assert.deepEqual(updatedSad.profiles.find(p=>p.id===two),oldV3.profiles.find(p=>p.id===two));assert.equal(Object.keys(updatedSad.profiles.find(p=>p.id===one).samples).length,3);
+ console.log("PASS old profile needs only two recaptures, overlap with fear warns without blocking, preserved anger and other actor");
  await click(b,"faceSetupClose");assert.equal(await b.page.locator("#faceSetup").textContent(),"Visage : Acteur 1");
  assert.equal(JSON.stringify(manifest()),unchanged);assert.ok(await b.page.evaluate(()=>window.__faceStreams.every(s=>s.getTracks().every(t=>t.readyState==="ended"))));
  await b.page.evaluate(()=>{window.Worker=window.__originalWorker;});await b.page.reload();await settled(b);await b.page.locator("#captureMode").selectOption("face");assert.equal(await b.page.locator("#faceSetup").textContent(),"Visage : Acteur 1");
@@ -136,7 +142,7 @@ try{
  await b.page.waitForTimeout(1200);await click(b,"facePreviewClose");await click(b,"record");await synced(b,()=>manifest().clips.some(c=>c.facePath));
  const fc=manifest().clips.find(c=>c.facePath),fp="Sync-Data/projects/"+id+"/"+fc.facePath;
  assert.equal(fc.start,24);assert.equal(await b.page.evaluate(()=>window.__faceStreams.at(-1).getVideoTracks().every(t=>t.readyState==="ended")),true);
- const keymap=await decodeFaceBlob(new Blob([Buffer.from(files.get(fp).content,"base64")]));assert.ok(keymap.meta.frameCount>5);assert.ok(keymap.at(.5)?.coeffs);assert.equal(keymap.meta.calibration.v,4);assert.equal(keymap.meta.headOrigin.length,6);assert.ok(keymap.at(.18)?.coeffs,"Warmup must not leave a starting hole");assert.equal(fc.sourceDuration,keymap.meta.duration);
+ const keymap=await decodeFaceBlob(new Blob([Buffer.from(files.get(fp).content,"base64")]));assert.ok(keymap.meta.frameCount>5);assert.ok(keymap.at(.5)?.coeffs);assert.equal(keymap.meta.calibration.v,5);assert.ok(!("samples" in keymap.meta.calibration));assert.equal(keymap.meta.headOrigin.length,6);assert.ok(keymap.at(.18)?.coeffs,"Warmup must not leave a starting hole");assert.equal(fc.sourceDuration,keymap.meta.duration);
  assert.ok([...files.keys()].filter(k=>k.includes("/face/")).every(k=>k.endsWith(".face")));assert.equal(await b.page.locator("#facePreview").isVisible(),false);
  async function assertRig(c,raw){
   assert.match(c.rigPath,/^rig\/.+\.json(?:\.gz)?$/);
