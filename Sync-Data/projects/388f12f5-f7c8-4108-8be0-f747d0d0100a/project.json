@@ -891,6 +891,20 @@
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/175f715a-daab-41b2-ad70-b082591f5d93.webm",
       "name": "Voix de la présentatrice"
+    },
+    {
+      "id": "bbc6abe9-7439-4225-aefc-18e91c5853b8",
+      "trackId": "1a3632e7-b155-4305-b4b8-979fefb47ae3",
+      "start": 0,
+      "duration": 0.968,
+      "offset": 0,
+      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
+      "authorName": "MatthisPC",
+      "color": "#3885e8",
+      "sourceDuration": 0.968,
+      "facePath": "face/bbc6abe9-7439-4225-aefc-18e91c5853b8.face",
+      "faceTakeId": "39d13807-dead-44cf-bb4f-fa96cc42888e",
+      "rigPath": "rig/bbc6abe9-7439-4225-aefc-18e91c5853b8.json.gz"
     }
   ],
   "artDirection": "",
