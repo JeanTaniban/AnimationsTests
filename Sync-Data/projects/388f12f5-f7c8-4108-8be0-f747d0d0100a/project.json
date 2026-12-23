@@ -815,7 +815,8 @@
       "sourceDuration": 7.1335,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/d06be8f1-efb2-498d-ae13-bd228a8124d0.webm",
-      "name": "Gens apeurés"
+      "name": "Gens apeurés",
+      "muted": true
     },
     {
       "id": "6789719e-55eb-446c-92df-ed0bc22243cb",
