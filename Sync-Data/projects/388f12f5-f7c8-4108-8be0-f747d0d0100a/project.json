@@ -63,6 +63,56 @@
       "muted": false,
       "solo": false,
       "sceneId": "388f12f5-f7c8-4108-8be0-f747d0d0100a"
+    },
+    {
+      "id": "c904e6c9-620e-4570-b0af-dcd0ba5955bb",
+      "name": "Dialogue 1",
+      "type": "dialogue",
+      "order": 0,
+      "volume": 1,
+      "muted": false,
+      "solo": false,
+      "sceneId": "141a1113-5c19-4409-b09d-787cf928592a"
+    },
+    {
+      "id": "dba7ccc0-2c7f-47d7-a508-b9c99912e038",
+      "name": "Dialogue 2",
+      "type": "dialogue",
+      "order": 1,
+      "volume": 1,
+      "muted": false,
+      "solo": false,
+      "sceneId": "141a1113-5c19-4409-b09d-787cf928592a"
+    },
+    {
+      "id": "00c724ad-2b82-451d-a3db-4440cb0d4a27",
+      "name": "Voix off",
+      "type": "voiceover",
+      "order": 2,
+      "volume": 1,
+      "muted": false,
+      "solo": false,
+      "sceneId": "141a1113-5c19-4409-b09d-787cf928592a"
+    },
+    {
+      "id": "c8d630ae-5bef-41ba-a47f-8f56f3565c3f",
+      "name": "Commentaire vocal",
+      "type": "vocal_note",
+      "order": 3,
+      "volume": 1,
+      "muted": false,
+      "solo": false,
+      "sceneId": "141a1113-5c19-4409-b09d-787cf928592a"
+    },
+    {
+      "id": "9a07dac2-6764-4a8b-a1b3-cad90b7b3ae8",
+      "name": "Commentaire écrit",
+      "type": "text_note",
+      "order": 4,
+      "volume": 1,
+      "muted": false,
+      "solo": false,
+      "sceneId": "141a1113-5c19-4409-b09d-787cf928592a"
     }
   ],
   "clips": [
@@ -824,6 +874,12 @@
       "name": "1_Découverte Du quotidien",
       "description": "On réutilise la DA de les solitaires. Marc est le même personnage que dans les solitaires.",
       "order": 0
+    },
+    {
+      "id": "141a1113-5c19-4409-b09d-787cf928592a",
+      "name": "Scène 2",
+      "description": "",
+      "order": 1
     }
   ]
 }
