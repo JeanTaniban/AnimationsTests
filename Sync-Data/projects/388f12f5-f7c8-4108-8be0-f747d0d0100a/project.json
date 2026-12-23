@@ -798,20 +798,6 @@
       "text": "On y voit une présentatrice sur fond de news qui s'exprime."
     },
     {
-      "id": "ba720ebe-1ca5-49e7-9ace-b0199cdd852e",
-      "trackId": "1a3632e7-b155-4305-b4b8-979fefb47ae3",
-      "start": 90,
-      "duration": 10.787,
-      "offset": 0,
-      "authorId": "63711816-4b9b-4b35-932d-f9711b72a910",
-      "authorName": "MatthisPC",
-      "color": "#3885e8",
-      "sourceDuration": 10.787,
-      "facePath": "face/ba720ebe-1ca5-49e7-9ace-b0199cdd852e.face",
-      "faceTakeId": "2fbf40d5-5b3f-4bb0-9ebc-600803d96059",
-      "rigPath": "rig/ba720ebe-1ca5-49e7-9ace-b0199cdd852e.json.gz"
-    },
-    {
       "id": "b1f1b81e-beca-4232-a8ab-def860cf45c6",
       "trackId": "ea0c0681-6028-4b81-b997-6636be5bf8eb",
       "start": 0,
