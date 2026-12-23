@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "0964647a-7fc3-4ea3-aae0-836a26c68655",
   "name": "Test",
   "archived": false,
@@ -11,7 +11,8 @@
       "order": 0,
       "volume": 1,
       "muted": false,
-      "solo": false
+      "solo": false,
+      "sceneId": "0964647a-7fc3-4ea3-aae0-836a26c68655"
     },
     {
       "id": "1166cf99-f945-42f0-bbcc-e0af64992d71",
@@ -20,7 +21,8 @@
       "order": 2,
       "volume": 1,
       "muted": false,
-      "solo": false
+      "solo": false,
+      "sceneId": "0964647a-7fc3-4ea3-aae0-836a26c68655"
     },
     {
       "id": "a6a4cf07-b869-4bbc-8499-5ccdcbc5e9be",
@@ -29,7 +31,8 @@
       "order": 3,
       "volume": 1,
       "muted": false,
-      "solo": false
+      "solo": false,
+      "sceneId": "0964647a-7fc3-4ea3-aae0-836a26c68655"
     },
     {
       "id": "b0ca32b9-69af-485b-af5a-35f9ea2c9073",
@@ -38,7 +41,8 @@
       "order": 4,
       "volume": 1,
       "muted": false,
-      "solo": false
+      "solo": false,
+      "sceneId": "0964647a-7fc3-4ea3-aae0-836a26c68655"
     },
     {
       "id": "5044c5c2-b1ff-4b2c-8eee-9300b1e66ff8",
@@ -47,7 +51,58 @@
       "order": 1,
       "volume": 1,
       "muted": false,
-      "solo": false
+      "solo": false,
+      "sceneId": "0964647a-7fc3-4ea3-aae0-836a26c68655"
+    },
+    {
+      "id": "ddf2171c-caa4-4f0c-99b4-297a4d43ab5a",
+      "name": "Dialogue 1",
+      "type": "dialogue",
+      "order": 0,
+      "volume": 1,
+      "muted": false,
+      "solo": false,
+      "sceneId": "c04e9b63-2339-41db-9868-585bcf510bc1"
+    },
+    {
+      "id": "da4c4c4f-7f5b-4283-83c2-25a1543ef154",
+      "name": "Dialogue 2",
+      "type": "dialogue",
+      "order": 1,
+      "volume": 1,
+      "muted": false,
+      "solo": false,
+      "sceneId": "c04e9b63-2339-41db-9868-585bcf510bc1"
+    },
+    {
+      "id": "cf0e1507-fe85-42bb-94b6-e158ddf9e5b3",
+      "name": "Voix off",
+      "type": "voiceover",
+      "order": 2,
+      "volume": 1,
+      "muted": false,
+      "solo": false,
+      "sceneId": "c04e9b63-2339-41db-9868-585bcf510bc1"
+    },
+    {
+      "id": "937a9a03-5fb1-4df0-aa20-b29c6b975885",
+      "name": "Commentaire vocal",
+      "type": "vocal_note",
+      "order": 3,
+      "volume": 1,
+      "muted": false,
+      "solo": false,
+      "sceneId": "c04e9b63-2339-41db-9868-585bcf510bc1"
+    },
+    {
+      "id": "85ed0c37-123b-490f-a2ff-11c13259e171",
+      "name": "Commentaire écrit",
+      "type": "text_note",
+      "order": 4,
+      "volume": 1,
+      "muted": false,
+      "solo": false,
+      "sceneId": "c04e9b63-2339-41db-9868-585bcf510bc1"
     }
   ],
   "clips": [
@@ -146,6 +201,21 @@
       "sourceDuration": 20.52,
       "mimeType": "audio/webm;codecs=opus",
       "audioPath": "audio/00a630bc-32d1-45db-9473-d205344116f1.webm"
+    }
+  ],
+  "artDirection": "",
+  "scenes": [
+    {
+      "id": "0964647a-7fc3-4ea3-aae0-836a26c68655",
+      "name": "Scène 1",
+      "description": "",
+      "order": 0
+    },
+    {
+      "id": "c04e9b63-2339-41db-9868-585bcf510bc1",
+      "name": "FaceTest",
+      "description": "",
+      "order": 1
     }
   ]
 }
